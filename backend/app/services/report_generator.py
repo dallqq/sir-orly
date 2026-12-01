@@ -29,7 +29,7 @@ def _generate_pdf_file(report_row: DiagnosticReport, payload: dict[str, Any], ou
         topMargin=0.55 * inch,
         bottomMargin=0.55 * inch,
         title=report_row.title,
-        author="NetPulse NOC — WVSU CICT CCS 234",
+        author="NetPulse — WVSU CICT CCS 234",
     )
 
     styles = getSampleStyleSheet()
@@ -302,7 +302,7 @@ def generate_diagnostic_report(session: Session, title: str | None = None) -> di
     grade = sec_eval["security_grade"]
 
     summary_text = (
-        f"On {now.strftime('%Y-%m-%d %H:%M:%S UTC')}, NetPulse NOC audited interface '{nic_info['interface_name']}' "
+        f"On {now.strftime('%Y-%m-%d %H:%M:%S UTC')}, NetPulse audited interface '{nic_info['interface_name']}' "
         f"(Local IP {nic_info['local_ip']}, Subnet Range {nic_info['subnet_cidr']}, Gateway {nic_info['gateway_ip']}). "
         f"A total of {total_devs} device(s) were cataloged ({online_devs} online, {total_devs - online_devs} unreachable). "
         f"Across {len(qos_stats)} tested host(s), average network latency measured {avg_subnet_rtt} ms "
@@ -334,7 +334,7 @@ def generate_diagnostic_report(session: Session, title: str | None = None) -> di
 
     report_row = DiagnosticReport(
         created_at=now,
-        title=title or f"NetPulse NOC Diagnostic Report — {nic_info['subnet_cidr']}",
+        title=title or f"NetPulse Diagnostic Report — {nic_info['subnet_cidr']}",
         interface_name=nic_info["interface_name"],
         local_ip=nic_info["local_ip"],
         subnet_cidr=nic_info["subnet_cidr"],
@@ -373,7 +373,7 @@ def export_report_csv(report_row: DiagnosticReport) -> str:
     output = io.StringIO()
     writer = csv.writer(output)
 
-    writer.writerow(["# NetPulse NOC — Network Diagnostic & Performance Report"])
+    writer.writerow(["# NetPulse — Network Diagnostic & Performance Report"])
     writer.writerow(["Report Title", report_row.title])
     writer.writerow(["Date & Time", report_row.created_at.isoformat()])
     writer.writerow(["Interface", report_row.interface_name, "Local IP", report_row.local_ip, "CIDR", report_row.subnet_cidr])

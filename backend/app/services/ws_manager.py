@@ -13,7 +13,7 @@ from app.models.telemetry import HostQoSStats
 
 
 class WebSocketManager:
-    """Manages active WebSocket connections and broadcasts real-time NOC telemetry."""
+    """Manages active WebSocket connections and broadcasts real-time NetPulse telemetry."""
 
     def __init__(self) -> None:
         self.active_connections: set[WebSocket] = set()

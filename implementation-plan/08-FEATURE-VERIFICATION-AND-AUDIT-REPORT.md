@@ -1,8 +1,8 @@
-# NetPulse NOC: Comprehensive Feature Verification & Audit Report
+# NetPulse: Comprehensive Feature Verification & Audit Report
 ## Systematic Verification of All Functional, Technical, UI, and Bonus Features
 
 > **Course:** CCS 234 — Communications and Networking (West Visayas State University — CICT)  
-> **System Codename:** `NetPulse NOC` (`sir-orly`)  
+> **System Codename:** `NetPulse` (`sir-orly`)  
 > **Audit Execution Date:** November 16, 2026  
 > **Environment:** Windows 11 (64-bit), Python 3.12.10, Next.js 16.4.6, Node.js 20, SQLite WAL  
 > **Auditor Mode:** Automated Comprehensive Feature-by-Feature Inspection
@@ -209,7 +209,7 @@ All 15 backend REST API routes under prefix `/api/v1` were verified via automate
 
 | HTTP Method | Route Path | Expected Status | Actual Status | Sample Response Payload | Status |
 | :---: | :--- | :---: | :---: | :--- | :---: |
-| `GET` | `/api/v1/health` | 200 | **200 OK** | `{"status":"healthy","service":"NetPulse NOC","version":"1.0.0"}` | **PASS** |
+| `GET` | `/api/v1/health` | 200 | **200 OK** | `{"status":"healthy","service":"NetPulse","version":"1.0.0"}` | **PASS** |
 | `GET` | `/api/v1/discovery/interfaces` | 200 | **200 OK** | `{"active_interface":{"interface_name":"Wi-Fi","local_ip":"192.168.254.102"}}` | **PASS** |
 | `POST` | `/api/v1/discovery/scan` | 200 | **200 OK** | `{"scan_session":{"scan_mode":"SIMULATION","active_hosts_found":7}}` | **PASS** |
 | `GET` | `/api/v1/discovery/devices` | 200 | **200 OK** | `{"total_devices":8,"devices":[{"ip_address":"192.168.254.1",...}]}` | **PASS** |
@@ -229,7 +229,7 @@ All 15 backend REST API routes under prefix `/api/v1` were verified via automate
 
 ## 5. Frontend & UI Build Verification
 
-The Next.js 16 Web NOC Dashboard was verified via TypeScript typechecking and production static export:
+The Next.js 16 Web Dashboard was verified via TypeScript typechecking and production static export:
 
 ```
 $ npx tsc --noEmit
@@ -252,7 +252,7 @@ Route (app)
 
 ### Static Prerendered HTML Verification
 All static export HTML files verified on disk in `out/`:
-- `out/index.html` (NOC Overview Dashboard with Speedometer, KPIs, and Charts)
+- `out/index.html` (Overview Dashboard with Speedometer, KPIs, and Charts)
 - `out/discovery/index.html` (Feature 1 Device Inventory & Subnet Topology Map)
 - `out/connectivity/index.html` (Features 2 & 3 Ping Console, QoS Table & Port Scanner)
 - `out/packets/index.html` (Bonus 6 Wireshark 3-Pane Dissector & Hex Inspector)
@@ -276,11 +276,11 @@ All static export HTML files verified on disk in `out/`:
 
 ## 7. Grading Rubric Compliance Matrix
 
-| Rubric Criterion | Max Pts | Compliance Evidence in NetPulse NOC | Audit Score |
+| Rubric Criterion | Max Pts | Compliance Evidence in NetPulse | Audit Score |
 | :--- | :---: | :--- | :---: |
 | **1. Functionality** | **30** | Features 1–5 fully operational: Local IP detection, subnet CIDR calculation, active device inventory, 3-tier ping engine, QoS metrics (Min/Avg/Max RTT, Jitter, Loss %), ReportLab multi-page PDF/CSV/JSON report generator, and 4-category security advisor. | **30 / 30** |
 | **2. Technical Implementation** | **20** | Clean full-stack architecture: Pure-Python FastAPI networking engine, low-level socket programming, Scapy packet dissection, SQLModel hybrid ORM, and Next.js 16 App Router frontend. | **20 / 20** |
-| **3. UI & Design** | **10** | Clean Light-mode Next.js 16 NOC Web & Tauri v2 Desktop dashboard (custom zero-dependency interactive SVG charts, interactive SVG subnet topology, Motion animations, Wireshark 3-pane packet inspector). | **10 / 10** |
+| **3. UI & Design** | **10** | Clean Light-mode Next.js 16 Web & Tauri v2 Desktop dashboard (custom zero-dependency interactive SVG charts, interactive SVG subnet topology, Motion animations, Wireshark 3-pane packet inspector). | **10 / 10** |
 | **4. Testing & Evaluation** | **10** | 22 automated pytest tests across 8 test modules covering all services & REST contracts, TypeScript compile checks, ESLint, and Next.js static export build. | **10 / 10** |
 | **5. Innovation & Creativity** | **5** | 8 innovation bonuses implemented: Custom SVG Dashboard Charts & Topology, Export to PDF, Email Notifications + Outbox, Async TCP/UDP Port Scanner, Wireshark Packet Integration, Real-Time WebSocket Telemetry, Cloud/Local Hybrid Database, and Tauri v2 Native Desktop Packaging. | **5 / 5** |
 | **TOTAL SCORE** | **75** | **All Base Requirements Met + Innovation Bonus Features Operational** | **75 / 75 (100%)** |
@@ -289,4 +289,4 @@ All static export HTML files verified on disk in `out/`:
 
 ## 8. Conclusion
 
-All **49 verified feature components, API endpoints, and user interfaces** in the NetPulse NOC system are **100% verified and operational**. The application is fully prepared for evaluation under any real-world testing condition (live LAN, mobile hotspot, or air-gapped offline laptop).
+All **49 verified feature components, API endpoints, and user interfaces** in the NetPulse system are **100% verified and operational**. The application is fully prepared for evaluation under any real-world testing condition (live LAN, mobile hotspot, or air-gapped offline laptop).

@@ -28,10 +28,10 @@ async def dispatch_alert_email(
     online_count = sum(1 for d in devices if d.is_online)
     high_alerts = [a for a in alerts if a.severity in ("CRITICAL", "HIGH")]
 
-    resolved_subject = subject or f"[NetPulse NOC Alert] {len(high_alerts)} Critical/High Findings | {online_count}/{len(devices)} Hosts Online"
+    resolved_subject = subject or f"[NetPulse Alert] {len(high_alerts)} Critical/High Findings | {online_count}/{len(devices)} Hosts Online"
 
     lines = [
-        "NetPulse NOC — Automated Network & Security Telemetry Alert",
+        "NetPulse — Automated Network & Security Telemetry Alert",
         f"Timestamp: {now.strftime('%Y-%m-%d %H:%M:%S UTC')}",
         f"Active Devices: {online_count} Online / {len(devices)} Total",
         f"Tested QoS Hosts: {len(qos)}",

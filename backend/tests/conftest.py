@@ -1,4 +1,4 @@
-"""Pytest fixtures and test configuration for NetPulse NOC backend."""
+"""Pytest fixtures and test configuration for NetPulse backend."""
 from pathlib import Path
 import sys
 import pytest

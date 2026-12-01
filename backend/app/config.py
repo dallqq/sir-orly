@@ -1,4 +1,4 @@
-"""Application configuration settings for NetPulse NOC."""
+"""Application configuration settings for NetPulse."""
 from pathlib import Path
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from app.services.platform_utils import get_storage_dir
@@ -15,7 +15,7 @@ REPORTS_DIR.mkdir(parents=True, exist_ok=True)
 class Settings(BaseSettings):
     """Centralized settings with sensible offline-first defaults."""
 
-    app_name: str = "NetPulse NOC — Network Monitoring & Performance Analysis System"
+    app_name: str = "NetPulse — Network Monitoring & Performance Analysis System"
     app_version: str = "1.0.0"
     api_prefix: str = "/api/v1"
 

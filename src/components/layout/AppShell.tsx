@@ -51,13 +51,12 @@ function LiveTelemetryPill() {
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
           )}
           <span
-            className={`relative inline-flex rounded-full h-2 w-2 transition-colors duration-300 ${
-              wsConnected
-                ? "bg-emerald-500"
-                : apiOnline
-                  ? "bg-blue-500"
-                  : "bg-slate-400"
-            }`}
+            className={`relative inline-flex rounded-full h-2 w-2 transition-colors duration-300 ${wsConnected
+              ? "bg-emerald-500"
+              : apiOnline
+                ? "bg-blue-500"
+                : "bg-slate-400"
+              }`}
           />
         </span>
         <span className="font-semibold text-[11px] text-slate-700 tracking-tight">
@@ -144,7 +143,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const currentRoute =
     ROUTE_INFO[pathname] ||
     ROUTE_INFO["/" + pathname.split("/")[1]] || {
-      label: "NetPulse NOC",
+      label: "NetPulse",
       sub: "Live Network Telemetry & Diagnostics",
     };
 
@@ -321,9 +320,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 title="Refresh & Sync Backend Telemetry"
               >
                 <svg
-                  className={`w-3.5 h-3.5 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                    isRefreshing ? "animate-spin text-blue-600" : "group-hover:rotate-180"
-                  }`}
+                  className={`w-3.5 h-3.5 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${isRefreshing ? "animate-spin text-blue-600" : "group-hover:rotate-180"
+                    }`}
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
@@ -456,11 +454,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     whileHover={{ y: -2, scale: 1.08 }}
                     whileTap={{ scale: 0.92 }}
                     transition={SPRING_SNAPPY}
-                    className={`relative z-10 w-11 h-11 rounded-full flex items-center justify-center transition-colors duration-200 ${
-                      isActive
-                        ? "text-white"
-                        : "text-slate-400 hover:text-white bg-white/5 hover:bg-white/10"
-                    }`}
+                    className={`relative z-10 w-11 h-11 rounded-full flex items-center justify-center transition-colors duration-200 ${isActive
+                      ? "text-white"
+                      : "text-slate-400 hover:text-white bg-white/5 hover:bg-white/10"
+                      }`}
                   >
                     {item.icon(isActive)}
                   </motion.span>

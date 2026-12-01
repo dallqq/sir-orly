@@ -1,5 +1,5 @@
 """
-NetPulse NOC - System Design & Architecture Diagrams Generator
+NetPulse - System Design & Architecture Diagrams Generator
 Produces publication-quality, high-resolution PNG (2560x1650 @ 300 DPI) and 
 Standard Vector SVG diagrams for the WVSU CCS 234 Milestone Progress Report:
   1. 01_network_architecture.png & .svg (3-Tier Architecture & OSI Protocol Mapping)
@@ -36,7 +36,7 @@ def get_font(size: int, weight: str = "regular"):
     except Exception:
         return ImageFont.load_default()
 
-# Color Palette (Dark Cyber-NOC Obsidian Theme)
+# Color Palette (Dark Obsidian Theme)
 BG_CANVAS = (11, 15, 25, 255)         # Deep Obsidian #0b0f19
 BG_HEADER = (17, 24, 39, 255)         # #111827
 BG_CARD = (19, 27, 44, 255)           # #131b2c
@@ -171,7 +171,7 @@ def generate_network_architecture_diagram():
     
     draw_header_banner(
         draw, w,
-        title="NetPulse NOC — Distributed System & Network Architecture",
+        title="NetPulse — Distributed System & Network Architecture",
         subtitle="CCS 234: Communications and Networking  |  Individual Project System Design  |  Author: Dallas V.  |  Adviser: Prof. Orly Celis",
         badge_text="FIGURE 1: ARCHITECTURE",
         category_code="3-TIER CLIENT-SERVER & OSI MODEL"
@@ -216,14 +216,14 @@ def generate_network_architecture_diagram():
     t1_y0 = 155
     t1_y1 = 480
     draw_rounded_rect(draw, [main_x0, t1_y0, main_x1, t1_y1], radius=16, fill=(16, 23, 38, 255), outline=BORDER_CYAN, width=2)
-    draw_badge(draw, (main_x0 + 25, t1_y0 + 16), "TIER 1: WEB PRESENTATION LAYER (NEXT.JS 16 NOC CLIENT)", get_font(17, "bold"), (14, 165, 233, 40), TEXT_CYAN, outline=BORDER_CYAN)
+    draw_badge(draw, (main_x0 + 25, t1_y0 + 16), "TIER 1: WEB PRESENTATION LAYER (NEXT.JS 16 WEB CLIENT)", get_font(17, "bold"), (14, 165, 233, 40), TEXT_CYAN, outline=BORDER_CYAN)
     
     # Box 1A: Next.js 16 Web Dashboard (Core Telemetry Views)
     b1_w = (main_w - 50) // 2
     b1_x0, b1_y0, b1_x1, b1_y1 = main_x0 + 20, t1_y0 + 60, main_x0 + 20 + b1_w, t1_y1 - 20
     draw_rounded_rect(draw, [b1_x0, b1_y0, b1_x1, b1_y1], radius=12, fill=BG_CARD, outline=BORDER_SUBTLE, width=2)
     draw.rectangle([b1_x0, b1_y0, b1_x1, b1_y0 + 44], fill=BG_CARD_LIGHT)
-    draw.text((b1_x0 + 18, b1_y0 + 10), "Next.js 16 Cyber-NOC Web Dashboard (Port 3000)", font=get_font(18, "bold"), fill=TEXT_MAIN)
+    draw.text((b1_x0 + 18, b1_y0 + 10), "Next.js 16 Web Dashboard (Port 3000)", font=get_font(18, "bold"), fill=TEXT_MAIN)
     draw_badge(draw, (b1_x1 - 160, b1_y0 + 8), "REACT 19 / TS", get_font(12, "bold"), (14, 165, 233, 50), TEXT_CYAN)
     
     items_web = [
@@ -444,7 +444,7 @@ def generate_system_flowchart():
     
     draw_header_banner(
         draw, w,
-        title="NetPulse NOC — System Operational Flowchart & Subsystem Data Pipeline",
+        title="NetPulse — System Operational Flowchart & Subsystem Data Pipeline",
         subtitle="Complete Execution Lifecycle: Initialization, Smart NIC Scoring, Discovery Sweep, QoS Audit, Security Analysis & Dispatch",
         badge_text="FIGURE 2: FLOWCHART",
         category_code="DETERMINISTIC DATA LIFECYCLE"
@@ -460,7 +460,7 @@ def generate_system_flowchart():
             "id": 1, "title": "PHASE 1: ENVIRONMENT PROBE",
             "color": TEXT_CYAN, "border": BORDER_CYAN,
             "steps": [
-                ("Start: Launch System", "pill", "NetPulse NOC CLI, GUI, or Web Server boots"),
+                ("Start: Launch System", "pill", "NetPulse CLI, GUI, or Web Server boots"),
                 ("Query Network Adapters", "proc", "psutil.net_if_addrs() extracts all IPv4 interfaces"),
                 ("Smart NIC Scoring Algorithm", "proc", "Physical Wi-Fi/Eth (+70)\nDefault Gateway Route (+75)\nVirtual/WSL/Docker (-65)\nDown/Disconnected (-100)"),
                 ("Valid Adapter Found?", "decision", "Score > 0 with active IPv4?"),
@@ -615,7 +615,7 @@ def generate_use_case_diagram():
     
     draw_header_banner(
         draw, w,
-        title="NetPulse NOC — Unified UML Use Case Diagram",
+        title="NetPulse — Unified UML Use Case Diagram",
         subtitle="Formal Functional Actor Specification, System Boundaries, Core Inclusions <<include>>, and Bonus Extensions <<extend>>",
         badge_text="FIGURE 3: USE CASE",
         category_code="UML 2.5 SPECIFICATION"
@@ -632,7 +632,7 @@ def generate_use_case_diagram():
     
     draw_rounded_rect(draw, [sys_x0, sys_y0, sys_x1, sys_y1], radius=16, fill=(16, 23, 38, 255), outline=BORDER_CYAN, width=2)
     draw.rectangle([sys_x0, sys_y0, sys_x1, sys_y0 + 55], fill=BG_CARD_LIGHT)
-    draw.text((sys_x0 + 25, sys_y0 + 16), "System Boundary: NetPulse NOC Autonomous Diagnostic Platform (sir-orly)", font=get_font(20, "bold"), fill=TEXT_CYAN)
+    draw.text((sys_x0 + 25, sys_y0 + 16), "System Boundary: NetPulse Autonomous Diagnostic Platform (sir-orly)", font=get_font(20, "bold"), fill=TEXT_CYAN)
     draw_badge(draw, (sys_x1 - 280, sys_y0 + 12), "WVSU CCS 234 CAPSTONE", get_font(13, "bold"), (14, 165, 233, 40), TEXT_CYAN)
 
     def draw_actor_figure(ax, ay, actor_name, role_title, color):
@@ -726,7 +726,7 @@ def generate_use_case_diagram():
         {
             "id": "UC-07",
             "title": "UC-07: Live WebSocket Telemetry Dashboard",
-            "desc": "Real-time Next.js NOC metrics & bandwidth stream",
+            "desc": "Real-time Next.js NetPulse metrics & bandwidth stream",
             "x": sys_x0 + 60, "y": sys_y0 + 925, "w": 450, "h": 90,
             "color": BORDER_GREEN,
             "connected_actors": ["admin", "eval"]
@@ -887,14 +887,14 @@ def generate_vector_svgs():
   <rect width="2560" height="130" class="header" />
   <line x1="0" y1="130" x2="2560" y2="130" stroke="#38bdf8" stroke-width="3" />
   <text x="50" y="38" class="cyan" font-size="16" font-weight="600">WEST VISAYAS STATE UNIVERSITY • COLLEGE OF INFORMATION AND COMMUNICATIONS TECHNOLOGY</text>
-  <text x="50" y="82" class="title" font-size="32">NetPulse NOC — Distributed System &amp; Network Architecture</text>
+  <text x="50" y="82" class="title" font-size="32">NetPulse — Distributed System &amp; Network Architecture</text>
   <text x="50" y="112" class="text" font-size="16">CCS 234: Communications and Networking | Individual Project System Design | Author: Dallas V. | Prof. Orly Celis</text>
   
   <!-- Tier 1 -->
   <rect x="335" y="155" width="2175" height="325" class="tier1" />
-  <text x="360" y="190" class="cyan" font-size="18" font-weight="bold">TIER 1: WEB PRESENTATION LAYER (NEXT.JS 16 NOC CLIENT)</text>
+  <text x="360" y="190" class="cyan" font-size="18" font-weight="bold">TIER 1: WEB PRESENTATION LAYER (NEXT.JS 16 WEB CLIENT)</text>
   <rect x="355" y="215" width="1060" height="245" class="card" />
-  <text x="380" y="255" class="title" font-size="18">Next.js 16 Cyber-NOC Web Dashboard (Port 3000)</text>
+  <text x="380" y="255" class="title" font-size="18">Next.js 16 Web Dashboard (Port 3000)</text>
   <text x="380" y="295" class="text">• Telemetry Visualizations: Custom SVG latency spectrum, Area charts &amp; gauges</text>
   <text x="380" y="330" class="text">• Subnet Topology Canvas: Interactive SVG node-link canvas mapping gateway to LAN hosts</text>
   <text x="380" y="365" class="text">• Wireshark 3-Pane UI: Packet summary table, expandable protocol header tree, 16-byte hex dump</text>
@@ -955,7 +955,7 @@ def generate_vector_svgs():
   <rect width="2560" height="130" class="header" />
   <line x1="0" y1="130" x2="2560" y2="130" stroke="#38bdf8" stroke-width="3" />
   <text x="50" y="38" class="cyan" font-size="16" font-weight="600">WEST VISAYAS STATE UNIVERSITY • COLLEGE OF INFORMATION AND COMMUNICATIONS TECHNOLOGY</text>
-  <text x="50" y="82" class="title" font-size="32">NetPulse NOC — System Operational Flowchart &amp; Subsystem Data Pipeline</text>
+  <text x="50" y="82" class="title" font-size="32">NetPulse — System Operational Flowchart &amp; Subsystem Data Pipeline</text>
   <text x="50" y="112" class="text" font-size="16">Complete Execution Lifecycle: Initialization, Smart NIC Scoring, Discovery Sweep, QoS Audit, Security Analysis &amp; Dispatch</text>
 
   <!-- 5 Columns -->
@@ -996,11 +996,11 @@ def generate_vector_svgs():
   <rect width="2560" height="130" class="header" />
   <line x1="0" y1="130" x2="2560" y2="130" stroke="#38bdf8" stroke-width="3" />
   <text x="50" y="38" class="cyan" font-size="16" font-weight="600">WEST VISAYAS STATE UNIVERSITY • COLLEGE OF INFORMATION AND COMMUNICATIONS TECHNOLOGY</text>
-  <text x="50" y="82" class="title" font-size="32">NetPulse NOC — Unified UML Use Case Diagram</text>
+  <text x="50" y="82" class="title" font-size="32">NetPulse — Unified UML Use Case Diagram</text>
   <text x="50" y="112" class="text" font-size="16">Formal Functional Actor Specification, System Boundaries, Core Inclusions &lt;&lt;include&gt;&gt;, and Bonus Extensions &lt;&lt;extend&gt;&gt;</text>
 
   <rect x="420" y="155" width="1680" height="1435" class="boundary" />
-  <text x="450" y="195" class="cyan" font-size="20" font-weight="bold">System Boundary: NetPulse NOC Autonomous Diagnostic Platform (sir-orly)</text>
+  <text x="450" y="195" class="cyan" font-size="20" font-weight="bold">System Boundary: NetPulse Autonomous Diagnostic Platform (sir-orly)</text>
 
   <!-- Actors -->
   <text x="140" y="440" class="cyan" font-size="16" font-weight="bold">Network Administrator</text>
@@ -1012,7 +1012,7 @@ def generate_vector_svgs():
     print("All vector SVGs generated.")
 
 if __name__ == "__main__":
-    print("Starting generation of NetPulse NOC Diagrams...")
+    print("Starting generation of NetPulse Diagrams...")
     generate_network_architecture_diagram()
     generate_system_flowchart()
     generate_use_case_diagram()

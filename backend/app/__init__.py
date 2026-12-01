@@ -1,3 +1,3 @@
-"""NetPulse NOC Backend Application Package."""
+"""NetPulse Backend Application Package."""
 __version__ = "1.0.0"
 

@@ -25,7 +25,7 @@ def compile_pdf():
         rightMargin=0.6 * inch,
         topMargin=0.6 * inch,
         bottomMargin=0.6 * inch,
-        title="CCS 234 Progress Report - NetPulse NOC",
+        title="CCS 234 Progress Report - NetPulse",
         author="Dallas V. - West Visayas State University",
     )
 
@@ -143,7 +143,7 @@ def compile_pdf():
             Paragraph("<b>Submission Date:</b> November 17, 2026", style_table_cell)
         ],
         [
-            Paragraph("<b>Project:</b> NetPulse NOC (sir-orly)", style_table_cell),
+            Paragraph("<b>Project:</b> NetPulse (sir-orly)", style_table_cell),
             Paragraph("<b>Student:</b> Dallas V. (Lead Developer)", style_table_cell),
             Paragraph("<b>Evaluator:</b> Prof. Orly Celis", style_table_cell)
         ]
@@ -161,13 +161,13 @@ def compile_pdf():
 
     story.append(Paragraph("1. Executive Overview & System Purpose", style_h1))
     story.append(Paragraph(
-        "Modern local area networks (LANs) in academic laboratories, campus workgroups, and small enterprise environments face recurring operational vulnerabilities: undocumented rogue endpoints, AP client isolation, intermittent latency spikes, silent packet drops, and exposed high-risk network ports. The <b>NetPulse NOC System</b> is an individual capstone networking application engineered to bridge low-level network protocol programming with real-time Network Operations Center (NOC) telemetry and automated security diagnostics. The system achieves 100% operational fulfillment of all five (5) core syllabus requirements: (1) Automated Physical NIC Scoring &amp; Subnet CIDR Slicing; (2) 3-Tier Multi-Protocol Fallback Ping Engine; (3) Mathematically Rigorous QoS Telemetry (Min/Avg/Max RTT, RFC 3550-style IPDV Jitter, Loss %); (4) Pure-Python Multi-Format Diagnostic Report Compiler (ReportLab Vector PDF, RFC 4180 CSV, JSON); and (5) Deterministic 4-Category Security Advisor with Automated Firewall Hardening (Windows Defender <i>netsh</i> &amp; Linux <i>ufw</i>) and a 0–100 Security Index.",
+        "Modern local area networks (LANs) in academic laboratories, campus workgroups, and small enterprise environments face recurring operational vulnerabilities: undocumented rogue endpoints, AP client isolation, intermittent latency spikes, silent packet drops, and exposed high-risk network ports. The <b>NetPulse System</b> is an individual capstone networking application engineered to bridge low-level network protocol programming with real-time network telemetry and automated security diagnostics. The system achieves 100% operational fulfillment of all five (5) core syllabus requirements: (1) Automated Physical NIC Scoring &amp; Subnet CIDR Slicing; (2) 3-Tier Multi-Protocol Fallback Ping Engine; (3) Mathematically Rigorous QoS Telemetry (Min/Avg/Max RTT, RFC 3550-style IPDV Jitter, Loss %); (4) Pure-Python Multi-Format Diagnostic Report Compiler (ReportLab Vector PDF, RFC 4180 CSV, JSON); and (5) Deterministic 4-Category Security Advisor with Automated Firewall Hardening (Windows Defender <i>netsh</i> &amp; Linux <i>ufw</i>) and a 0–100 Security Index.",
         style_body
     ))
 
     story.append(Paragraph("2. System Design & Architectural Foundation", style_h1))
     story.append(Paragraph(
-        "The system adheres to a decoupled 3-tier client-server architecture. Tier 1 provides user presentation via a Next.js 16 Light-mode NOC Web &amp; Tauri v2 Desktop Dashboard (Port 3000) featuring custom zero-dependency interactive SVG telemetry charts, an interactive SVG subnet topology canvas, Motion animations, and a Wireshark 3-pane packet dissector. Tier 2 comprises the Python FastAPI backend core (Port 8000) orchestrating Scapy L2 ARP sweeps, 3-tier ping sockets, asyncio TCP/UDP port auditing, and ReportLab PDF compiling. Tier 3 leverages SQLModel ORM with primary SQLite WAL local storage and hot-swappable PostgreSQL cloud pooling.",
+        "The system adheres to a decoupled 3-tier client-server architecture. Tier 1 provides user presentation via a Next.js 16 Light-mode Web &amp; Tauri v2 Desktop Dashboard (Port 3000) featuring custom zero-dependency interactive SVG telemetry charts, an interactive SVG subnet topology canvas, Motion animations, and a Wireshark 3-pane packet dissector. Tier 2 comprises the Python FastAPI backend core (Port 8000) orchestrating Scapy L2 ARP sweeps, 3-tier ping sockets, asyncio TCP/UDP port auditing, and ReportLab PDF compiling. Tier 3 leverages SQLModel ORM with primary SQLite WAL local storage and hot-swappable PostgreSQL cloud pooling.",
         style_body
     ))
 
@@ -175,7 +175,7 @@ def compile_pdf():
     img_arch_path = str(DIAGRAMS_DIR / "01_network_architecture.png")
     if Path(img_arch_path).exists():
         story.append(RLImage(img_arch_path, width=7.2 * inch, height=3.6 * inch))
-        story.append(Paragraph("<b>Figure 1.</b> NetPulse NOC 3-Tier Distributed System Architecture and 7-Layer OSI Reference Model Protocol Mapping.", style_caption))
+        story.append(Paragraph("<b>Figure 1.</b> NetPulse 3-Tier Distributed System Architecture and 7-Layer OSI Reference Model Protocol Mapping.", style_caption))
 
     # Page Break for Page 2
     story.append(PageBreak())
@@ -257,7 +257,7 @@ def compile_pdf():
         [
             Paragraph("<b>Bonus 1</b>", style_table_cell),
             Paragraph("Dashboard Charts &amp; Topology", style_table_cell),
-            Paragraph("Next.js 16 Light-mode NOC Web &amp; Tauri v2 Desktop Dashboard with custom SVG telemetry charts and interactive SVG subnet topology.", style_table_cell),
+            Paragraph("Next.js 16 Light-mode Web &amp; Tauri v2 Desktop Dashboard with custom SVG telemetry charts and interactive SVG subnet topology.", style_table_cell),
             Paragraph("<font color='#059669'><b>100% [OK]</b></font>", style_table_cell),
         ],
         [
@@ -320,7 +320,7 @@ def compile_pdf():
     story.append(Spacer(1, 8))
 
     story.append(Paragraph(
-        "<b>Student Developer Certification:</b> I hereby certify that the technical details and architecture presented in this progress report accurately reflect the current operational state of the NetPulse NOC project. All five core modules and seven bonus features are fully functional on physical hardware.",
+        "<b>Student Developer Certification:</b> I hereby certify that the technical details and architecture presented in this progress report accurately reflect the current operational state of the NetPulse project. All five core modules and seven bonus features are fully functional on physical hardware.",
         style_caption
     ))
 

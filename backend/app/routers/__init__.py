@@ -1,2 +1,2 @@
-"""FastAPI REST API Routers for NetPulse NOC."""
+"""FastAPI REST API Routers for NetPulse."""
 

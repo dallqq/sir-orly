@@ -25,7 +25,7 @@ PORT_CATALOG: dict[int, tuple[str, str, str]] = {
     993: ("IMAPS", "Layer 4 (TCP) / Layer 6/7 (TLS/IMAPS)", "LOW"),
     995: ("POP3S", "Layer 4 (TCP) / Layer 6/7 (TLS/POP3S)", "LOW"),
     1433: ("MS-SQL", "Layer 4 (TCP) / Layer 7 (TDS Database)", "HIGH"),
-    3000: ("Next.js-Web-UI", "Layer 4 (TCP) / Layer 7 (HTTP NOC Dashboard)", "LOW"),
+    3000: ("Next.js-Web-UI", "Layer 4 (TCP) / Layer 7 (HTTP Web Dashboard)", "LOW"),
     3306: ("MySQL", "Layer 4 (TCP) / Layer 7 (MySQL Database)", "HIGH"),
     3389: ("RDP", "Layer 4 (TCP) / Layer 7 (Remote Desktop)", "HIGH"),
     5432: ("PostgreSQL", "Layer 4 (TCP) / Layer 7 (PostgreSQL DB)", "MEDIUM"),

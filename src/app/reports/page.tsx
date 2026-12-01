@@ -34,7 +34,7 @@ export default function DiagnosticReportsPage() {
   const [activeReport, setActiveReport] = useState<DiagnosticReportMeta | null>(null);
   const [activePayload, setActivePayload] = useState<ReportPayload | null>(null);
   const [reportTitle, setReportTitle] = useState<string>(
-    "NetPulse NOC — Official Network Diagnostic & Performance Audit"
+    "NetPulse — Official Network Diagnostic & Performance Audit"
   );
   const [loadingReports, setLoadingReports] = useState<boolean>(true);
   const [loadingDetail, setLoadingDetail] = useState<boolean>(false);
@@ -70,7 +70,7 @@ export default function DiagnosticReportsPage() {
         setActiveReport(detail.report);
         setActivePayload(detail.payload as ReportPayload);
       })
-      .catch(() => {})
+      .catch(() => { })
       .finally(() => {
         if (active) setLoadingReports(false);
       });

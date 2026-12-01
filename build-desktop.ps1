@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    NetPulse NOC - Desktop Application Build & Packaging Pipeline
+    NetPulse - Desktop Application Build & Packaging Pipeline
 .DESCRIPTION
     Builds the standalone Tauri v2 + Next.js 16 + FastAPI + SQLite desktop distribution.
     Executes:
@@ -21,7 +21,7 @@ $BackendDir = Join-Path $RootDir "backend"
 $VenvPython = Join-Path $BackendDir ".venv\Scripts\python.exe"
 
 Write-Host "==========================================================================" -ForegroundColor Cyan
-Write-Host "  NetPulse NOC - Desktop Build Pipeline (Tauri v2 + Next.js 16 + FastAPI) " -ForegroundColor Cyan
+Write-Host "  NetPulse - Desktop Build Pipeline (Tauri v2 + Next.js 16 + FastAPI)     " -ForegroundColor Cyan
 Write-Host "==========================================================================" -ForegroundColor Cyan
 
 # Step 1: Export Next.js 16 static assets

@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    NetPulse NOC - Desktop Development Launcher
+    NetPulse - Desktop Development Launcher
 .DESCRIPTION
     Launches the NetPulse Desktop development environment with the FastAPI
     backend on port 8000 and Next.js on port 3000 (or Tauri dev mode if Rust is present).
@@ -14,7 +14,7 @@ $BackendDir = Join-Path $RootDir "backend"
 $VenvPython = Join-Path $BackendDir ".venv\Scripts\python.exe"
 
 Write-Host "==========================================================================" -ForegroundColor Cyan
-Write-Host "  NetPulse NOC - Desktop Development Environment                          " -ForegroundColor Cyan
+Write-Host "  NetPulse - Desktop Development Environment                              " -ForegroundColor Cyan
 Write-Host "==========================================================================" -ForegroundColor Cyan
 
 # Check if sidecar binary exists, or start sidecar_main.py directly

@@ -1,5 +1,5 @@
 /**
- * Low-level HTTP transport and endpoint base configuration for NetPulse NOC.
+ * Low-level HTTP transport and endpoint base configuration for NetPulse.
  */
 
 export const API_BASE_URL =

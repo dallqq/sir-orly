@@ -222,14 +222,14 @@ export async function refreshAllNetworkData(
     const avgPing =
       validStats.length > 0
         ? Math.round(
-            validStats.reduce((a, b) => a + b.avg_latency_ms, 0) / validStats.length
-          )
+          validStats.reduce((a, b) => a + b.avg_latency_ms, 0) / validStats.length
+        )
         : 0;
     const avgJitter =
       validStats.length > 0
         ? Math.round(
-            validStats.reduce((a, b) => a + b.jitter_ms, 0) / validStats.length
-          )
+          validStats.reduce((a, b) => a + b.jitter_ms, 0) / validStats.length
+        )
         : 0;
 
     setState({
@@ -253,11 +253,11 @@ export async function refreshAllNetworkData(
       latestProtocolBreakdown,
       ...(bwRes
         ? {
-            txKbps: bwRes.tx_kbps ?? state.txKbps,
-            rxKbps: bwRes.rx_kbps ?? state.rxKbps,
-            totalMbSent: bwRes.total_mb_sent ?? state.totalMbSent,
-            totalMbRecv: bwRes.total_mb_recv ?? state.totalMbRecv,
-          }
+          txKbps: bwRes.tx_kbps ?? state.txKbps,
+          rxKbps: bwRes.rx_kbps ?? state.rxKbps,
+          totalMbSent: bwRes.total_mb_sent ?? state.totalMbSent,
+          totalMbRecv: bwRes.total_mb_recv ?? state.totalMbRecv,
+        }
         : {}),
       speedBenchmark: {
         ...state.speedBenchmark,
@@ -338,11 +338,11 @@ function connectTelemetryWebSocket() {
           const avgJitter =
             hosts.length > 0
               ? Number(
-                  (
-                    hosts.reduce((acc, h) => acc + (h.jitter_ms || 0), 0) /
-                    hosts.length
-                  ).toFixed(2)
-                )
+                (
+                  hosts.reduce((acc, h) => acc + (h.jitter_ms || 0), 0) /
+                  hosts.length
+                ).toFixed(2)
+              )
               : 0;
 
           const nextPoint: TelemetryPoint = {
@@ -367,13 +367,13 @@ function connectTelemetryWebSocket() {
             speedBenchmark: state.speedBenchmark.isRunning
               ? state.speedBenchmark
               : {
-                  ...state.speedBenchmark,
-                  gaugeValue: liveRxMbps,
-                  downloadMbps: liveRxMbps,
-                  uploadMbps: liveTxMbps,
-                  pingMs: Math.round(summary.avg_latency_ms || 0),
-                  jitterMs: Math.round(avgJitter),
-                },
+                ...state.speedBenchmark,
+                gaugeValue: liveRxMbps,
+                downloadMbps: liveRxMbps,
+                uploadMbps: liveTxMbps,
+                pingMs: Math.round(summary.avg_latency_ms || 0),
+                jitterMs: Math.round(avgJitter),
+              },
           });
         } else if (msg.type === "scan_progress" && msg.data) {
           const pct = Number(msg.data.progress_pct || 0);
@@ -431,7 +431,7 @@ function ensureStoreInitialized() {
     postStatusNotice(
       "warning",
       "Internet / Network Disconnected",
-      "Your device appears offline. Local LAN diagnostics and cached NOC telemetry remain available."
+      "Your device appears offline. Local LAN diagnostics and cached NetPulse telemetry remain available."
     );
   };
 
@@ -495,8 +495,8 @@ export async function runSpeedBenchmark() {
     state.activeInterface.gateway_ip && state.activeInterface.gateway_ip !== "--"
       ? state.activeInterface.gateway_ip
       : state.activeInterface.local_ip && state.activeInterface.local_ip !== "--"
-      ? state.activeInterface.local_ip
-      : "127.0.0.1";
+        ? state.activeInterface.local_ip
+        : "127.0.0.1";
 
   let pingMsVal = 0;
   let jitterMsVal = 0;
@@ -534,7 +534,7 @@ export async function runSpeedBenchmark() {
             totalMbRecv: bw.total_mb_recv ?? state.totalMbRecv,
           });
         })
-        .catch(() => {});
+        .catch(() => { });
     }
     const currentRxMbps = Number(((state.rxKbps || 0) / 1000).toFixed(2));
     const currentTxMbps = Number(((state.txKbps || 0) / 1000).toFixed(2));

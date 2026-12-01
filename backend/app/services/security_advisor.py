@@ -322,7 +322,7 @@ def evaluate_network_security(session: Session) -> dict[str, Any]:
             ),
             recommendation=(
                 "Enforce a default-deny inbound firewall profile on Windows Defender Firewall (`Public`/`Domain` profiles) "
-                "and Linux `ufw`/`nftables`. Restrict management ports (22/SSH, 3389/RDP, 445/SMB) to authorized NOC admin IPs."
+                "and Linux `ufw`/`nftables`. Restrict management ports (22/SSH, 3389/RDP, 445/SMB) to authorized NetPulse admin IPs."
             ),
             remediation_command="netsh advfirewall set allprofiles state on && netsh advfirewall set allprofiles firewallpolicy blockinbound,allowoutbound",
             is_resolved=False,

@@ -17,11 +17,11 @@
   <rect width="2560" height="130" class="header" />
   <line x1="0" y1="130" x2="2560" y2="130" stroke="#38bdf8" stroke-width="3" />
   <text x="50" y="38" class="cyan" font-size="16" font-weight="600">WEST VISAYAS STATE UNIVERSITY • COLLEGE OF INFORMATION AND COMMUNICATIONS TECHNOLOGY</text>
-  <text x="50" y="82" class="title" font-size="32">NetPulse NOC — Unified UML Use Case Diagram</text>
+  <text x="50" y="82" class="title" font-size="32">NetPulse — Unified UML Use Case Diagram</text>
   <text x="50" y="112" class="text" font-size="16">Formal Functional Actor Specification, System Boundaries, Core Inclusions &lt;&lt;include&gt;&gt;, and Bonus Extensions &lt;&lt;extend&gt;&gt;</text>
 
   <rect x="420" y="155" width="1680" height="1435" class="boundary" />
-  <text x="450" y="195" class="cyan" font-size="20" font-weight="bold">System Boundary: NetPulse NOC Autonomous Diagnostic Platform (sir-orly)</text>
+  <text x="450" y="195" class="cyan" font-size="20" font-weight="bold">System Boundary: NetPulse Autonomous Diagnostic Platform (sir-orly)</text>
 
   <!-- Actors -->
   <text x="140" y="440" class="cyan" font-size="16" font-weight="bold">Network Administrator</text>

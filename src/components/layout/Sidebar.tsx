@@ -15,7 +15,7 @@ export interface NavItem {
 
 export const ROUTE_INFO: Record<string, { label: string; sub: string }> = {
   "/": {
-    label: "Speed Test & NOC Overview",
+    label: "Speed Test & NetPulse Overview",
     sub: "Real-Time Speedometer, Data Usage & Subnet Telemetry",
   },
   "/discovery": {
@@ -43,7 +43,7 @@ export const ROUTE_INFO: Record<string, { label: string; sub: string }> = {
 export const NAV_ITEMS: NavItem[] = [
   {
     href: "/",
-    label: "Speed & NOC Overview",
+    label: "Speed & NetPulse Overview",
     shortLabel: "Overview",
     badge: "LIVE",
     featureTag: "Speedometer & Telemetry",
@@ -154,9 +154,8 @@ export function Sidebar({
   return (
     <aside
       aria-label="Application Sidebar"
-      className={`noc-sidebar select-none ${
-        sidebarCollapsed ? "noc-sidebar-collapsed w-20" : "noc-sidebar-expanded w-72"
-      }`}
+      className={`noc-sidebar select-none ${sidebarCollapsed ? "noc-sidebar-collapsed w-20" : "noc-sidebar-expanded w-72"
+        }`}
       style={{
         width: sidebarCollapsed ? "5rem" : "18rem",
         minWidth: sidebarCollapsed ? "5rem" : "18rem",
@@ -204,9 +203,8 @@ export function Sidebar({
               title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
             >
               <svg
-                className={`w-3 h-3 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                  sidebarCollapsed ? "rotate-180" : ""
-                }`}
+                className={`w-3 h-3 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${sidebarCollapsed ? "rotate-180" : ""
+                  }`}
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
@@ -229,21 +227,18 @@ export function Sidebar({
                 key={item.href}
                 href={item.href}
                 title={item.label}
-                className={`np-press flex items-center rounded-xl group relative ${
-                  sidebarCollapsed
-                    ? "justify-center p-2.5"
-                    : "justify-between px-3 py-2 text-xs"
-                } ${
-                  isActive
+                className={`np-press flex items-center rounded-xl group relative ${sidebarCollapsed
+                  ? "justify-center p-2.5"
+                  : "justify-between px-3 py-2 text-xs"
+                  } ${isActive
                     ? "hyper-hero-gradient text-white shadow-xs shadow-blue-500/20"
                     : "text-slate-600 hover:bg-slate-100/90 hover:text-slate-900"
-                }`}
+                  }`}
               >
                 <div className={`flex items-center gap-2.5 min-w-0 ${sidebarCollapsed ? "justify-center" : ""}`}>
                   <span
-                    className={`transition-colors shrink-0 ${
-                      isActive ? "text-white" : "text-blue-600 group-hover:scale-105"
-                    }`}
+                    className={`transition-colors shrink-0 ${isActive ? "text-white" : "text-blue-600 group-hover:scale-105"
+                      }`}
                   >
                     {item.icon(isActive)}
                   </span>
@@ -253,9 +248,8 @@ export function Sidebar({
                         {item.label}
                       </div>
                       <div
-                        className={`text-[10px] truncate leading-tight ${
-                          isActive ? "text-blue-100" : "text-slate-400"
-                        }`}
+                        className={`text-[10px] truncate leading-tight ${isActive ? "text-blue-100" : "text-slate-400"
+                          }`}
                       >
                         {item.featureTag}
                       </div>
@@ -265,11 +259,10 @@ export function Sidebar({
 
                 {!sidebarCollapsed && (
                   <span
-                    className={`font-typewriter text-[9px] px-1.5 py-0.5 rounded-full font-medium shrink-0 ml-1.5 ${
-                      isActive
-                        ? "bg-white/20 text-white"
-                        : "bg-slate-100 text-slate-500"
-                    }`}
+                    className={`font-typewriter text-[9px] px-1.5 py-0.5 rounded-full font-medium shrink-0 ml-1.5 ${isActive
+                      ? "bg-white/20 text-white"
+                      : "bg-slate-100 text-slate-500"
+                      }`}
                   >
                     {item.badge}
                   </span>
@@ -297,11 +290,10 @@ export function Sidebar({
                 System Telemetry
               </span>
               <span
-                className={`text-[9px] font-typewriter font-medium px-1.5 py-0.5 rounded-full ${
-                  apiOnline
-                    ? "bg-emerald-100 text-emerald-700"
-                    : "bg-slate-100 text-slate-600"
-                }`}
+                className={`text-[9px] font-typewriter font-medium px-1.5 py-0.5 rounded-full ${apiOnline
+                  ? "bg-emerald-100 text-emerald-700"
+                  : "bg-slate-100 text-slate-600"
+                  }`}
               >
                 {apiOnline ? "CONNECTED" : "OFFLINE"}
               </span>
@@ -311,9 +303,8 @@ export function Sidebar({
               <div className="flex flex-col min-w-0">
                 <span className="text-slate-400 text-[9px] leading-tight">WAN</span>
                 <span
-                  className={`font-medium leading-tight truncate ${
-                    internetReachable ? "text-emerald-600" : "text-amber-600"
-                  }`}
+                  className={`font-medium leading-tight truncate ${internetReachable ? "text-emerald-600" : "text-amber-600"
+                    }`}
                 >
                   ● {internetReachable ? "Online" : "LAN"}
                 </span>
@@ -321,9 +312,8 @@ export function Sidebar({
               <div className="flex flex-col min-w-0">
                 <span className="text-slate-400 text-[9px] leading-tight">FastAPI</span>
                 <span
-                  className={`font-medium leading-tight truncate ${
-                    apiOnline ? "text-blue-600" : "text-slate-500"
-                  }`}
+                  className={`font-medium leading-tight truncate ${apiOnline ? "text-blue-600" : "text-slate-500"
+                    }`}
                 >
                   ● {apiOnline ? "Port 8000" : "Offline"}
                 </span>
@@ -366,19 +356,17 @@ export function Sidebar({
           /* Sleek Collapsed Mode Status Indicator */
           <div className="p-2 rounded-xl bg-[#F8FAFC] border border-slate-200 flex flex-col items-center gap-1.5 shrink-0 mt-auto">
             <div
-              className={`w-2.5 h-2.5 rounded-full ${
-                apiOnline ? "bg-emerald-500 animate-pulse" : "bg-slate-400"
-              }`}
+              className={`w-2.5 h-2.5 rounded-full ${apiOnline ? "bg-emerald-500 animate-pulse" : "bg-slate-400"
+                }`}
               title={`Engine: ${apiOnline ? "Online" : "Offline"} | ${onlineCount}/${totalDevices} hosts`}
             />
             <button
               type="button"
               onClick={onToggleMonitor}
-              className={`w-7 h-7 rounded-lg flex items-center justify-center text-[10px] font-typewriter font-medium transition-colors cursor-pointer ${
-                monitoringEnabled
-                  ? "bg-blue-600 text-white"
-                  : "bg-slate-200 text-slate-600 hover:bg-slate-300"
-              }`}
+              className={`w-7 h-7 rounded-lg flex items-center justify-center text-[10px] font-typewriter font-medium transition-colors cursor-pointer ${monitoringEnabled
+                ? "bg-blue-600 text-white"
+                : "bg-slate-200 text-slate-600 hover:bg-slate-300"
+                }`}
               title={`Telemetry Stream: ${monitoringEnabled ? "Active (2s)" : "Paused"} — Click to toggle`}
             >
               {monitoringEnabled ? "2s" : "II"}

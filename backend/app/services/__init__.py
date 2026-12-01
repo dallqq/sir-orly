@@ -1,2 +1,2 @@
-"""Core Python networking and telemetry services for NetPulse NOC."""
+"""Core Python networking and telemetry services for NetPulse."""
 

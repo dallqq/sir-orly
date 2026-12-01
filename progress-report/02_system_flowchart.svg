@@ -18,7 +18,7 @@
   <rect width="2560" height="130" class="header" />
   <line x1="0" y1="130" x2="2560" y2="130" stroke="#38bdf8" stroke-width="3" />
   <text x="50" y="38" class="cyan" font-size="16" font-weight="600">WEST VISAYAS STATE UNIVERSITY • COLLEGE OF INFORMATION AND COMMUNICATIONS TECHNOLOGY</text>
-  <text x="50" y="82" class="title" font-size="32">NetPulse NOC — System Operational Flowchart &amp; Subsystem Data Pipeline</text>
+  <text x="50" y="82" class="title" font-size="32">NetPulse — System Operational Flowchart &amp; Subsystem Data Pipeline</text>
   <text x="50" y="112" class="text" font-size="16">Complete Execution Lifecycle: Initialization, Smart NIC Scoring, Discovery Sweep, QoS Audit, Security Analysis &amp; Dispatch</text>
 
   <!-- 5 Columns -->

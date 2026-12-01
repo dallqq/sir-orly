@@ -18,7 +18,7 @@ import {
 
 export function OverviewPageSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Loading NOC overview" className="space-y-6 np-page-enter">
+    <div aria-busy="true" aria-label="Loading NetPulse overview" className="space-y-6 np-page-enter">
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         {/* Left 5 cols: Speed Test Gauge + 2x2 Sparkline cards */}
         <div className="xl:col-span-5 space-y-5">
@@ -65,11 +65,10 @@ export function OverviewPageSkeleton() {
             {[true, false, false, false].map((featured, idx) => (
               <div
                 key={idx}
-                className={`rounded-3xl p-4 sm:p-5 border space-y-3 ${
-                  featured
-                    ? "hyper-hero-gradient border-blue-600"
-                    : "bg-white border-slate-200/90"
-                }`}
+                className={`rounded-3xl p-4 sm:p-5 border space-y-3 ${featured
+                  ? "hyper-hero-gradient border-blue-600"
+                  : "bg-white border-slate-200/90"
+                  }`}
               >
                 <div className="flex items-center justify-between">
                   <Skeleton tone={featured ? "blue" : "light"} className="h-4 w-20 rounded-full" />

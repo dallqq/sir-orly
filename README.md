@@ -1,20 +1,20 @@
 # Network Monitoring & Performance Analysis System
 
 > **Course:** CCS 234 — Communications and Networking (West Visayas State University — CICT)  
-> **Final Project Codename:** `NetPulse NOC` (`sir-orly`)  
-> **Architecture:** Pure Python Network Engine (`FastAPI` + `Sockets` + `Scapy`) + Next.js 16 NOC Web & Tauri v2 Desktop Dashboard
+> **Final Project Codename:** `NetPulse` (`sir-orly`)  
+> **Architecture:** Pure Python Network Engine (`FastAPI` + `Sockets` + `Scapy`) + Next.js 16 Web & Tauri v2 Desktop Dashboard
 
 ---
 
 ## Executive Overview
 
-**NetPulse NOC** is a full-stack **Network Monitoring, Traffic Inspection, and Security Diagnostic Platform** engineered to satisfy 100% of the **CCS 234 Final Project** specifications and innovation bonus features.
+**NetPulse** is a full-stack **Network Monitoring, Traffic Inspection, and Security Diagnostic Platform** engineered to satisfy 100% of the **CCS 234 Final Project** specifications and innovation bonus features.
 
-Designed with an **offline-first and multi-environment architecture**, NetPulse NOC works out-of-the-box across varied conditions: home Wi-Fi networks, campus Ethernet/hotspot LANs, and air-gapped offline environments without requiring external web APIs.
+Designed with an **offline-first and multi-environment architecture**, NetPulse works out-of-the-box across varied conditions: home Wi-Fi networks, campus Ethernet/hotspot LANs, and air-gapped offline environments without requiring external web APIs.
 
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
-│          Next.js 16 NOC Web & Tauri v2 Desktop Dashboard               │
+│          Next.js 16 Web & Tauri v2 Desktop Dashboard               │
 │       (Port 3000 — Clean Light Telemetry UI · Custom SVG Charts)       │
 └──────────────────────────────────▲─────────────────────────────────────┘
                                    │ REST / WebSockets
@@ -50,7 +50,7 @@ Every feature is fully implemented and mapped to the CCS 234 syllabus and gradin
 
 ### Innovation & Bonus Features Included
 
-| # | Bonus Feature | Implementation in NetPulse NOC |
+| # | Bonus Feature | Implementation in NetPulse |
 | :- | :--- | :--- |
 | **1** | **Dashboard Charts** | Custom zero-dependency interactive SVG charts: real-time RTT latency envelope area chart, RX/TX bandwidth throughput bars, per-host latency comparison bars, OSI protocol breakdown donut chart, circular speed/QoS gauge, and an interactive SVG Subnet Topology Map connecting Gateway -> Discovered Hosts. |
 | **2** | **Export to PDF** | Pure-Python multi-page diagnostic and security audit report compilation using `ReportLab Platypus` (no headless browser or external OS binaries required). |
@@ -78,9 +78,9 @@ Every feature is fully implemented and mapped to the CCS 234 syllabus and gradin
 - **Email Alerts:** [aiosmtplib](https://aiosmtplib.readthedocs.io/) + Python `email.message`
 - **Testing Suite:** `pytest`, `pytest-asyncio`, and `httpx`
 
-### Frontend NOC Dashboard & Desktop Shell (Next.js 16 + Tauri v2)
+### Frontend Dashboard & Desktop Shell (Next.js 16 + Tauri v2)
 - **Framework:** [Next.js 16.4](https://nextjs.org/) (App Router, React 19, TypeScript, static export ready)
-- **Styling:** [Tailwind CSS v4](https://tailwindcss.com/) — Clean Light NOC theme (`#F3F6FB` canvas, crisp white cards, `#2563EB` telemetry accents)
+- **Styling:** [Tailwind CSS v4](https://tailwindcss.com/) — Clean Light theme (`#F3F6FB` canvas, crisp white cards, `#2563EB` telemetry accents)
 - **Motion & Micro-Interactions:** [Motion (`motion`)](https://motion.dev/) (spring transitions, animated tabs, collapsible panels)
 - **Data Visualizations & Topology:** Custom zero-dependency interactive SVG components (Latency Area Envelope, RX/TX Throughput Bars, Host Latency Comparison, OSI Protocol Donut, Speedometer Gauge, and Interactive Subnet Topology Map)
 - **State Management:** Reactive `useSyncExternalStore` global store (`useNetPulseStore`) + Bidirectional WebSocket Stream (`/ws/monitor`)
@@ -121,8 +121,8 @@ sir-orly/
 ├── public/                    # Static web assets (logo.svg)
 ├── src/
 │   ├── app/
-│   │   ├── layout.tsx         # Root layout with NOC AppShell & typography
-│   │   ├── page.tsx           # NOC Overview, Speed/QoS Gauge & Telemetry Charts
+│   │   ├── layout.tsx         # Root layout with AppShell & typography
+│   │   ├── page.tsx           # Overview, Speed/QoS Gauge & Telemetry Charts
 │   │   ├── discovery/         # Feature 1: LAN Device Inventory & SVG Topology Map
 │   │   ├── connectivity/      # Features 2 & 3 + Bonus 4: Ping Console, QoS & TCP/UDP Ports
 │   │   ├── packets/           # Course Topic 7 + Bonus 5: Wireshark 3-Pane Dissector
@@ -135,7 +135,7 @@ sir-orly/
 │   │   ├── packets/           # OSI Protocol Breakdown Donut Chart
 │   │   ├── reports/           # On-Screen Diagnostic Report Document Preview
 │   │   ├── security/          # Security Score Ring, Advisories, Outbox & Storage Switcher
-│   │   └── ui/                # Reusable NOC UI, Motion Primitives & Speed Gauge
+│   │   └── ui/                # Reusable UI, Motion Primitives & Speed Gauge
 │   ├── hooks/                 # useTelemetrySocket WebSocket hook
 │   ├── lib/api/               # Typed modular REST API clients
 │   └── store/                 # useNetPulseStore reactive state management
@@ -173,7 +173,7 @@ Run the included PowerShell script from the project root:
 ```
 
 Once running:
-- **Web NOC Dashboard:** [http://localhost:3000](http://localhost:3000)
+- **Web Dashboard:** [http://localhost:3000](http://localhost:3000)
 - **Interactive REST API Docs:** [http://localhost:8000/docs](http://localhost:8000/docs)
 - **WebSocket Telemetry Stream:** `ws://localhost:8000/ws/monitor`
 
@@ -200,7 +200,7 @@ pip install -r requirements.txt
 uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
-#### 2. Start the Next.js 16 Web NOC Dashboard
+#### 2. Start the Next.js 16 Web Dashboard
 Open a new terminal in the project root:
 ```bash
 # Install frontend packages (if not already installed)
@@ -214,7 +214,7 @@ npm run dev
 
 ## 🧪 Testing & Verification
 
-NetPulse NOC includes an automated test suite verifying each networking subsystem:
+NetPulse includes an automated test suite verifying each networking subsystem:
 
 ```bash
 # Activate backend virtual environment
@@ -231,7 +231,7 @@ npm run build
 
 ## Edge-Case Resilience
 
-To prevent failures during grading or live demonstrations, NetPulse NOC incorporates specialized safeguards:
+To prevent failures during grading or live demonstrations, NetPulse incorporates specialized safeguards:
 
 1. **Non-Admin / Missing Npcap Windows Environments:**  
    If Npcap is missing or administrative privileges are restricted, Layer 2 Scapy sweeps automatically fall back to concurrent Layer 3 ICMP ping sweeps, Layer 4 TCP socket sweeps, and OS `arp -a` cache harvesting. In the Wireshark 3-Pane Dissector, existing `.pcap`/`.pcapng` files can still be uploaded, dissected across OSI Layers 2–7, and exported without Npcap.

@@ -1,5 +1,5 @@
 /**
- * Modular Typed REST API Facade for NetPulse NOC.
+ * Modular Typed REST API Facade for NetPulse.
  * Re-exports all domain types and per-domain API modules so callers can import
  * either `netpulseApi` or focused modules (`discoveryApi`, `connectivityApi`, etc.).
  */

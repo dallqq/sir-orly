@@ -1,5 +1,5 @@
 /**
- * Canonical TypeScript domain types shared across NetPulse NOC frontend modules.
+ * Canonical TypeScript domain types shared across NetPulse frontend modules.
  */
 
 export interface NetworkInterfaceInfo {
