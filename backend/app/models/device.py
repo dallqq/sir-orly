@@ -19,7 +19,7 @@ class ScanSession(SQLModel, table=True):
     interface_name: str = Field(default="Default")
     local_ip: str = Field(default="127.0.0.1")
     subnet_cidr: str = Field(default="127.0.0.0/24")
-    scan_mode: str = Field(default="HYBRID")  # "HYBRID" | "ARP" | "ICMP" | "SIMULATION"
+    scan_mode: str = Field(default="HYBRID")  # "AUTO" | "HYBRID" | "ARP" | "ICMP"
     total_hosts_scanned: int = Field(default=0)
     active_hosts_found: int = Field(default=0)
 
@@ -40,7 +40,7 @@ class DiscoveredDevice(SQLModel, table=True):
     is_online: bool = Field(default=True)
     is_gateway: bool = Field(default=False)
     is_local_host: bool = Field(default=False)
-    discovery_method: str = Field(default="ICMP_L3")  # "ARP_L2" | "ICMP_L3" | "TCP_L4" | "ARP_CACHE" | "SIMULATED"
+    discovery_method: str = Field(default="ICMP_L3")  # "ARP_L2" | "ICMP_L3" | "TCP_L4" | "ARP_CACHE" | "LOCAL_NIC" | "GATEWAY_ROUTE"
     last_rtt_ms: Optional[float] = Field(default=None)
     open_ports_summary: str = Field(default="")
     first_seen: datetime = Field(default_factory=utc_now)

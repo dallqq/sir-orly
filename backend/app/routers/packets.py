@@ -34,7 +34,7 @@ def start_packet_capture(
     payload: CaptureRequest,
     session: Session = Depends(get_session),
 ) -> dict[str, Any]:
-    """Capture live packets via Scapy or Active Socket Synthesizer fallback and save `.pcap`."""
+    """Capture live packets strictly via Scapy (requires Npcap/Admin) and save `.pcap`."""
     try:
         return capture_packets(
             session=session,

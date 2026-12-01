@@ -17,7 +17,7 @@
 **Project Title:** NetPulse NOC: Automated Network Monitoring, Traffic Inspection, and Security Performance Diagnostic System  
 **System Codename:** `NetPulse NOC` (`sir-orly`)  
 **Student Name:** Dallas V. (Lead Developer / Student Researcher)  
-**Instructor / Faculty Evaluator:** Prof. Orly / CCS 234 Faculty  
+**Instructor / Faculty Evaluator:** Prof. Orly Celis / CCS 234 Faculty  
 **Target Submission Archive:** `LASTNAME_FIRSTNAME_FINALPROJECT.zip` (Due Week 16 — December 4, 2026)
 
 ---
@@ -42,9 +42,9 @@ The project strictly fulfills all five (5) core functional requirements outlined
 2. **Feature 2 (Connectivity Testing):** 3-tier fallback ping engine supporting raw ICMP, native operating system subprocesses, and TCP-Ping handshake probing with sub-millisecond precision.
 3. **Feature 3 (Network Statistics):** Rigorous per-host Quality of Service (QoS) telemetry aggregation calculating Minimum, Average, and Maximum Round-Trip Time (RTT), Jitter, and Packet Loss percentage.
 4. **Feature 4 (Network Report Generator):** Pure-Python multi-format diagnostic report compilation into styled vector PDF documents (ReportLab Platypus), RFC 4180 CSV spreadsheets, and structured JSON feeds.
-5. **Feature 5 (Security Recommendations):** A deterministic 4-category rule engine flagging weak connectivity links, unreachable hosts, exposed high-risk TCP/UDP ports with ready-to-execute Windows Defender and Linux `iptables` remediation rules, and password hygiene warnings, capped by a 0–100 Network Security Health Index.
+5. **Feature 5 (Security Recommendations):** A deterministic 4-category rule engine flagging weak connectivity links, unreachable hosts, exposed high-risk TCP/UDP ports with ready-to-execute Windows Defender (`netsh`) and Linux (`ufw`) remediation rules, and password hygiene warnings, capped by a 0–100 Network Security Health Index.
 
-Additionally, the system incorporates seven (7) innovation bonus features: real-time WebSocket telemetry charts, vector PDF export, an asynchronous email notification engine with a built-in Local Outbox preview, an asynchronous TCP/UDP socket port scanner, a Wireshark 3-pane packet dissector with `.pcap` export, real-time continuous monitoring, and a hybrid SQLite/PostgreSQL cloud database architecture.
+Additionally, the system incorporates eight (8) innovation bonus capabilities: custom interactive SVG telemetry charts & topology map, pure-Python vector PDF export, an asynchronous email notification engine with a built-in Local Outbox preview, an asynchronous TCP/UDP socket port scanner, a Wireshark 3-pane packet dissector with `.pcap` import/export, real-time WebSocket monitoring, a hybrid SQLite/PostgreSQL cloud database architecture, and optional Tauri v2 native desktop packaging.
 
 ---
 
@@ -54,24 +54,25 @@ Additionally, the system incorporates seven (7) innovation bonus features: real-
 The system employs a decoupled, three-tier client-server architecture designed for zero-dependency offline deployment on standard campus laboratory workstations while supporting concurrent web-based administrative access:
 
 ![Figure 1: NetPulse NOC Network Architecture](01_network_architecture.png)  
-*Caption:* **Figure 1.** NetPulse NOC 3-Tier Distributed System Architecture and 7-Layer OSI Reference Model Protocol Mapping.
+*Caption:* **Figure 1.** NetPulse NOC 3-Tier Distributed System Architecture and 7-Layer OSI Reference Model Protocol Mapping.  
+*Explanation:* **Figure 1** illustrates the decoupled three-tier distributed client-server architecture of NetPulse NOC and its operational protocol mapping across the 7-Layer OSI model. **Tier 1 (Presentation Layer)** provides user access through a modern Next.js 16 Light-mode NOC Web & Tauri v2 Desktop Dashboard featuring custom zero-dependency interactive SVG telemetry charts, an interactive SVG subnet topology canvas, Motion animations, and a Wireshark 3-pane packet inspector. **Tier 2 (Application Core)** houses the high-performance Python FastAPI backend, which orchestrates the six modular network engines: physical NIC scoring, Scapy Layer 2 ARP broadcast discovery, 3-tier precision ping QoS math, asynchronous TCP/UDP socket scanning, Wireshark 3-pane packet dissection, and the deterministic security advisor. Communication between Tier 1 and Tier 2 flows across an asynchronous HTTP REST API and a real-time full-duplex WebSocket stream (`/ws/monitor`), while **Tier 3 (Persistence Layer)** utilizes SQLModel ORM to manage local SQLite Write-Ahead Logging (`netpulse.db` WAL mode) with hot-swappable PostgreSQL cloud database pooling, interfacing directly with the physical network adapter and LAN endpoints.
 
 ```
 ┌────────────────────────────────────────────────────────────────────────────────────────┐
-│                        TIER 1: WEB USER INTERFACE PRESENTATION                         │
+│                        TIER 1: WEB & DESKTOP UI PRESENTATION                           │
 ├────────────────────────────────────────────────────────────────────────────────────────┤
-│   Next.js 16 Cyber-NOC Web Dashboard (Port 3000)                                       │
-│   Dark Obsidian Theme · Recharts Visualizations · React Flow Topology · 3-Pane PCAP   │
+│   Next.js 16 NOC Web & Tauri v2 Desktop Dashboard (Port 3000)                          │
+│   Clean Light NOC Theme · Custom SVG Charts · Interactive SVG Topology · 3-Pane PCAP   │
 └───────────────────────────────────────────▲────────────────────────────────────────────┘
                                             │ HTTP REST / WebSocket Stream
 ┌───────────────────────────────────────────┴────────────────────────────────────────────┐
 │                  TIER 2: PYTHON FASTAPI HIGH-PERFORMANCE BACKEND (Port 8000)          │
 ├────────────────────────────────────────────────────────────────────────────────────────┤
 │ • Discovery Engine: Smart NIC Scorer, L2 ARP Broadcast, L3/4 Sweeper, IEEE OUI Resolver│
-│ • Connectivity Core: 3-Tier Ping (Raw ICMP · Subprocess <1ms · TCP-Ping Handshake)     │
-│ • QoS Telemetry Aggregator: Min/Avg/Max RTT, Sample Standard Deviation Jitter, Loss %  │
-│ • Security Advisor: 4-Category Heuristic Engine & Automated Firewall Rule Synthesizer │
-│ • Packet Analyzer: Scapy Live Sniffer, Socket Synthesizer, 3-Pane OSI Dissector       │
+│ • Connectivity Core: 3-Tier Ping (Raw ICMP · Cross-Platform OS <1ms · TCP-Ping)        │
+│ • QoS Telemetry Aggregator: Min/Avg/Max RTT, Mean Consecutive Delta Jitter, Loss %     │
+│ • Security Advisor: 4-Category Rule Engine & Automated Windows netsh / Linux ufw Rules │
+│ • Packet Analyzer: Scapy Live Sniffer (Npcap), .pcap/.pcapng I/O & 3-Pane Dissector    │
 │ • Report Compiler: Pure-Python ReportLab Vector PDF, RFC 4180 CSV, Structured JSON     │
 │ • WebSocket Hub: psutil TX/RX Bandwidth Broadcaster & Live Telemetry Dispatcher        │
 └───────────────────────────────────────────▲────────────────────────────────────────────┘
@@ -95,7 +96,8 @@ The system maps directly to the 7-Layer OSI and 4-Layer TCP/IP reference models 
 The operational lifecycle of NetPulse NOC transitions deterministically from initial environment probing to continuous monitoring and diagnostic reporting across five structured phases:
 
 ![Figure 2: NetPulse NOC System Operational Flowchart](02_system_flowchart.png)  
-*Caption:* **Figure 2.** End-to-End System Operational Flowchart detailing data pipelines, fallback decision ladders, and artifact generation across Phases 1 through 5.
+*Caption:* **Figure 2.** End-to-End System Operational Flowchart detailing data pipelines, fallback decision ladders, and artifact generation across Phases 1 through 5.  
+*Explanation:* **Figure 2** delineates the deterministic end-to-end execution lifecycle and data pipeline of the NetPulse NOC diagnostic engine across five structured phases. The lifecycle begins in **Phase 1** with physical network adapter discovery via `psutil` and an algorithmic scoring heuristic that prioritizes active Wi-Fi/Ethernet links while penalizing virtual adapters, gracefully falling back to loopback diagnostics if offline. **Phase 2** resolves the IPv4 address and netmask, executing an automated safety capping rule that restricts subnets wider than `/24` (such as `/16` or `/8` university subnets) to 254 hosts to prevent memory exhaustion and network lockup. **Phase 3** executes active 3-tier host discovery via Scapy Layer 2 ARP broadcasts (`Ether/ARP who-has`) with graceful fallbacks to Layer 3 ICMP + Layer 4 TCP sweeps and OS ARP cache parsing (`arp -a`), enriched by embedded offline IEEE OUI vendor and reverse DNS hostname resolution. In **Phase 4**, discovered targets undergo multi-sequence QoS testing across a 3-tier ping ladder (raw `icmplib`, cross-platform `<1ms` subprocess normalization, and TCP-Ping 3-way handshakes) to calculate latency, RFC 3550-style IPDV jitter (mean consecutive RTT delta), and packet loss alongside async TCP/UDP socket port scanning. Finally, **Phase 5** evaluates deterministic security rules, synthesizes copy-paste Windows Defender (`netsh`) and Linux (`ufw`) firewall remediation commands, computes a 0–100 Security Index, broadcasts telemetry to the UI, compiles ReportLab vector PDF reports (including discovered hosts, QoS metrics, open TCP/UDP ports, and advisories), and enters a 2-second continuous monitoring loop.
 
 ```
 [System Startup] ──> [NIC Scoring Heuristic] ──> Select Active Physical Adapter (Wi-Fi/Eth)
@@ -126,12 +128,13 @@ The operational lifecycle of NetPulse NOC transitions deterministically from ini
 The system addresses both primary human actors (Network Administrator, Academic Evaluator) and secondary system actors (Host OS Kernel, Monitored Subnet Infrastructure):
 
 ![Figure 3: NetPulse NOC Unified UML Use Case Diagram](03_use_case_diagram.png)  
-*Caption:* **Figure 3.** Unified UML Use Case Diagram specifying functional requirements, actor boundaries, core inclusions (`<<include>>`), and bonus extensions (`<<extend>>`).
+*Caption:* **Figure 3.** Unified UML Use Case Diagram specifying functional requirements, actor boundaries, core inclusions (`<<include>>`), and bonus extensions (`<<extend>>`).  
+*Explanation:* **Figure 3** presents the formal UML 2.5 Use Case specification modeling the system boundaries, actor interactions, and functional dependencies within NetPulse NOC. The system defines four key actors: the **Network Administrator** as the primary human operator driving subnet discovery sweeps, packet inspection, port auditing, and security reviews; **Prof. Orly Celis / Academic Evaluator** verifying syllabus compliance, reviewing generated ReportLab PDF documents, and grading the live network demonstration; the **Host OS Network Stack** managing Npcap raw packet capture, OS routing tables, and local firewall execution (`netsh`/`ufw`); and the **Monitored Subnet Infrastructure** representing active LAN hardware nodes. Inside the system boundary, core use cases encapsulate the platform's diagnostic capabilities, structured with explicit UML `<<include>>` relationships: triggering subnet discovery (`UC-01`) automatically invokes the 3-tier host sweep (`UC-02`), which in turn includes offline vendor resolution (`UC-03`); running QoS ping audits (`UC-04`) feeds the security rule advisor (`UC-07`), which subsequently triggers automated firewall command generation and multi-format report export (`UC-08`).
 
 * **UC-01 (Automated Subnet Discovery):** The Network Administrator triggers a network sweep. The system auto-detects the active adapter, calculates the subnet mask, sweeps live hosts, resolves vendor names, and persists results to the database.
 * **UC-02 (Precision Ping & QoS Audit):** The Operator selects single or multiple target devices. The engine dispatches multi-sequence probes, visualizes RTT response times in real time, and logs latency metrics.
-* **UC-03 (Wireshark Packet Dissection):** The Operator captures live traffic on the physical adapter or loads a `.pcap` capture. The system displays a 3-pane Wireshark-style interface featuring summary rows, protocol tree headers, and 16-byte hexadecimal byte dumps.
-* **UC-04 (Security Audit & Firewall Hardening):** The Operator inspects network vulnerabilities. The system outputs risk alerts and provides copy-paste Windows `netsh` and Linux `iptables` remediation rules.
+* **UC-03 (Wireshark Packet Dissection):** The Operator captures live traffic on the physical adapter (via Scapy/Npcap) or loads a `.pcap`/`.pcapng` capture. The system displays a 3-pane Wireshark-style interface featuring summary rows, protocol tree headers, and 16-byte hexadecimal byte dumps.
+* **UC-04 (Security Audit & Firewall Hardening):** The Operator inspects network vulnerabilities. The system outputs risk alerts and provides copy-paste Windows `netsh` and Linux `ufw` remediation rules.
 * **UC-05 (Multi-Format Diagnostic Export):** The Operator compiles an audit session into an executive PDF report, CSV data file, or dispatches an email alert with Local Outbox verification.
 
 ---
@@ -151,12 +154,12 @@ As of Week 15, all core requirements, technical protocols, and innovation bonus 
 
 | Requirement Category | Syllabus Specification | Implementation Details & Realized Milestone | Status |
 | :--- | :--- | :--- | :---: |
-| **Core Feature 1** | Local IP, Subnet Range, Active Devices | Smart NIC scoring heuristic deprioritizes virtual/loopback adapters. Implemented 4-tier discovery (Scapy ARP broadcast, ICMP/TCP fallback, OS ARP cache parser, offline IEEE OUI vendor resolution, reverse DNS, and Campus Lab simulation mode). | **100% COMPLETE** |
-| **Core Feature 2** | Ping Devices, Response Time, Loss % | 3-tier ping engine (`icmplib` raw sockets, subprocess ping with `<1ms` precision regex, and TCP-Ping connect timing). Successfully bypasses Windows Defender ICMP blocking. | **100% COMPLETE** |
-| **Core Feature 3** | Hostname, IP, Avg/Max/Min Latency, Loss | Mathematically rigorous QoS calculator computing Min, Average, Max Latency, sample standard deviation Jitter, and Packet Loss %. Real-time persistence in SQLModel. | **100% COMPLETE** |
-| **Core Feature 4** | Diagnostic Report Generator | Full multi-format exporter: pure-Python ReportLab vector PDF with executive tables, RFC 4180 CSV spreadsheet, and hierarchical JSON telemetry export. | **100% COMPLETE** |
-| **Core Feature 5** | Security Recommendations | Rule-based security advisor covering all 4 syllabus categories: weak connectivity, unreachable hosts, high-risk port firewall hardening, password hygiene, and a 0–100 Security Index. | **100% COMPLETE** |
-| **Bonus 1** | Dashboard Charts & Topology | Next.js 16 Cyber-NOC Web Dashboard with Recharts latency area charts and interactive React Flow subnet topology. | **100% COMPLETE** |
+| **Core Feature 1** | Local IP, Subnet Range, Active Devices | Smart NIC scoring heuristic deprioritizes virtual/loopback adapters. Implemented 3-tier live discovery (Scapy L2 ARP broadcast, L3 ICMP + L4 TCP sweep fallback, OS ARP cache parser, embedded offline IEEE OUI vendor resolution, and reverse DNS). | **100% COMPLETE** |
+| **Core Feature 2** | Ping Devices, Response Time, Loss % | 3-tier ping engine (`icmplib`, cross-platform OS subprocess with `<1ms` -> `0.5ms` normalization, and TCP-Ping connect timing). Successfully bypasses Windows Defender ICMP blocking. | **100% COMPLETE** |
+| **Core Feature 3** | Hostname, IP, Avg/Max/Min Latency, Loss | Mathematically rigorous QoS calculator computing Min, Average, Max Latency, RFC 3550-style IPDV Jitter (mean consecutive RTT delta), and Packet Loss %. Real-time persistence in SQLModel. | **100% COMPLETE** |
+| **Core Feature 4** | Diagnostic Report Generator | Full multi-format exporter: pure-Python ReportLab vector PDF with executive tables (including Open TCP/UDP Ports), RFC 4180 CSV spreadsheet, and hierarchical JSON telemetry export. | **100% COMPLETE** |
+| **Core Feature 5** | Security Recommendations | Rule-based security advisor covering all 4 syllabus categories: weak connectivity, unreachable hosts, high-risk TCP/UDP port firewall hardening (`netsh`/`ufw`), password hygiene, and a 0–100 Security Index. | **100% COMPLETE** |
+| **Bonus 1** | Dashboard Charts & Topology | Next.js 16 Light-mode NOC Web & Tauri v2 Desktop Dashboard with custom zero-dependency interactive SVG telemetry charts, Motion animations, and an interactive SVG subnet topology canvas. | **100% COMPLETE** |
 | **Bonus 2 & 3** | PDF Export & Email Notifications | Server-side vector PDF generation + asynchronous SMTP alert dispatcher (`aiosmtplib`) paired with an offline Local Outbox preview database. | **100% COMPLETE** |
 | **Bonus 4 & 5** | Port Scanner & Wireshark PCAP | Async TCP/UDP socket port scanner with banner grabbing + Wireshark 3-pane packet dissector, 16-byte hex dump inspector, and `.pcap` import/export. | **100% COMPLETE** |
 | **Bonus 6 & 7** | Real-Time Monitor & Cloud Database | High-frequency FastAPI WebSocket (`/ws/monitor`) streaming TX/RX bandwidth every 2s + hybrid SQLModel ORM supporting SQLite WAL and Cloud PostgreSQL. | **100% COMPLETE** |
@@ -196,12 +199,12 @@ def resolve_safe_subnet_cidr(ip_str: str, netmask_str: str) -> tuple[str, int, b
 ```
 
 ### 4.2 3-Tier Multi-Protocol Ping & QoS Statistical Engine (`backend/app/services/ping_engine.py`)
-*Combines OS subprocess ping parsing with `<1ms` normalization, TCP-Ping fallback, and QoS sample standard deviation:*
+*Combines cross-platform OS subprocess ping parsing with `<1ms` -> `0.5ms` normalization, TCP-Ping fallback, and RFC 3550-style IPDV Jitter (mean consecutive RTT delta):*
 
 ```python
 async def _single_tcp_ping(ip_str: str, timeout_s: float) -> tuple[float | None, int | None]:
-    """Tier 3: Measures TCP SYN -> SYN-ACK handshake RTT when Windows Firewall blocks ICMP."""
-    for port in (80, 443, 445, 135, 22):
+    """Tier 3: Measures TCP SYN -> SYN-ACK / RST handshake RTT when Windows Firewall blocks ICMP."""
+    for port in (80, 443, 445, 135, 22, 8000, 3000):
         t0 = time.perf_counter()
         try:
             conn = asyncio.open_connection(ip_str, port)
@@ -209,23 +212,25 @@ async def _single_tcp_ping(ip_str: str, timeout_s: float) -> tuple[float | None,
             rtt = round((time.perf_counter() - t0) * 1000.0, 2)
             writer.close()
             await writer.wait_closed()
-            return max(0.3, rtt), 64
-        except (ConnectionRefusedError, socket.error):
+            return rtt, None
+        except ConnectionRefusedError:
             # Target replied with RST packet, confirming host is alive!
-            return max(0.3, round((time.perf_counter() - t0) * 1000.0, 2)), 64
+            return round((time.perf_counter() - t0) * 1000.0, 2), None
         except Exception:
             continue
     return None, None
 
-def calculate_qos_statistics(rtts: list[float], sent: int, received: int) -> dict[str, float]:
-    """Computes Min, Average, Max Latency, Jitter (Sample Standard Deviation), and Packet Loss %."""
-    if not rtts or received == 0:
-        return {"min_rtt": 0.0, "avg_rtt": 0.0, "max_rtt": 0.0, "jitter": 0.0, "loss_pct": 100.0}
-    avg_rtt = round(sum(rtts) / len(rtts), 2)
-    diffs = [abs(rtts[i] - rtts[i - 1]) for i in range(1, len(rtts))]
-    jitter = round(sum(diffs) / len(diffs), 2) if len(diffs) > 0 else 0.0
-    loss_pct = round(((sent - received) / sent) * 100.0, 2)
-    return {"min_rtt": min(rtts), "avg_rtt": avg_rtt, "max_rtt": max(rtts), "jitter": jitter, "loss_pct": loss_pct}
+def calculate_qos_metrics(rtts: list[float], sent: int) -> dict[str, float]:
+    """Computes Min, Average, Max Latency, IPDV Jitter (mean consecutive delta), and Packet Loss %."""
+    received = len(rtts)
+    safe_sent = max(1, sent)
+    loss_pct = round(((safe_sent - received) / safe_sent) * 100.0, 1)
+    if received == 0:
+        return {"min_latency_ms": 0.0, "avg_latency_ms": 0.0, "max_latency_ms": 0.0, "jitter_ms": 0.0, "packet_loss_pct": 100.0}
+    avg_rtt = round(sum(rtts) / received, 2)
+    diffs = [abs(rtts[i] - rtts[i - 1]) for i in range(1, received)]
+    jitter = round(sum(diffs) / len(diffs), 2) if diffs else 0.0
+    return {"min_latency_ms": round(min(rtts), 2), "avg_latency_ms": avg_rtt, "max_latency_ms": round(max(rtts), 2), "jitter_ms": jitter, "packet_loss_pct": loss_pct}
 ```
 
 ### 4.3 Asynchronous TCP Socket Port Scanner (`backend/app/services/port_scanner.py`)
@@ -276,30 +281,30 @@ The NetPulse NOC platform delivers a high-density Next.js 16 Cyber-NOC Web Dashb
 +----------------------------------------------------------------------------------------------------+
 | [ACTIVE HOSTS: 8]   [SUBNET AVG RTT: 25.34 ms]   [SUBNET PACKET LOSS: 0.0%]   [ALERTS: 3 MEDIUM]    |
 +----------------------------------------------------------------------------------------------------+
-| REAL-TIME THROUGHPUT MONITOR (psutil)             | NETWORK LATENCY SPECTRUM (Recharts Area Chart) |
+| REAL-TIME THROUGHPUT MONITOR (psutil)             | NETWORK LATENCY SPECTRUM (Custom SVG Chart)    |
 | TX: 250.86 kbps | RX: 5.45 kbps                   | 60ms|        /\                                |
 |   /\  /\    /\                                    | 40ms|       /  \    /\                         |
 | _/  \/  \__/  \__ [TX Peak: 1.2 Mbps]             | 20ms|______/    \__/  \____ [Avg: 25.34ms]     |
 +---------------------------------------------------+------------------------------------------------+
 ```
-*Caption:* **Figure 4.** High-density NOC monitoring overview displaying real-time bandwidth throughput (`TX/RX kbps` counters polled via `psutil`), global subnet Quality of Service telemetry, active host distribution metrics, and top vulnerability advisories.
+*Caption:* **Figure 4.** High-density Light-mode NOC monitoring overview displaying real-time bandwidth throughput (`TX/RX kbps` counters polled via `psutil`), global subnet Quality of Service telemetry, active host distribution metrics, and top vulnerability advisories.
 
 ---
 
 ### Figure 5: Subnet Discovery & Interactive Topology Canvas
 ```
 +----------------------------------------------------------------------------------------------------+
-| DISCOVERY CONTROLS: [ Scan Active Subnet (/24) ] [ Seed Campus Topology ] | Total Discovered: 8     |
+| DISCOVERY CONTROLS: [ Start Discovery Sweep (/24) ] [ Clear Devices ]      | Total Discovered: 8    |
 +----------------------------------------------------------------------------------------------------+
 | IP Address     | MAC Address       | OUI Vendor          | Hostname              | Latency | Status|
-| 192.168.254.1  | 00:1A:2B:3C:4D:01 | Cisco Systems       | wvsu-cict-core-gw.loc |  1.42ms | ONLINE|
+| 192.168.254.1  | 00:1A:2B:3C:4D:01 | Cisco Systems       | Gateway-Router        |  1.42ms | ONLINE|
 | 192.168.254.10 | 3C:22:FB:11:22:33 | Apple, Inc.         | dallas-macbook.local  | 14.20ms | ONLINE|
 | 192.168.254.25 | 00:50:56:C0:00:08 | VMware Virtual NIC  | ubuntu-server-01      |  3.10ms | ONLINE|
 +----------------------------------------------------------------------------------------------------+
-| INTERACTIVE TOPOLOGY GRAPH: [Gateway Router] ──> [Core Switch] ──> [Discovered LAN Hosts (x8)]     |
+| INTERACTIVE TOPOLOGY GRAPH: [Gateway Router] ──> [Discovered LAN Hosts (Interactive SVG Canvas)]   |
 +----------------------------------------------------------------------------------------------------+
 ```
-*Caption:* **Figure 5.** Discovered device inventory table enriched with offline IEEE OUI vendor resolution, reverse DNS hostnames, and an interactive React Flow node-link canvas mapping the gateway-to-endpoint network hierarchy.
+*Caption:* **Figure 5.** Discovered device inventory table enriched with offline IEEE OUI vendor resolution, reverse DNS hostnames, and an interactive custom SVG node-link topology canvas mapping the gateway-to-endpoint network hierarchy.
 
 ---
 
@@ -336,11 +341,11 @@ The NetPulse NOC platform delivers a high-density Next.js 16 Cyber-NOC Web Dashb
 
 ## 6. Testing, Evaluation & Experimental Results
 
-The platform was subjected to extensive testing utilizing an automated pytest suite, Next.js build verification, and simulated campus network fault injection:
-* **Automated Unit & Integration Test Suite:** 12 comprehensive pytest suites covering interface detection, 3-tier ping fallbacks, QoS standard deviation math, ReportLab PDF rendering, and port scanning passed with **100% success rate (zero failures)**.
-* **Non-Admin & Missing Npcap Resilience:** When executed without administrative elevation or WinPcap/Npcap drivers, the system gracefully fell back across all tiers (Scapy L2 -> L3 ICMP -> L4 TCP connect -> OS `arp -a` cache) without crashing.
-* **Sub-Millisecond Ping Accuracy:** Verified against loopback (`127.0.0.1`) and high-speed LAN switches; precision regex successfully parsed `time<1ms` Windows responses and normalized them to `0.5ms`, eliminating zero-division runtime errors.
-* **Offline Campus Simulation:** Tested in an air-gapped environment with AP client isolation active. One-click simulation successfully seeded eight realistic campus nodes (Cisco gateway, UniFi switch, Linux web server, Windows SMB server, IoT cameras) for grading defense.
+The platform was subjected to extensive testing utilizing an automated pytest suite, Next.js build verification, and live/ephemeral socket verification:
+* **Automated Unit & Integration Test Suite:** 22 automated pytest tests across 8 test modules covering interface detection, 3-tier ping fallbacks, RFC 3550-style IPDV jitter math, ReportLab PDF/CSV rendering (including open ports), TCP & UDP port scanning, security scoring (`0–100`), and FastAPI REST contracts passed with **100% success rate (zero failures)**.
+* **Non-Admin & Missing Npcap Resilience:** When executed without administrative elevation or Npcap drivers, subnet discovery gracefully fell back across all tiers (Scapy L2 -> L3 ICMP -> L4 TCP connect -> OS `arp -a` cache) without crashing, while the Wireshark 3-Pane Dissector continued supporting full `.pcap`/`.pcapng` upload, OSI dissection, and export.
+* **Sub-Millisecond Ping Accuracy:** Verified against loopback (`127.0.0.1`) and high-speed LAN switches; precision regex successfully parsed `time<1ms` Windows responses and normalized them to `0.5ms`, with cross-platform Windows/macOS/Linux flag selection and zero-division runtime protection.
+* **Offline & Local LAN Readiness:** Tested without external internet access using the embedded offline IEEE OUI dictionary, local SQLite WAL storage, and Local Outbox email preview; verified `/24` safety capping on large `/16` and `/8` subnets.
 
 ---
 

@@ -33,7 +33,7 @@ async def trigger_subnet_scan(
     payload: ScanRequest,
     session: Session = Depends(get_session),
 ) -> dict[str, Any]:
-    """Run multi-tier subnet discovery (ARP + ICMP + TCP + ARP cache or Campus Lab Simulation)."""
+    """Run 3-tier live subnet discovery (Scapy ARP + ICMP/TCP + OS ARP cache)."""
     return await run_subnet_discovery(
         session=session,
         cidr=payload.cidr,

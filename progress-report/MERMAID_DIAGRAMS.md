@@ -10,7 +10,7 @@
 flowchart TD
     %% Presentation Tier
     subgraph TIER1["Tier 1: Presentation Layer"]
-        WEB["<b>Next.js 16 Web Dashboard</b><br/>Port 3000 • Recharts & React Flow"]
+        WEB["<b>Next.js 16 Web & Tauri v2 Desktop</b><br/>Port 3000 • Custom SVG Charts & Topology"]
     end
 
     %% Communication Bus
@@ -68,7 +68,7 @@ flowchart TD
 
 ### Figure 1: NetPulse NOC 3-Tier Distributed System Architecture and OSI Protocol Mapping
 **Explanation:**  
-Figure 1 illustrates the decoupled three-tier distributed client-server architecture of NetPulse NOC and its operational protocol mapping across the 7-Layer OSI model. **Tier 1 (Presentation Layer)** provides user access through a modern Next.js 16 Cyber-NOC Web Dashboard featuring Recharts telemetry, React Flow subnet graphs, and a Wireshark 3-pane packet inspector. **Tier 2 (Application Core)** houses the high-performance Python FastAPI backend, which orchestrates the six modular network engines: physical NIC scoring, Scapy Layer 2 ARP broadcast discovery, 3-tier precision ping QoS math, asynchronous TCP/UDP socket scanning, Wireshark 3-pane packet dissection, and the deterministic security advisor. Communication between Tier 1 and Tier 2 flows across an asynchronous HTTP REST API and a real-time full-duplex WebSocket stream (`/ws/monitor`), while **Tier 3 (Persistence Layer)** utilizes SQLModel ORM to manage local SQLite Write-Ahead Logging (`netpulse.db` WAL mode) with hot-swappable PostgreSQL cloud database pooling, interfacing directly with the physical network adapter and campus LAN endpoints.
+Figure 1 illustrates the decoupled three-tier distributed client-server architecture of NetPulse NOC and its operational protocol mapping across the 7-Layer OSI model. **Tier 1 (Presentation Layer)** provides user access through a modern Next.js 16 Light-mode NOC Web & Tauri v2 Desktop Dashboard featuring custom zero-dependency interactive SVG telemetry charts, an interactive SVG subnet topology graph, Motion animations, and a Wireshark 3-pane packet inspector. **Tier 2 (Application Core)** houses the high-performance Python FastAPI backend, which orchestrates the six modular network engines: physical NIC scoring, Scapy Layer 2 ARP broadcast discovery, 3-tier precision ping QoS math, asynchronous TCP/UDP socket scanning, Wireshark 3-pane packet dissection, and the deterministic security advisor. Communication between Tier 1 and Tier 2 flows across an asynchronous HTTP REST API and a real-time full-duplex WebSocket stream (`/ws/monitor`), while **Tier 3 (Persistence Layer)** utilizes SQLModel ORM to manage local SQLite Write-Ahead Logging (`netpulse.db` WAL mode) with hot-swappable PostgreSQL cloud database pooling, interfacing directly with the physical network adapter and LAN endpoints.
 
 ---
 
@@ -82,7 +82,7 @@ flowchart LR
         START(["Start: Launch"]):::startend --> PROBE["Probe Adapters &<br/>Score Active NIC"]
         PROBE --> DEC1{"NIC Found?"}:::decision
         DEC1 -- Yes --> CIDR["Extract CIDR"]
-        DEC1 -- No --> SIM["Simulation"] --> CIDR
+        DEC1 -- No --> LOOP["Loopback Fallback"] --> CIDR
         CIDR --> CAP["Safe /24 Slicing<br/>(254 Host Limit)"]
     end
 
@@ -109,7 +109,7 @@ flowchart LR
     subgraph P4 ["Phase 4: Security & Reports"]
         direction TB
         SEC["Evaluate Security Rules<br/>(Weak Links & Open Ports)"]
-        SEC --> HARDEN["Synthesize Firewall Rules<br/>(netsh & iptables)"]
+        SEC --> HARDEN["Synthesize Firewall Rules<br/>(netsh & ufw)"]
         HARDEN --> SCORE["0–100 Security Index<br/>& Letter Grade"]
         SCORE --> EXPORT["Export PDF, CSV &<br/>Live WebSocket"]
         EXPORT --> DEC3{"Loop 2s?"}:::decision
@@ -134,7 +134,7 @@ flowchart LR
 
 ### Figure 2: NetPulse NOC System Operational Flowchart and Subsystem Data Pipeline
 **Explanation:**  
-Figure 2 delineates the compact four-phase execution lifecycle and data pipeline of NetPulse NOC in a wide, horizontal layout optimized for documentation. In **Phase 1 (Adapter & CIDR Init)**, physical network interfaces are probed and scored via the smart NIC heuristic, selecting the active Wi-Fi/Ethernet adapter or falling back to campus simulation, followed by automated `/24` subnet safety capping (254 host limit). **Phase 2 (Discovery Sweep)** initiates Scapy Layer 2 ARP broadcasts with graceful fallbacks to Layer 3 ICMP/TCP connect sweeps and OS ARP cache tables, enriched by offline IEEE OUI vendor and reverse DNS hostname resolution into SQLite storage. **Phase 3 (Ping & QoS Audit)** evaluates targets across the 3-tier ping ladder (raw ICMP, `<1ms` normalization to `0.5ms`, and TCP-Ping) to calculate latency, sample standard deviation jitter, and packet loss alongside async TCP port scanning. In **Phase 4 (Security & Reports)**, heuristic rules trigger automated Windows Defender (`netsh`) and Linux (`iptables`) firewall command generation, compute the 0–100 Security Index, broadcast live telemetry via WebSockets, and compile ReportLab vector PDF and CSV diagnostic reports before looping or terminating.
+Figure 2 delineates the compact four-phase execution lifecycle and data pipeline of NetPulse NOC in a wide, horizontal layout optimized for documentation. In **Phase 1 (Adapter & CIDR Init)**, physical network interfaces are probed and scored via the smart NIC heuristic, selecting the active Wi-Fi/Ethernet adapter (or falling back cleanly to loopback when offline), followed by automated `/24` subnet safety capping (254 host limit). **Phase 2 (Discovery Sweep)** initiates Scapy Layer 2 ARP broadcasts with graceful fallbacks to Layer 3 ICMP/TCP connect sweeps and OS ARP cache tables, enriched by embedded offline IEEE OUI vendor and reverse DNS hostname resolution into SQLite storage. **Phase 3 (Ping & QoS Audit)** evaluates targets across the 3-tier ping ladder (raw ICMP, cross-platform `<1ms` normalization to `0.5ms`, and TCP-Ping) to calculate latency, RFC 3550-style IPDV jitter (mean consecutive RTT delta), and packet loss alongside async TCP/UDP port scanning. In **Phase 4 (Security & Reports)**, deterministic rules trigger automated Windows Defender (`netsh`) and Linux (`ufw`) firewall command generation, compute the 0–100 Security Index, broadcast live telemetry via WebSockets, and compile ReportLab vector PDF and CSV diagnostic reports before looping or terminating.
 
 ---
 
@@ -158,11 +158,11 @@ flowchart LR
         UC7(["UC-07: Security Advisor & Firewall Rules"])
         UC8(["UC-08: Multi-Format Report Export (PDF/CSV)"])
         UC9(["UC-09: Live WebSocket Telemetry Stream"])
-        UC10(["UC-10: Campus Lab Simulation Defense"])
+        UC10(["UC-10: Cloud PostgreSQL / SQLite Storage"])
     end
 
     %% Administrator Associations
-    ADMIN --- UC1 & UC2 & UC4 & UC5 & UC6 & UC7 & UC8 & UC9
+    ADMIN --- UC1 & UC2 & UC4 & UC5 & UC6 & UC7 & UC8 & UC9 & UC10
 
     %% Instructor / Evaluator Associations
     EVAL --- UC4 & UC7 & UC8 & UC10
@@ -184,7 +184,7 @@ flowchart LR
 
 ### Figure 3: NetPulse NOC Unified UML Use Case Diagram and Functional Specification
 **Explanation:**  
-Figure 3 presents the formal UML 2.5 Use Case specification modeling the system boundaries, actor interactions, and functional dependencies within NetPulse NOC. The system defines four key actors: the **Network Administrator** as the primary human operator driving subnet discovery sweeps, packet inspection, port auditing, and security reviews; **Prof. Orly Celis / Academic Evaluator** verifying syllabus compliance, reviewing generated ReportLab PDF documents, and grading the air-gapped simulation defense; the **Host OS Network Stack** managing Npcap raw packet capture, OS routing tables, and local firewall execution (`netsh`/`iptables`); and the **Campus Subnet Infrastructure** representing monitored hardware nodes. Inside the system boundary, eleven core use cases encapsulate the platform's diagnostic capabilities, structured with explicit UML `<<include>>` relationships: triggering subnet discovery (`UC-01`) automatically invokes the multi-tier host sweep (`UC-02`), which in turn includes vendor resolution (`UC-03`); running QoS ping audits (`UC-04`) mandatory feeds the security heuristic advisor (`UC-07`), which subsequently triggers automated firewall script synthesis and multi-format report export (`UC-08`).
+Figure 3 presents the formal UML 2.5 Use Case specification modeling the system boundaries, actor interactions, and functional dependencies within NetPulse NOC. The system defines four key actors: the **Network Administrator** as the primary human operator driving subnet discovery sweeps, packet inspection, port auditing, and security reviews; **Prof. Orly Celis / Academic Evaluator** verifying syllabus compliance, reviewing generated ReportLab PDF documents, and grading the live network demonstration; the **Host OS Network Stack** managing Npcap raw packet capture, OS routing tables, and local firewall execution (`netsh`/`ufw`); and the **Monitored Subnet Infrastructure** representing active LAN hardware nodes. Inside the system boundary, ten core use cases encapsulate the platform's diagnostic capabilities, structured with explicit UML `<<include>>` relationships: triggering subnet discovery (`UC-01`) automatically invokes the 3-tier host sweep (`UC-02`), which in turn includes offline vendor resolution (`UC-03`); running QoS ping audits (`UC-04`) feeds the security advisor (`UC-07`), which subsequently triggers automated firewall command synthesis and multi-format report export (`UC-08`).
 
 ---
 

@@ -161,13 +161,13 @@ def compile_pdf():
 
     story.append(Paragraph("1. Executive Overview & System Purpose", style_h1))
     story.append(Paragraph(
-        "Modern local area networks (LANs) in academic laboratories, campus workgroups, and small enterprise environments face recurring operational vulnerabilities: undocumented rogue endpoints, AP client isolation, intermittent latency spikes, silent packet drops, and exposed high-risk network ports. The <b>NetPulse NOC System</b> is an individual capstone networking application engineered to bridge low-level network protocol programming with real-time Network Operations Center (NOC) telemetry and automated security diagnostics. The system achieves 100% operational fulfillment of all five (5) core syllabus requirements: (1) Automated Physical NIC Scoring & Subnet CIDR Slicing; (2) 3-Tier Multi-Protocol Fallback Ping Engine; (3) Mathematically Rigorous QoS Telemetry (Min/Avg/Max RTT, Sample Std Dev Jitter, Loss %); (4) Pure-Python Multi-Format Diagnostic Report Compiler (ReportLab Vector PDF, RFC 4180 CSV, JSON); and (5) Deterministic 4-Category Security Advisor with Automated Firewall Hardening (Windows Defender <i>netsh</i> & Linux <i>iptables</i>) and a 0–100 Security Index.",
+        "Modern local area networks (LANs) in academic laboratories, campus workgroups, and small enterprise environments face recurring operational vulnerabilities: undocumented rogue endpoints, AP client isolation, intermittent latency spikes, silent packet drops, and exposed high-risk network ports. The <b>NetPulse NOC System</b> is an individual capstone networking application engineered to bridge low-level network protocol programming with real-time Network Operations Center (NOC) telemetry and automated security diagnostics. The system achieves 100% operational fulfillment of all five (5) core syllabus requirements: (1) Automated Physical NIC Scoring &amp; Subnet CIDR Slicing; (2) 3-Tier Multi-Protocol Fallback Ping Engine; (3) Mathematically Rigorous QoS Telemetry (Min/Avg/Max RTT, RFC 3550-style IPDV Jitter, Loss %); (4) Pure-Python Multi-Format Diagnostic Report Compiler (ReportLab Vector PDF, RFC 4180 CSV, JSON); and (5) Deterministic 4-Category Security Advisor with Automated Firewall Hardening (Windows Defender <i>netsh</i> &amp; Linux <i>ufw</i>) and a 0–100 Security Index.",
         style_body
     ))
 
     story.append(Paragraph("2. System Design & Architectural Foundation", style_h1))
     story.append(Paragraph(
-        "The system adheres to a decoupled 3-tier client-server architecture. Tier 1 provides user presentation via a Next.js 16 Cyber-NOC Web Dashboard (Port 3000) featuring Recharts telemetry, React Flow subnet topology, and a Wireshark 3-pane packet dissector. Tier 2 comprises the Python FastAPI backend core (Port 8000) orchestrating Scapy L2 ARP sweeps, 3-tier ping sockets, asyncio port auditing, and ReportLab PDF compiling. Tier 3 leverages SQLModel ORM with primary SQLite WAL local storage and hot-swappable PostgreSQL cloud pooling.",
+        "The system adheres to a decoupled 3-tier client-server architecture. Tier 1 provides user presentation via a Next.js 16 Light-mode NOC Web &amp; Tauri v2 Desktop Dashboard (Port 3000) featuring custom zero-dependency interactive SVG telemetry charts, an interactive SVG subnet topology canvas, Motion animations, and a Wireshark 3-pane packet dissector. Tier 2 comprises the Python FastAPI backend core (Port 8000) orchestrating Scapy L2 ARP sweeps, 3-tier ping sockets, asyncio TCP/UDP port auditing, and ReportLab PDF compiling. Tier 3 leverages SQLModel ORM with primary SQLite WAL local storage and hot-swappable PostgreSQL cloud pooling.",
         style_body
     ))
 
@@ -227,37 +227,37 @@ def compile_pdf():
         [
             Paragraph("<b>Core Feature 1</b>", style_table_cell),
             Paragraph("Local IP, Subnet, Active Devices", style_table_cell),
-            Paragraph("Smart NIC scorer, CIDR /24 safety cap, Scapy ARP sweep, offline IEEE OUI MAC vendor DB (50k+ entries), reverse DNS.", style_table_cell),
+            Paragraph("Smart NIC scorer, CIDR /24 safety cap, Scapy L2 ARP + L3/L4 sweep, embedded offline IEEE OUI MAC vendor lookup, reverse DNS.", style_table_cell),
             Paragraph("<font color='#059669'><b>100% [OK]</b></font>", style_table_cell),
         ],
         [
             Paragraph("<b>Core Feature 2</b>", style_table_cell),
             Paragraph("Ping Devices, Response Time, Loss %", style_table_cell),
-            Paragraph("3-tier ping fallback (icmplib raw socket, OS subprocess with &lt;1ms normalization to 0.5ms, TCP-Ping handshake).", style_table_cell),
+            Paragraph("3-tier ping fallback (icmplib, cross-platform OS subprocess with &lt;1ms normalization to 0.5ms, TCP-Ping handshake).", style_table_cell),
             Paragraph("<font color='#059669'><b>100% [OK]</b></font>", style_table_cell),
         ],
         [
             Paragraph("<b>Core Feature 3</b>", style_table_cell),
             Paragraph("Network Statistics & QoS Math", style_table_cell),
-            Paragraph("Calculates Min, Avg, Max RTT, sample standard deviation Jitter, and Packet Loss %. Real-time SQLModel persistence.", style_table_cell),
+            Paragraph("Calculates Min, Avg, Max RTT, RFC 3550-style IPDV Jitter (mean consecutive RTT delta), and Packet Loss %. SQLModel persistence.", style_table_cell),
             Paragraph("<font color='#059669'><b>100% [OK]</b></font>", style_table_cell),
         ],
         [
             Paragraph("<b>Core Feature 4</b>", style_table_cell),
             Paragraph("Diagnostic Report Generator", style_table_cell),
-            Paragraph("Multi-format exporter: Pure-Python ReportLab vector PDF with executive tables, RFC 4180 CSV, and structured JSON feeds.", style_table_cell),
+            Paragraph("Multi-format exporter: Pure-Python ReportLab vector PDF with executive &amp; open port tables, RFC 4180 CSV, and structured JSON.", style_table_cell),
             Paragraph("<font color='#059669'><b>100% [OK]</b></font>", style_table_cell),
         ],
         [
             Paragraph("<b>Core Feature 5</b>", style_table_cell),
             Paragraph("Security Recommendations", style_table_cell),
-            Paragraph("4-category heuristic rule engine: weak latency, unreachable drops, risky open ports with netsh/iptables scripts, 0-100 score.", style_table_cell),
+            Paragraph("4-category rule engine: weak latency, unreachable drops, risky TCP/UDP ports with netsh/ufw scripts, 0-100 score.", style_table_cell),
             Paragraph("<font color='#059669'><b>100% [OK]</b></font>", style_table_cell),
         ],
         [
             Paragraph("<b>Bonus 1</b>", style_table_cell),
             Paragraph("Dashboard Charts &amp; Topology", style_table_cell),
-            Paragraph("Next.js 16 Cyber-NOC Web Dashboard with Recharts telemetry area charts and interactive React Flow subnet topology.", style_table_cell),
+            Paragraph("Next.js 16 Light-mode NOC Web &amp; Tauri v2 Desktop Dashboard with custom SVG telemetry charts and interactive SVG subnet topology.", style_table_cell),
             Paragraph("<font color='#059669'><b>100% [OK]</b></font>", style_table_cell),
         ],
         [

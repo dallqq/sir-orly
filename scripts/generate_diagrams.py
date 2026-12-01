@@ -227,8 +227,8 @@ def generate_network_architecture_diagram():
     draw_badge(draw, (b1_x1 - 160, b1_y0 + 8), "REACT 19 / TS", get_font(12, "bold"), (14, 165, 233, 50), TEXT_CYAN)
     
     items_web = [
-        ("• Telemetry Visualizations:", "Real-time Recharts latency spectrum, Area charts & throughput gauges"),
-        ("• Subnet Topology Canvas:", "Interactive React Flow node-link canvas mapping gateway to LAN hosts"),
+        ("• Telemetry Visualizations:", "Custom zero-dependency SVG latency spectrum, Area charts & gauges"),
+        ("• Subnet Topology Canvas:", "Interactive SVG node-link canvas mapping gateway to LAN hosts"),
         ("• Wireshark 3-Pane UI:", "Packet summary table, expandable protocol header tree, 16-byte hex dump"),
         ("• Security Remediation Hub:", "Vulnerability advisory cards & copy-paste Windows/Linux firewall commands"),
         ("• Multi-Format Export:", "One-click ReportLab PDF generation, RFC 4180 CSV, and JSON audit feeds")
@@ -296,8 +296,8 @@ def generate_network_architecture_diagram():
                 "• Smart NIC Scorer: Evaluates adapters, discards virtual/WSL",
                 "• Subnet CIDR Slicer: Auto-caps >/24 networks to 254 hosts",
                 "• Scapy Layer 2 ARP Broadcast (who-has) scanner",
-                "• Offline IEEE OUI MAC Vendor Resolution (50,000+ db)",
-                "• Reverse DNS Hostname & Campus Simulation Seed"
+                "• Embedded Offline IEEE OUI MAC Vendor & Randomized MAC Lookup",
+                "• Reverse DNS Hostname & OS Context Fingerprinting"
             ]
         },
         {
@@ -308,9 +308,9 @@ def generate_network_architecture_diagram():
             "lines": [
                 "• 3-Tier Multi-Ping Fallback Ladder:",
                 "  1. Raw ICMP Echo Sockets (icmplib)",
-                "  2. OS Subprocess Ping (<1ms precision parser)",
+                "  2. Cross-Platform OS Ping (<1ms -> 0.5ms parser)",
                 "  3. TCP-Ping Handshake (bypasses Windows Firewall)",
-                "• QoS Stats: Min/Avg/Max RTT, Sample Std Dev Jitter, Loss %"
+                "• QoS Stats: Min/Avg/Max RTT, IPDV Delta Jitter, Loss %"
             ]
         },
         {
@@ -319,11 +319,11 @@ def generate_network_architecture_diagram():
             "tag": "LAYER 4 / LAYER 7",
             "color": TEXT_GREEN, "border": BORDER_EMERALD,
             "lines": [
-                "• Non-blocking asyncio TCP/UDP socket probing",
-                "• Concurrency control via asyncio.Semaphore",
-                "• Service Banner Grabbing (HTTP, SSH, FTP, SMTP, DNS)",
-                "• Common services identification & state inspection",
-                "• Port latency timing & RST packet detection"
+                "• Non-blocking asyncio TCP & UDP (SOCK_DGRAM) probing",
+                "• Full 20-1024 standard range via asyncio.Semaphore",
+                "• Service Banner Grabbing (HTTP, SSH, FTP, SMTP, DNS, NTP)",
+                "• Core UDP services: DNS, DHCP, NTP, SNMP, mDNS",
+                "• OSI Layer 4/7 mapping & exposure risk grading"
             ]
         },
         {
@@ -332,23 +332,23 @@ def generate_network_architecture_diagram():
             "tag": "LAYER 2 - 7 INSPECTOR",
             "color": TEXT_CYAN, "border": BORDER_CYAN,
             "lines": [
-                "• Scapy Live Packet Sniffer + Raw Socket Synthesizer",
+                "• Scapy Live Packet Sniffer (Npcap/libpcap)",
                 "• BPF Filtering (tcp, udp, icmp, port 80/443)",
                 "• 3-Pane OSI Dissector (Summary, Tree, Hex Dump)",
                 "• 16-byte Hexadecimal + ASCII Byte Inspector",
-                "• Native .pcap Binary Import and Wireshark Export"
+                "• Native .pcap/.pcapng Import and Wireshark Export"
             ]
         },
         {
             "col": 1, "row": 1,
             "title": "Deterministic Security Advisor",
-            "tag": "HEURISTIC RULE ENGINE",
+            "tag": "RULE ENGINE",
             "color": TEXT_ROSE, "border": BORDER_ROSE,
             "lines": [
-                "• Category 1: Weak Connectivity (RTT > 100ms, Loss > 5%)",
+                "• Category 1: Weak Connectivity (RTT > 80ms, Jitter > 25ms)",
                 "• Category 2: Unreachable Hosts (100% Packet Drop)",
-                "• Category 3: High-Risk Ports (Telnet/23, FTP/21, SMB/445)",
-                "• Automated Windows Defender netsh & Linux iptables scripts",
+                "• Category 3: High-Risk TCP/UDP Ports (Telnet, FTP, SMB, SNMP)",
+                "• Automated Windows Defender netsh & Linux ufw scripts",
                 "• 0–100 Security Health Index & Academic Letter Grade"
             ]
         },
@@ -418,7 +418,7 @@ def generate_network_architecture_diagram():
         ("Gateway & Core Router", "192.168.x.1 (Cisco / EdgeRouter)", BORDER_PURPLE, TEXT_PURPLE),
         ("Campus Endpoints", "Windows / macOS / Ubuntu Workstations", BORDER_GREEN, TEXT_GREEN),
         ("Critical Servers", "File Server (SMB 445), Web (80/443)", BORDER_AMBER, TEXT_AMBER),
-        ("Campus Lab Simulation", "8 Seeded Nodes (Air-Gapped Defense)", BORDER_ROSE, TEXT_ROSE)
+        ("Loopback / Offline Fallback", "Zero-Crash Local Diagnostics Mode", BORDER_ROSE, TEXT_ROSE)
     ]
     pill_w = (main_w - 60) // 5
     for idx, (head, sub, border, text_col) in enumerate(net_items):
@@ -498,7 +498,7 @@ def generate_system_flowchart():
             "steps": [
                 ("Dispatch 4-Sequence Ping", "proc", "Trigger multi-probe QoS audit for target nodes"),
                 ("3-Tier Ping Fallback", "proc", "1. icmplib Raw ICMP Sockets\n2. Subprocess (<1ms regex)\n3. TCP-Ping (bypasses firewall)"),
-                ("Compute QoS Metrics", "proc", "• Min, Avg, Max RTT (ms)\n• Jitter (Sample Std Dev)\n• Packet Loss Percentage (%)"),
+                ("Compute QoS Metrics", "proc", "• Min, Avg, Max RTT (ms)\n• Jitter (RFC 3550 IPDV Delta)\n• Packet Loss Percentage (%)"),
                 ("Audit Open Ports", "proc", "Asyncio TCP socket scanner & service banner grabbing"),
                 ("Log QoS Telemetry", "proc", "Commit telemetry records into SQLModel database")
             ],
@@ -509,7 +509,7 @@ def generate_system_flowchart():
             "color": TEXT_ROSE, "border": BORDER_ROSE,
             "steps": [
                 ("Evaluate Security Rules", "proc", "• RTT > 100ms or Loss > 5%\n• 100% Unreachable drop\n• High-risk ports (21,23,445)"),
-                ("Synthesize Remediation", "proc", "Generate copy-paste Windows netsh & Linux iptables scripts"),
+                ("Synthesize Remediation", "proc", "Generate copy-paste Windows netsh & Linux ufw scripts"),
                 ("Calculate Security Index", "proc", "Score 0–100 & assign academic grade (A, B, C, D, F)"),
                 ("Broadcast & Export", "proc", "• Real-time WebSocket Stream\n• ReportLab Vector PDF\n• RFC 4180 CSV & SMTP Email"),
                 ("Continuous Loop / End", "pill", "2s interval poll OR Session Complete")
@@ -694,7 +694,7 @@ def generate_use_case_diagram():
         {
             "id": "UC-03",
             "title": "UC-03: Resolve IEEE OUI Vendor & Hostname",
-            "desc": "Offline 50,000+ MAC database & reverse DNS lookups",
+            "desc": "Embedded offline IEEE OUI lookup & reverse DNS",
             "x": sys_x0 + 60, "y": sys_y0 + 365, "w": 450, "h": 90,
             "color": BORDER_CYAN,
             "connected_actors": ["admin"]
@@ -717,7 +717,7 @@ def generate_use_case_diagram():
         },
         {
             "id": "UC-06",
-            "title": "UC-06: Seed Campus Lab Simulation Topology",
+            "title": "UC-06: Switch Local SQLite / Cloud PostgreSQL",
             "desc": "8 Realistic campus nodes for air-gapped lab defense",
             "x": sys_x0 + 60, "y": sys_y0 + 785, "w": 450, "h": 90,
             "color": BORDER_PURPLE,
@@ -760,7 +760,7 @@ def generate_use_case_diagram():
         {
             "id": "UC-11",
             "title": "UC-11: Synthesize Automated Firewall Rules",
-            "desc": "Generates copy-paste Windows netsh & Linux iptables",
+            "desc": "Generates copy-paste Windows netsh & Linux ufw",
             "x": sys_x0 + 1150, "y": sys_y0 + 505, "w": 460, "h": 90,
             "color": BORDER_ROSE,
             "connected_actors": ["admin", "os"]
@@ -895,8 +895,8 @@ def generate_vector_svgs():
   <text x="360" y="190" class="cyan" font-size="18" font-weight="bold">TIER 1: WEB PRESENTATION LAYER (NEXT.JS 16 NOC CLIENT)</text>
   <rect x="355" y="215" width="1060" height="245" class="card" />
   <text x="380" y="255" class="title" font-size="18">Next.js 16 Cyber-NOC Web Dashboard (Port 3000)</text>
-  <text x="380" y="295" class="text">• Telemetry Visualizations: Real-time Recharts latency spectrum, Area charts &amp; throughput gauges</text>
-  <text x="380" y="330" class="text">• Subnet Topology Canvas: Interactive React Flow node-link canvas mapping gateway to LAN hosts</text>
+  <text x="380" y="295" class="text">• Telemetry Visualizations: Custom SVG latency spectrum, Area charts &amp; gauges</text>
+  <text x="380" y="330" class="text">• Subnet Topology Canvas: Interactive SVG node-link canvas mapping gateway to LAN hosts</text>
   <text x="380" y="365" class="text">• Wireshark 3-Pane UI: Packet summary table, expandable protocol header tree, 16-byte hex dump</text>
   <text x="380" y="400" class="text">• Security Remediation Hub: Vulnerability advisory cards &amp; copy-paste firewall commands</text>
 
@@ -930,7 +930,7 @@ def generate_vector_svgs():
   <rect x="335" y="1390" width="2175" height="210" fill="#111827" stroke="#34d399" stroke-width="2" rx="14" />
   <text x="360" y="1425" class="green" font-size="17" font-weight="bold">TARGET MONITORED NETWORK ENVIRONMENT (CAMPUS LAN &amp; PHYSICAL HARDWARE)</text>
   <text x="380" y="1475" class="title" font-size="16">Physical NICs (Wi-Fi 802.11ax &amp; Gigabit Ethernet) ──&gt; Gateway Router (192.168.x.1) ──&gt; Core Switch ──&gt; Campus Workstations &amp; Servers</text>
-  <text x="380" y="1515" class="text">Layer 2 Broadcast Domain (ARP who-has) • Layer 3 IPv4 Routing • Layer 4 TCP Handshake Probes • Air-Gapped Simulation Mode</text>
+  <text x="380" y="1515" class="text">Layer 2 Broadcast Domain (ARP who-has) • Layer 3 IPv4 Routing • Layer 4 TCP/UDP Probes • Offline-First SQLite WAL</text>
 </svg>"""
     (OUTPUT_DIR / "01_network_architecture.svg").write_text(svg_arch, encoding="utf-8")
 
