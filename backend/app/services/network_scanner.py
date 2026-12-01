@@ -429,6 +429,23 @@ async def run_subnet_discovery(
     now = datetime.now(timezone.utc)
     persisted_devices: list[DiscoveredDevice] = []
 
+    # If running a real scan, purge any leftover dummy/simulated records so they don't pollute live results
+    if normalized_mode not in ("SIMULATION", "SIMULATED", "CAMPUS_LAB"):
+        stale_sims = session.exec(
+            select(DiscoveredDevice).where(DiscoveredDevice.discovery_method == "SIMULATED")
+        ).all()
+        if stale_sims:
+            stale_ips = [d.ip_address for d in stale_sims]
+            for d in stale_sims:
+                session.delete(d)
+            for q in session.exec(select(HostQoSStats).where(HostQoSStats.ip_address.in_(stale_ips))).all():
+                session.delete(q)
+            for p in session.exec(select(PortScanResult).where(PortScanResult.ip_address.in_(stale_ips))).all():
+                session.delete(p)
+            for a in session.exec(select(SecurityAlert).where(SecurityAlert.target_ip.in_(stale_ips))).all():
+                session.delete(a)
+            session.commit()
+
     for rec in discovered_records:
         existing = session.exec(
             select(DiscoveredDevice).where(DiscoveredDevice.ip_address == rec["ip_address"])

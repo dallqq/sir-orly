@@ -21,6 +21,7 @@ export default function NetworkDiscoveryPage() {
     scanStage,
     selectInterface,
     triggerScan,
+    clearDiscoveredDevices,
   } = useNetPulseStore();
 
   const [scanMode, setScanMode] = useState<string>("auto");
@@ -234,6 +235,16 @@ export default function NetworkDiscoveryPage() {
               {isScanning
                 ? `Scanning (${scanStage} ${scanProgressPct}%)...`
                 : "Start Discovery Sweep"}
+            </button>
+
+            <button
+              type="button"
+              disabled={isScanning || devices.length === 0}
+              onClick={() => clearDiscoveredDevices(false)}
+              className="px-4 py-2 rounded-full bg-slate-100 hover:bg-red-50 hover:text-red-600 text-slate-600 font-heading font-medium text-xs transition-all duration-200 cursor-pointer disabled:opacity-40"
+              title="Purge all discovered/simulated devices from database and re-scan"
+            >
+              Clear Devices
             </button>
           </div>
 

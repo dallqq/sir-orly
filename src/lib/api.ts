@@ -297,6 +297,16 @@ export const netpulseApi = {
       devices: DiscoveredDevice[];
     }>("/discovery/devices"),
 
+  clearDevices: (onlySimulated = false) =>
+    apiFetch<{
+      status: string;
+      deleted_count: number;
+      deleted_ips: string[];
+      remaining_count: number;
+    }>(`/discovery/devices?only_simulated=${onlySimulated}`, {
+      method: "DELETE",
+    }),
+
   runPing: (params: {
     targets: string[] | string;
     count?: number;

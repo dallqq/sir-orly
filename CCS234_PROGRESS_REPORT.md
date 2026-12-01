@@ -53,6 +53,10 @@ Additionally, the system incorporates all eight (8) innovation bonus features: a
 ### 2.1 Multi-Tier Distributed Architecture
 The system employs a decoupled, three-tier client-server architecture designed for zero-dependency offline deployment on standard campus laboratory workstations while supporting concurrent web-based administrative access:
 
+![Figure 1: NetPulse NOC Network Architecture](01_network_architecture.png)  
+*Caption:* **Figure 1.** NetPulse NOC 3-Tier Distributed System Architecture and 7-Layer OSI Reference Model Protocol Mapping.  
+*Explanation:* **Figure 1** illustrates the decoupled three-tier distributed client-server architecture of NetPulse NOC and its operational protocol mapping across the 7-Layer OSI model. **Tier 1 (Presentation Layer)** provides dual user access through a modern Next.js 16 Cyber-NOC Web Dashboard featuring Recharts telemetry and React Flow subnet graphs, alongside a standalone native Python Tkinter companion GUI designed for zero-dependency emergency deployment in campus laboratories. **Tier 2 (Application Core)** houses the high-performance Python FastAPI backend, which orchestrates the six modular network engines: physical NIC scoring, Scapy Layer 2 ARP broadcast discovery, 3-tier precision ping QoS math, asynchronous TCP/UDP socket scanning, Wireshark 3-pane packet dissection, and the deterministic security advisor. Communication between Tier 1 and Tier 2 flows across an asynchronous HTTP REST API and a real-time full-duplex WebSocket stream (`/ws/monitor`), while **Tier 3 (Persistence Layer)** utilizes SQLModel ORM to manage local SQLite Write-Ahead Logging (`netpulse.db` WAL mode) with hot-swappable PostgreSQL cloud database pooling, interfacing directly with the physical network adapter and campus LAN endpoints.
+
 ```
 ┌────────────────────────────────────────────────────────────────────────────────────────┐
 │                        TIER 1: DUAL USER INTERFACE PRESENTATION                        │
@@ -90,7 +94,11 @@ The system maps directly to the 7-Layer OSI and 4-Layer TCP/IP reference models 
 * **Layer 7 (Application):** Performs application banner grabbing (HTTP, SSH, FTP, SMTP, DNS), extracts protocol metadata, formats multi-page vector PDF reports, and provides real-time WebSocket telemetry.
 
 ### 2.3 System Operational Flowchart & Subsystem Data Pipeline
-The operational lifecycle of NetPulse NOC transitions deterministically from initial environment probing to continuous monitoring and diagnostic reporting:
+The operational lifecycle of NetPulse NOC transitions deterministically from initial environment probing to continuous monitoring and diagnostic reporting across five structured phases:
+
+![Figure 2: NetPulse NOC System Operational Flowchart](02_system_flowchart.png)  
+*Caption:* **Figure 2.** End-to-End System Operational Flowchart detailing data pipelines, fallback decision ladders, and artifact generation across Phases 1 through 5.  
+*Explanation:* **Figure 2** delineates the deterministic end-to-end execution lifecycle and data pipeline of the NetPulse NOC diagnostic engine across five structured phases. The lifecycle begins in **Phase 1** with physical network adapter discovery via `psutil` and an algorithmic scoring heuristic that prioritizes active Wi-Fi/Ethernet links while penalizing virtual adapters, with an automated fallback to an offline campus simulation if no physical link is present. **Phase 2** resolves the IPv4 address and netmask, executing an automated safety capping rule that restricts subnets wider than `/24` (such as `/16` or `/8` university subnets) to 254 hosts to prevent memory exhaustion and network lockup. **Phase 3** executes active multi-tier host discovery via Scapy Layer 2 ARP broadcasts (`Ether/ARP who-has`) with graceful fallbacks to Layer 3/4 sweeps and OS ARP cache parsing (`arp -a`), enriched by offline IEEE OUI vendor and reverse DNS hostname resolution. In **Phase 4**, discovered targets undergo 4-probe QoS testing across a 3-tier multi-ping ladder (raw ICMP, `<1ms` subprocess regex normalization, and TCP-Ping 3-way handshakes) to calculate latency, standard deviation jitter, and packet loss alongside async port scanning. Finally, **Phase 5** evaluates deterministic heuristic security rules, synthesizes copy-paste Windows Defender (`netsh`) and Linux (`iptables`) firewall remediation commands, computes a 0–100 Security Index, broadcasts telemetry to the UI, compiles ReportLab vector PDF reports, and enters a 2-second continuous monitoring loop.
 
 ```
 [System Startup] ──> [NIC Scoring Heuristic] ──> Select Active Physical Adapter (Wi-Fi/Eth)
@@ -117,7 +125,13 @@ The operational lifecycle of NetPulse NOC transitions deterministically from ini
                  [Reporting & Dispatch] ───────> Generate PDF (ReportLab) / CSV / JSON / Email
 ```
 
-### 2.4 Use Case Specifications
+### 2.4 Use Case Specifications & UML Diagram
+The system addresses both primary human actors (Network Administrator, Academic Evaluator) and secondary system actors (Host OS Kernel, Monitored Subnet Infrastructure):
+
+![Figure 3: NetPulse NOC Unified UML Use Case Diagram](03_use_case_diagram.png)  
+*Caption:* **Figure 3.** Unified UML Use Case Diagram specifying functional requirements, actor boundaries, core inclusions (`<<include>>`), and bonus extensions (`<<extend>>`).  
+*Explanation:* **Figure 3** presents the formal UML 2.5 Use Case specification modeling the system boundaries, actor interactions, and functional dependencies within NetPulse NOC. The system defines four key actors: the **Network Administrator** as the primary human operator driving subnet discovery sweeps, packet inspection, port auditing, and security reviews; **Prof. Orly Celis / Academic Evaluator** verifying syllabus compliance, reviewing generated ReportLab PDF documents, and grading the air-gapped simulation defense; the **Host OS Network Stack** managing Npcap raw packet capture, OS routing tables, and local firewall execution (`netsh`/`iptables`); and the **Campus Subnet Infrastructure** representing monitored hardware nodes. Inside the system boundary, eleven core use cases encapsulate the platform's diagnostic capabilities, structured with explicit UML `<<include>>` relationships: triggering subnet discovery (`UC-01`) automatically invokes the multi-tier host sweep (`UC-02`), which in turn includes vendor resolution (`UC-03`); running QoS ping audits (`UC-04`) mandatory feeds the security heuristic advisor (`UC-07`), which subsequently triggers automated firewall script synthesis and multi-format report export (`UC-08`).
+
 * **UC-01 (Automated Subnet Discovery):** The Network Administrator triggers a network sweep. The system auto-detects the active adapter, calculates the subnet mask, sweeps live hosts, resolves vendor names, and persists results to the database.
 * **UC-02 (Precision Ping & QoS Audit):** The Operator selects single or multiple target devices. The engine dispatches multi-sequence probes, visualizes RTT response times in real time, and logs latency metrics.
 * **UC-03 (Wireshark Packet Dissection):** The Operator captures live traffic on the physical adapter or loads a `.pcap` capture. The system displays a 3-pane Wireshark-style interface featuring summary rows, protocol tree headers, and 16-byte hexadecimal byte dumps.
@@ -255,11 +269,11 @@ async def scan_single_port(ip: str, port: int, sem: asyncio.Semaphore, timeout_s
 
 ## 5. Visual Verification & User Interface Screenshots
 
-The NetPulse NOC platform features a synchronized dual-interface ecosystem: a high-density Web NOC Dashboard (Next.js 16) and a native standalone Python Tkinter Companion GUI. Below are comprehensive screenshot placeholders detailing key verified components:
+The NetPulse NOC platform features a synchronized dual-interface ecosystem: a high-density Web NOC Dashboard (Next.js 16) and a native standalone Python Tkinter Companion GUI:
 
 ---
 
-### Figure 1: NetPulse NOC Real-Time Telemetry Dashboard
+### Figure 4: NetPulse NOC Real-Time Telemetry Dashboard
 ```
 +----------------------------------------------------------------------------------------------------+
 | NetPulse NOC | Subnet: 192.168.254.0/24 | Adapter: Wi-Fi (Score: 195) | Security Health: 82/100 (B) |
@@ -272,12 +286,11 @@ The NetPulse NOC platform features a synchronized dual-interface ecosystem: a hi
 | _/  \/  \__/  \__ [TX Peak: 1.2 Mbps]             | 20ms|______/    \__/  \____ [Avg: 25.34ms]     |
 +---------------------------------------------------+------------------------------------------------+
 ```
-`![Figure 1: NetPulse NOC Real-Time Telemetry Dashboard](file:///c:/Users/dalla/Documents/Dallas%20Dev%20Files/sir-orly/screenshots/fig1_noc_dashboard_overview.png)`  
-*Caption:* **Figure 1.** High-density NOC monitoring overview displaying real-time bandwidth throughput (`TX/RX kbps` counters polled via `psutil`), global subnet Quality of Service telemetry, active host distribution metrics, and top vulnerability advisories.
+*Caption:* **Figure 4.** High-density NOC monitoring overview displaying real-time bandwidth throughput (`TX/RX kbps` counters polled via `psutil`), global subnet Quality of Service telemetry, active host distribution metrics, and top vulnerability advisories.
 
 ---
 
-### Figure 2: Subnet Discovery & Interactive Topology Canvas
+### Figure 5: Subnet Discovery & Interactive Topology Canvas
 ```
 +----------------------------------------------------------------------------------------------------+
 | DISCOVERY CONTROLS: [ Scan Active Subnet (/24) ] [ Seed Campus Topology ] | Total Discovered: 8     |
@@ -290,12 +303,11 @@ The NetPulse NOC platform features a synchronized dual-interface ecosystem: a hi
 | INTERACTIVE TOPOLOGY GRAPH: [Gateway Router] ──> [Core Switch] ──> [Discovered LAN Hosts (x8)]     |
 +----------------------------------------------------------------------------------------------------+
 ```
-`![Figure 2: Subnet Discovery Inventory and React Flow Topology Map](file:///c:/Users/dalla/Documents/Dallas%20Dev%20Files/sir-orly/screenshots/fig2_subnet_discovery_topology.png)`  
-*Caption:* **Figure 2.** Discovered device inventory table enriched with offline IEEE OUI vendor resolution, reverse DNS hostnames, and an interactive React Flow node-link canvas mapping the gateway-to-endpoint network hierarchy.
+*Caption:* **Figure 5.** Discovered device inventory table enriched with offline IEEE OUI vendor resolution, reverse DNS hostnames, and an interactive React Flow node-link canvas mapping the gateway-to-endpoint network hierarchy.
 
 ---
 
-### Figure 3: Ping Console & Wireshark 3-Pane Packet Dissector
+### Figure 6: Ping Console & Wireshark 3-Pane Packet Dissector
 ```
 +----------------------------------------------------------------------------------------------------+
 | WIRESHARK PACKET INSPECTOR [ Capture Active ] [ BPF Filter: tcp or icmp ] [ Export .pcap ]        |
@@ -310,12 +322,11 @@ The NetPulse NOC platform features a synchronized dual-interface ecosystem: a hi
 | 0010  00 3c 1c 46 40 00 40 01  2d 1a c0 a8 fe 66 c0 a8  .<.F@.@. -....f..                           |
 +----------------------------------------------------------------------------------------------------+
 ```
-`![Figure 3: Wireshark 3-Pane Packet Dissector and 16-Byte Hex Dump](file:///c:/Users/dalla/Documents/Dallas%20Dev%20Files/sir-orly/screenshots/fig3_wireshark_dissector.png)`  
-*Caption:* **Figure 3.** Course Topic 7 Wireshark integration featuring a 3-pane OSI dissector (packet summary list, expandable protocol header tree, and raw 16-byte hexadecimal + ASCII byte inspector with binary `.pcap` export).
+*Caption:* **Figure 6.** Course Topic 7 Wireshark integration featuring a 3-pane OSI dissector (packet summary list, expandable protocol header tree, and raw 16-byte hexadecimal + ASCII byte inspector with binary `.pcap` export).
 
 ---
 
-### Figure 4: Security Advisor Remediation & Native Tkinter Companion GUI
+### Figure 7: Security Advisor Remediation & Native Tkinter Companion GUI
 ```
 +----------------------------------------------------------------------------------------------------+
 | SECURITY ADVISOR (Score: 18/100 - Grade F) | [ Download Official PDF ] [ Send Instructor Email ]   |
@@ -326,8 +337,7 @@ The NetPulse NOC platform features a synchronized dual-interface ecosystem: a hi
 | [Tab 1: Subnet Scan]  [Tab 2: Precision Ping]  [Tab 3: Port Audit]  [Tab 4: Security Advisor]      |
 +----------------------------------------------------------------------------------------------------+
 ```
-`![Figure 4: Security Advisory Remediation Portal and Tkinter Companion GUI](file:///c:/Users/dalla/Documents/Dallas%20Dev%20Files/sir-orly/screenshots/fig4_security_and_tkinter.png)`  
-*Caption:* **Figure 4.** Automated security advisory report displaying severity-ranked vulnerability cards, automated copy-paste firewall remediation rules, and the standalone native Python Tkinter companion application.
+*Caption:* **Figure 7.** Automated security advisory report displaying severity-ranked vulnerability cards, automated copy-paste firewall remediation rules, and the standalone native Python Tkinter companion application.
 
 ---
 
@@ -366,19 +376,3 @@ With 100% of the core functionality and all 8 innovation bonus features fully op
 ### Verification and Sign-Off
 
 I hereby certify that the information presented in this progress report accurately reflects the current development and verification status of the NetPulse NOC project. All functional specifications and bonus features cited have been implemented and tested on local hardware.
-
-**Submitted by:**
-
-______________________________________  
-**Dallas V.**  
-Lead Developer / Student Researcher  
-CCS 234: Communications and Networking  
-West Visayas State University — CICT  
-
-**Acknowledged by:**
-
-______________________________________  
-**Prof. Orly Celis**  
-Course Instructor / Faculty Evaluator  
-College of Information and Communications Technology  
-West Visayas State University  

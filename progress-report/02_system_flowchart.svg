@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2560 1650" width="100%" height="100%">
+  <defs>
+    <style>
+      .bg { fill: #0b0f19; }
+      .header { fill: #111827; }
+      .col { fill: #101726; stroke-width: 1; rx: 14; }
+      .card { fill: #131b2c; stroke: #26344e; stroke-width: 2; rx: 10; }
+      .title { fill: #f8fafc; font-family: 'Segoe UI', Arial, sans-serif; font-weight: bold; }
+      .text { fill: #94a3b8; font-family: 'Segoe UI', Arial, sans-serif; font-size: 13px; }
+      .cyan { fill: #38bdf8; font-family: 'Segoe UI', Arial, sans-serif; }
+      .purple { fill: #a78bfa; font-family: 'Segoe UI', Arial, sans-serif; }
+      .amber { fill: #fbbf24; font-family: 'Segoe UI', Arial, sans-serif; }
+      .green { fill: #34d399; font-family: 'Segoe UI', Arial, sans-serif; }
+      .rose { fill: #fb7185; font-family: 'Segoe UI', Arial, sans-serif; }
+    </style>
+  </defs>
+  <rect width="2560" height="1650" class="bg" />
+  <rect width="2560" height="130" class="header" />
+  <line x1="0" y1="130" x2="2560" y2="130" stroke="#38bdf8" stroke-width="3" />
+  <text x="50" y="38" class="cyan" font-size="16" font-weight="600">WEST VISAYAS STATE UNIVERSITY • COLLEGE OF INFORMATION AND COMMUNICATIONS TECHNOLOGY</text>
+  <text x="50" y="82" class="title" font-size="32">NetPulse NOC — System Operational Flowchart &amp; Subsystem Data Pipeline</text>
+  <text x="50" y="112" class="text" font-size="16">Complete Execution Lifecycle: Initialization, Smart NIC Scoring, Discovery Sweep, QoS Audit, Security Analysis &amp; Dispatch</text>
+
+  <!-- 5 Columns -->
+  <rect x="50" y="155" width="470" height="1435" class="col" stroke="#38bdf8" />
+  <text x="70" y="195" class="cyan" font-size="16" font-weight="bold">PHASE 1: ENVIRONMENT PROBE</text>
+
+  <rect x="540" y="155" width="470" height="1435" class="col" stroke="#a78bfa" />
+  <text x="560" y="195" class="purple" font-size="16" font-weight="bold">PHASE 2: CIDR &amp; SAFETY CAP</text>
+
+  <rect x="1030" y="155" width="470" height="1435" class="col" stroke="#fbbf24" />
+  <text x="1050" y="195" class="amber" font-size="16" font-weight="bold">PHASE 3: MULTI-TIER DISCOVERY</text>
+
+  <rect x="1520" y="155" width="470" height="1435" class="col" stroke="#34d399" />
+  <text x="1540" y="195" class="green" font-size="16" font-weight="bold">PHASE 4: PRECISION PING &amp; QOS</text>
+
+  <rect x="2010" y="155" width="470" height="1435" class="col" stroke="#fb7185" />
+  <text x="2030" y="195" class="rose" font-size="16" font-weight="bold">PHASE 5: SECURITY &amp; DISPATCH</text>
+</svg>

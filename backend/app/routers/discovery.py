@@ -5,6 +5,8 @@ from pydantic import BaseModel
 from sqlmodel import Session, select
 from app.database import get_session
 from app.models.device import DiscoveredDevice, ScanSession
+from app.models.security import SecurityAlert
+from app.models.telemetry import HostQoSStats, PortScanResult
 from app.services.interface_detector import get_network_interfaces
 from app.services.network_scanner import run_subnet_discovery
 
@@ -53,5 +55,41 @@ def get_discovered_devices(session: Session = Depends(get_session)) -> dict[str,
         "total_devices": len(devices),
         "online_devices": sum(1 for d in devices if d.is_online),
         "devices": [d.model_dump(mode="json") for d in devices],
+    }
+
+
+@router.delete("/devices")
+def clear_discovered_devices(
+    only_simulated: bool = Query(
+        default=False,
+        description="If true, only deletes simulated devices; if false, deletes all discovered devices",
+    ),
+    session: Session = Depends(get_session),
+) -> dict[str, Any]:
+    """Purge discovered devices and their associated QoS stats, port scan records, and security alerts."""
+    query = select(DiscoveredDevice)
+    if only_simulated:
+        query = query.where(DiscoveredDevice.discovery_method == "SIMULATED")
+    devices_to_delete = session.exec(query).all()
+    deleted_ips = [d.ip_address for d in devices_to_delete]
+
+    for d in devices_to_delete:
+        session.delete(d)
+
+    if deleted_ips:
+        for q in session.exec(select(HostQoSStats).where(HostQoSStats.ip_address.in_(deleted_ips))).all():
+            session.delete(q)
+        for p in session.exec(select(PortScanResult).where(PortScanResult.ip_address.in_(deleted_ips))).all():
+            session.delete(p)
+        for a in session.exec(select(SecurityAlert).where(SecurityAlert.target_ip.in_(deleted_ips))).all():
+            session.delete(a)
+
+    session.commit()
+    remaining = session.exec(select(DiscoveredDevice)).all()
+    return {
+        "status": "success",
+        "deleted_count": len(devices_to_delete),
+        "deleted_ips": deleted_ips,
+        "remaining_count": len(remaining),
     }
 

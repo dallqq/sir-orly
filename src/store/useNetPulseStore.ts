@@ -598,6 +598,24 @@ export function useNetPulseStore() {
     setState({ pingStream: [] });
   }, []);
 
+  const clearDiscoveredDevices = useCallback(async (onlySimulated = false) => {
+    try {
+      const res = await netpulseApi.clearDevices(onlySimulated);
+      await refreshAllNetworkData(state.activeInterface.interface_name);
+      postStatusNotice(
+        "success",
+        "Devices Purged",
+        `Removed ${res.deleted_count} ${onlySimulated ? "simulated " : ""}device(s) from database.`
+      );
+    } catch {
+      postStatusNotice(
+        "error",
+        "Failed to Clear Devices",
+        "Unable to clear devices from local database."
+      );
+    }
+  }, []);
+
   const dismissNotice = useCallback(() => {
     setState({ statusNotice: null });
   }, []);
@@ -607,6 +625,7 @@ export function useNetPulseStore() {
     refreshAllNetworkData,
     selectInterface,
     triggerScan,
+    clearDiscoveredDevices,
     runSpeedBenchmark,
     stopSpeedBenchmark,
     clearPingStream,

@@ -169,7 +169,8 @@ class NetPulseTkinterApp:
         bar1 = self.ttk.Frame(tab1)
         bar1.pack(fill="x", pady=(0, 8))
         self.ttk.Button(bar1, text="🔍 Scan Active Subnet", style="Accent.TButton", command=lambda: self._run_scan("auto")).pack(side="left", padx=(0, 8))
-        self.ttk.Button(bar1, text="🏫 Seed Campus Lab Simulation", style="Accent.TButton", command=lambda: self._run_scan("simulation")).pack(side="left")
+        self.ttk.Button(bar1, text="🏫 Seed Campus Lab Simulation", style="Accent.TButton", command=lambda: self._run_scan("simulation")).pack(side="left", padx=(0, 8))
+        self.ttk.Button(bar1, text="🗑 Clear Devices", command=self._clear_devices).pack(side="left")
         self.scan_msg = self.ttk.Label(bar1, text="Ready to scan subnet.")
         self.scan_msg.pack(side="left", padx=14)
 
@@ -397,6 +398,20 @@ class NetPulseTkinterApp:
             self.root.after(0, self._refresh_tables)
 
         threading.Thread(target=worker, daemon=True).start()
+
+    def _clear_devices(self) -> None:
+        with Session(get_engine()) as session:
+            for d in session.exec(select(DiscoveredDevice)).all():
+                session.delete(d)
+            for q in session.exec(select(HostQoSStats)).all():
+                session.delete(q)
+            for p in session.exec(select(PortScanResult)).all():
+                session.delete(p)
+            for a in session.exec(select(SecurityAlert)).all():
+                session.delete(a)
+            session.commit()
+        self.scan_msg.configure(text="All stored devices and telemetry cleared.")
+        self._refresh_tables()
 
     def _run_ping(self) -> None:
         target = self.ping_entry.get().strip() or "127.0.0.1"
