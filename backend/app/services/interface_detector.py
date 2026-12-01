@@ -180,11 +180,10 @@ def get_network_interfaces(preferred_interface: str | None = None) -> dict[str, 
         score = score_interface(iface_name, ipv4_addr, is_up, outbound_ip)
         subnet_info = compute_subnet_ranges(ipv4_addr, netmask)
 
-        # Determine Default Gateway IP
+        # Determine Default Gateway IP strictly from OS routing table (never guess)
         gateway_ip = win_gateways.get(ipv4_addr)
         if not gateway_ip:
-            parts = ipv4_addr.split(".")
-            gateway_ip = "127.0.0.1" if ipv4_addr.startswith("127.") else f"{parts[0]}.{parts[1]}.{parts[2]}.1"
+            gateway_ip = "127.0.0.1" if ipv4_addr.startswith("127.") else "--"
 
         is_virtual = any(k in iface_name.lower() for k in VIRTUAL_ADAPTER_KEYWORDS)
 
@@ -219,7 +218,7 @@ def get_network_interfaces(preferred_interface: str | None = None) -> dict[str, 
                 "interface_name": "Loopback Pseudo-Interface",
                 "local_ip": "127.0.0.1",
                 "netmask": "255.0.0.0",
-                "mac_address": "00:00:00:00:00:01",
+                "mac_address": "00:00:00:00:00:00",
                 "gateway_ip": "127.0.0.1",
                 "subnet_cidr": fallback["scan_cidr"],
                 "true_cidr": fallback["true_cidr"],
@@ -231,7 +230,7 @@ def get_network_interfaces(preferred_interface: str | None = None) -> dict[str, 
                 "is_large_subnet_capped": True,
                 "is_up": True,
                 "is_virtual": True,
-                "speed_mbps": 1000,
+                "speed_mbps": 0,
                 "score": 0,
             }
         )

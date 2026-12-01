@@ -2412,6 +2412,26 @@
     color: var(--color-blue-700);
   }
 
+  .hover\:border-rose-300:hover {
+    border-color: var(--color-rose-400);
+  }
+
+  .hover\:border-amber-300:hover {
+    border-color: var(--color-amber-300);
+  }
+
+  .hover\:border-blue-300:hover {
+    border-color: var(--color-blue-400);
+  }
+
+  .hover\:border-emerald-300:hover {
+    border-color: var(--color-emerald-400);
+  }
+
+  .hover\:border-slate-200:hover {
+    border-color: var(--color-slate-200);
+  }
+
   @media (width >=64rem) {
     .lg\:flex-1 {
       flex: 1;

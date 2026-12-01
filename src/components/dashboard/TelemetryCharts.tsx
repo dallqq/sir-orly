@@ -36,8 +36,8 @@ export function LiveLatencyAreaChart({ data }: { data: TelemetryPoint[] }) {
   const innerH = height - padTop - padBottom;
 
   const maxVal = Math.max(
-    24,
-    ...pts.map((p) => Math.max(p.max_rtt_ms, p.avg_rtt_ms * 1.4))
+    10,
+    ...pts.map((p) => Math.max(p.max_rtt_ms, p.avg_rtt_ms))
   );
 
   const getCoord = (idx: number, val: number) => {
@@ -47,7 +47,7 @@ export function LiveLatencyAreaChart({ data }: { data: TelemetryPoint[] }) {
   };
 
   const upperCoords = pts.map((p, i) =>
-    getCoord(i, Math.max(p.max_rtt_ms, p.avg_rtt_ms + 4))
+    getCoord(i, Math.max(p.max_rtt_ms, p.avg_rtt_ms))
   );
   const lowerCoords = pts.map((p, i) => getCoord(i, p.avg_rtt_ms));
 
@@ -247,9 +247,8 @@ export function BandwidthThroughputChart({ data }: { data: TelemetryPoint[] }) {
     );
   }
 
-  const days = ["Sat", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri"];
   const pts = data.slice(-7);
-  const maxRx = Math.max(100, ...pts.map((p) => p.rx_kbps + p.tx_kbps));
+  const maxTotal = Math.max(1, ...pts.map((p) => p.rx_kbps + p.tx_kbps));
 
   return (
     <div className="w-full select-none">
@@ -258,15 +257,16 @@ export function BandwidthThroughputChart({ data }: { data: TelemetryPoint[] }) {
           <span className="w-2.5 h-2.5 rounded-full bg-blue-600" /> Downlink RX (kbps)
         </span>
         <span className="inline-flex items-center gap-1.5 font-semibold text-slate-400">
-          <span className="w-2.5 h-2.5 rounded-full bg-slate-200 border border-slate-300" /> Hatched Peak Capacity
+          <span className="w-2.5 h-2.5 rounded-full bg-slate-200 border border-slate-300" /> Total RX + TX (kbps)
         </span>
       </div>
 
       <div className="grid grid-cols-7 gap-2.5 sm:gap-3.5 items-end h-52 pt-2 pb-1 px-2 bg-[#FAFBFD] rounded-2xl border border-slate-200/80">
         {pts.map((pt, idx) => {
-          const totalPct = Math.min(96, Math.max(45, ((pt.rx_kbps + pt.tx_kbps + 220) / maxRx) * 100));
-          const rxPct = Math.min(88, Math.max(26, (pt.rx_kbps / maxRx) * 100));
-          const label = pt.time.length <= 5 ? pt.time : days[idx % days.length];
+          const totalKbps = pt.rx_kbps + pt.tx_kbps;
+          const totalPct = totalKbps > 0 ? Math.min(100, Math.max(6, (totalKbps / maxTotal) * 100)) : 0;
+          const rxSharePct = totalKbps > 0 ? Math.min(100, Math.max(0, (pt.rx_kbps / totalKbps) * 100)) : 0;
+          const label = pt.time;
 
           return (
             <div
@@ -275,15 +275,15 @@ export function BandwidthThroughputChart({ data }: { data: TelemetryPoint[] }) {
             >
               {/* Full Column Container */}
               <div className="relative w-full max-w-[38px] flex-1 flex items-end justify-center">
-                {/* Hatched Background Pill Track (Screenshot 2 Right) */}
+                {/* Hatched Background Pill Track for Total RX+TX */}
                 <div
                   style={{ height: `${totalPct}%` }}
                   className="w-full rounded-full hyper-hatched-pill transition-all duration-300 relative overflow-hidden flex items-end"
                   title={`RX: ${pt.rx_kbps} kbps | TX: ${pt.tx_kbps} kbps`}
                 >
-                  {/* Active Blue Gradient Foreground Pill */}
+                  {/* Active Blue Gradient Foreground Pill for RX Share */}
                   <div
-                    style={{ height: `${(rxPct / totalPct) * 100}%` }}
+                    style={{ height: `${rxSharePct}%` }}
                     className="w-full rounded-full hyper-hero-gradient transition-all duration-500 group-hover:brightness-110"
                   />
                 </div>

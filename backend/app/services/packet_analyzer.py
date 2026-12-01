@@ -1,4 +1,4 @@
-"""Course Topic 7 & Bonus Feature 6: Wireshark Packet Analyzer, Scapy Sniffer, Socket Fallback & .pcap Engine."""
+"""Course Topic 7 & Bonus Feature 6: Wireshark Packet Analyzer, Live Scapy Sniffer & .pcap Engine."""
 from datetime import datetime, timezone
 import json
 from pathlib import Path
@@ -7,8 +7,7 @@ import shutil
 import subprocess
 import time
 from typing import Any
-import psutil
-from sqlmodel import Session, select
+from sqlmodel import Session
 from app.config import CAPTURES_DIR
 from app.models.packet import OsiLayersSchema, PacketDissectionSchema, PcapCaptureSession
 
@@ -94,7 +93,7 @@ def dissect_scapy_packet(pkt: Any, index: int, base_time: float | None = None) -
         ip = pkt[IP]
         src_ip = str(ip.src)
         dst_ip = str(ip.dst)
-        ttl = int(getattr(ip, "ttl", 64))
+        ttl = int(getattr(ip, "ttl", 0) or 0)
         layer_3 = {
             "layer": "Layer 3 — Network (IPv4)",
             "version": 4,
@@ -108,10 +107,10 @@ def dissect_scapy_packet(pkt: Any, index: int, base_time: float | None = None) -
         if pkt.haslayer(ICMP):
             icmp = pkt[ICMP]
             protocol = "ICMP"
-            ic_type = int(getattr(icmp, "type", 8))
+            ic_type = int(getattr(icmp, "type", 0))
             type_label = "Echo (ping) request" if ic_type == 8 else ("Echo (ping) reply" if ic_type == 0 else f"Type {ic_type}")
-            seq = int(getattr(icmp, "seq", 1) or 1)
-            info = f"ICMP {type_label}, id={hex(getattr(icmp, 'id', 1) or 1)}, seq={seq}, ttl={ttl}"
+            seq = int(getattr(icmp, "seq", 0) or 0)
+            info = f"ICMP {type_label}, id={hex(getattr(icmp, 'id', 0) or 0)}, seq={seq}, ttl={ttl}"
             layer_4 = {
                 "layer": "Layer 3/4 — Control Message (ICMP)",
                 "type": type_label,
@@ -126,7 +125,7 @@ def dissect_scapy_packet(pkt: Any, index: int, base_time: float | None = None) -
             flags_str = str(tcp.flags)
             seq_num = int(getattr(tcp, "seq", 0))
             ack_num = int(getattr(tcp, "ack", 0))
-            win_size = int(getattr(tcp, "window", 64240))
+            win_size = int(getattr(tcp, "window", 0) or 0)
             info = f"{src_port} -> {dst_port} [{flags_str}] Seq={seq_num} Ack={ack_num} Win={win_size} Len={len(bytes(tcp.payload))}"
             layer_4 = {
                 "layer": "Layer 4 — Transport (TCP)",
@@ -172,16 +171,16 @@ def dissect_scapy_packet(pkt: Any, index: int, base_time: float | None = None) -
                 "layer": "Layer 4 — Transport (UDP)",
                 "src_port": src_port,
                 "dst_port": dst_port,
-                "length": int(getattr(udp, "len", 8) or 8),
+                "length": int(getattr(udp, "len", 0) or 0),
             }
             if pkt.haslayer(DNS):
                 protocol = "DNS"
                 dns = pkt[DNS]
                 qr = int(getattr(dns, "qr", 0))
-                qname = "wvsu.edu.ph."
+                qname = ""
                 if getattr(dns, "qd", None) and hasattr(dns.qd, "qname"):
                     qname = dns.qd.qname.decode("utf-8", errors="ignore")
-                info = f"Standard query {'response ' if qr else ''}A {qname}"
+                info = f"Standard query {'response ' if qr else ''}A {qname}".strip()
                 layer_7 = {
                     "layer": "Layer 7 — Domain Name System (DNS)",
                     "protocol": "DNS",
@@ -211,133 +210,11 @@ def dissect_scapy_packet(pkt: Any, index: int, base_time: float | None = None) -
     )
 
 
-def build_sample_lan_packets(local_ip: str = "192.168.1.105", gateway_ip: str = "192.168.1.1") -> list[Any]:
-    """Construct genuine Scapy Ethernet/ARP/IP/ICMP/UDP/DNS/TCP/HTTP frames for `.pcap` export & analysis."""
-    from scapy.all import ARP, DNS, DNSQR, DNSRR, ICMP, IP, TCP, UDP, Ether, Raw  # type: ignore[import-untyped]
-
-    base_t = time.time()
-    pkts = [
-        Ether(src="00:1e:67:aa:bb:cc", dst="ff:ff:ff:ff:ff:ff")
-        / ARP(op=1, psrc=local_ip, hwsrc="00:1e:67:aa:bb:cc", pdst=gateway_ip),
-        Ether(src="00:1a:2b:3c:4d:01", dst="00:1e:67:aa:bb:cc")
-        / ARP(op=2, psrc=gateway_ip, hwsrc="00:1a:2b:3c:4d:01", pdst=local_ip, hwdst="00:1e:67:aa:bb:cc"),
-        Ether(src="00:1e:67:aa:bb:cc", dst="00:1a:2b:3c:4d:01")
-        / IP(src=local_ip, dst=gateway_ip, ttl=64)
-        / ICMP(type=8, id=0x1024, seq=1)
-        / Raw(load=b"NetPulse-NOC-Echo-Probe-Payload"),
-        Ether(src="00:1a:2b:3c:4d:01", dst="00:1e:67:aa:bb:cc")
-        / IP(src=gateway_ip, dst=local_ip, ttl=64)
-        / ICMP(type=0, id=0x1024, seq=1)
-        / Raw(load=b"NetPulse-NOC-Echo-Probe-Payload"),
-        Ether(src="00:1e:67:aa:bb:cc", dst="00:1a:2b:3c:4d:01")
-        / IP(src=local_ip, dst=gateway_ip, ttl=64)
-        / UDP(sport=54321, dport=53)
-        / DNS(rd=1, qd=DNSQR(qname="cict.wvsu.edu.ph")),
-        Ether(src="00:1a:2b:3c:4d:01", dst="00:1e:67:aa:bb:cc")
-        / IP(src=gateway_ip, dst=local_ip, ttl=64)
-        / UDP(sport=53, dport=54321)
-        / DNS(qr=1, aa=1, rcode=0, qd=DNSQR(qname="cict.wvsu.edu.ph"), an=DNSRR(rrname="cict.wvsu.edu.ph", ttl=300, rdata="192.168.1.10")),
-        Ether(src="00:1e:67:aa:bb:cc", dst="00:1e:67:99:20:10")
-        / IP(src=local_ip, dst="192.168.1.10", ttl=64)
-        / TCP(sport=51820, dport=80, flags="S", seq=1000, window=64240),
-        Ether(src="00:1e:67:99:20:10", dst="00:1e:67:aa:bb:cc")
-        / IP(src="192.168.1.10", dst=local_ip, ttl=64)
-        / TCP(sport=80, dport=51820, flags="SA", seq=5000, ack=1001, window=65535),
-        Ether(src="00:1e:67:aa:bb:cc", dst="00:1e:67:99:20:10")
-        / IP(src=local_ip, dst="192.168.1.10", ttl=64)
-        / TCP(sport=51820, dport=80, flags="A", seq=1001, ack=5001, window=64240),
-        Ether(src="00:1e:67:aa:bb:cc", dst="00:1e:67:99:20:10")
-        / IP(src=local_ip, dst="192.168.1.10", ttl=64)
-        / TCP(sport=51820, dport=80, flags="PA", seq=1001, ack=5001, window=64240)
-        / Raw(load=b"GET /api/v1/health HTTP/1.1\r\nHost: cict.wvsu.edu.ph\r\nUser-Agent: NetPulse-NOC/1.0\r\n\r\n"),
-        Ether(src="00:1e:67:99:20:10", dst="00:1e:67:aa:bb:cc")
-        / IP(src="192.168.1.10", dst=local_ip, ttl=64)
-        / TCP(sport=80, dport=51820, flags="PA", seq=5001, ack=1089, window=65535)
-        / Raw(load=b"HTTP/1.1 200 OK\r\nServer: nginx/1.26.2\r\nContent-Type: application/json\r\n\r\n{\"status\":\"healthy\"}"),
-        Ether(src="00:1e:67:aa:bb:cc", dst="00:1a:2b:3c:4d:01")
-        / IP(src=local_ip, dst="1.1.1.1", ttl=64)
-        / TCP(sport=52900, dport=443, flags="PA", seq=9000, ack=4200, window=64240)
-        / Raw(load=b"\x16\x03\x03\x00\x45TLSv1.3-ClientHello-Cloudflare-DoH"),
-    ]
-    for idx, p in enumerate(pkts):
-        p.time = base_t + (idx * 0.0042)
-    return pkts
-
-
-def synthesize_live_socket_packets(limit: int = 35, bpf_filter: str = "") -> list[Any]:
-    """Automatic Fallback when Npcap is absent: synthesize Scapy packets from live `psutil.net_connections`."""
-    from scapy.all import IP, TCP, Ether, Raw  # type: ignore[import-untyped]
-
-    packets: list[Any] = []
-    try:
-        conns = psutil.net_connections(kind="inet")
-        base_t = time.time()
-        for idx, c in enumerate(conns[: max(10, limit)]):
-            if not c.laddr or not c.raddr:
-                continue
-            lip, lport = c.laddr.ip, c.laddr.port
-            rip, rport = c.raddr.ip, c.raddr.port
-            if ":" in lip or ":" in rip:  # Skip IPv6 for IPv4 Ether/IP constructor
-                continue
-            pkt = (
-                Ether(src="00:1e:67:aa:bb:cc", dst="00:1a:2b:3c:4d:01")
-                / IP(src=lip, dst=rip, ttl=64)
-                / TCP(sport=lport, dport=rport, flags="PA" if c.status == "ESTABLISHED" else "S", seq=1000 + idx * 64, ack=2000 + idx * 64)
-                / Raw(load=f"ActiveSocket state={c.status} pid={c.pid or 0}".encode("utf-8"))
-            )
-            pkt.time = base_t + (idx * 0.008)
-            packets.append(pkt)
-    except Exception:  # noqa: BLE001
-        pass
-
-    lower_f = bpf_filter.lower().strip()
-    if lower_f in ("arp", "icmp", "tcp", "udp", "dns", "http"):
-        dissected = [(p, dissect_scapy_packet(p, i)) for i, p in enumerate(packets, 1)]
-        filtered = [p for p, d in dissected if d.protocol.lower() == lower_f or (lower_f == "tcp" and d.protocol in ("TCP", "HTTP", "TLS"))]
-        if filtered:
-            packets = filtered
-
-    return packets[:limit]
-
-
 def compute_protocol_breakdown(dissected_packets: list[PacketDissectionSchema]) -> dict[str, int]:
     counts: dict[str, int] = {}
     for pkt in dissected_packets:
         counts[pkt.protocol] = counts.get(pkt.protocol, 0) + 1
     return counts
-
-
-def ensure_demo_pcap(session: Session) -> PcapCaptureSession:
-    """Ensure `backend/captures/demo_lan_traffic.pcap` exists on disk and in database."""
-    from scapy.utils import wrpcap  # type: ignore[import-untyped]
-
-    demo_path = CAPTURES_DIR / "demo_lan_traffic.pcap"
-    pkts = build_sample_lan_packets()
-    if not demo_path.exists():
-        wrpcap(str(demo_path), pkts)
-
-    existing = session.exec(
-        select(PcapCaptureSession).where(PcapCaptureSession.filename == "demo_lan_traffic.pcap")
-    ).first()
-    if existing:
-        return existing
-
-    dissected = [dissect_scapy_packet(p, idx + 1, float(pkts[0].time)) for idx, p in enumerate(pkts)]
-    breakdown = compute_protocol_breakdown(dissected)
-
-    rec = PcapCaptureSession(
-        filename="demo_lan_traffic.pcap",
-        file_path=str(demo_path),
-        interface_name="Campus-LAN-Demo",
-        bpf_filter="all",
-        packet_count=len(pkts),
-        capture_source="DEMO_PCAP",
-        protocol_breakdown_json=json.dumps(breakdown),
-    )
-    session.add(rec)
-    session.commit()
-    session.refresh(rec)
-    return rec
 
 
 def capture_packets(
@@ -347,7 +224,7 @@ def capture_packets(
     limit: int = 30,
     timeout: float = 3.0,
 ) -> dict[str, Any]:
-    """Capture live packets via Scapy or live socket synthesizer fallback and save `.pcap`."""
+    """Capture live packets strictly via Scapy (no synthetic/fake packet fallback) and save `.pcap`."""
     from scapy.all import sniff  # type: ignore[import-untyped]
     from scapy.utils import wrpcap  # type: ignore[import-untyped]
 
@@ -362,16 +239,14 @@ def capture_packets(
         sniff_kwargs: dict[str, Any] = {"count": limit, "timeout": timeout}
         if clean_filter:
             sniff_kwargs["filter"] = clean_filter
-        if interface_name and interface_name.lower() not in ("auto", "default", "all"):
+        if interface_name and interface_name.lower() not in ("auto", "default", "all", "--"):
             sniff_kwargs["iface"] = interface_name
         res = sniff(**sniff_kwargs)
         captured_pkts = list(res)
-    except Exception:  # noqa: BLE001
-        captured_pkts = []
-
-    if not captured_pkts:
-        source_mode = "LIVE_SOCKET_FALLBACK"
-        captured_pkts = synthesize_live_socket_packets(limit=limit, bpf_filter=clean_filter)
+    except Exception as exc:  # noqa: BLE001
+        raise ValueError(
+            f"Live packet capture unavailable ({exc}). Install Npcap and run with Administrator privileges, or upload an existing .pcap file."
+        ) from exc
 
     ts_label = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
     filename = f"capture_{ts_label}.pcap"

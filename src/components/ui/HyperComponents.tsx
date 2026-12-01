@@ -194,7 +194,7 @@ export function HyperSpeedGauge({
  * 2. Clean Mini Wave Sparkline
  */
 export function MiniWaveSparkline({
-  points = [28, 42, 30, 58, 35, 64, 48, 72, 40, 82, 55, 76],
+  points = [],
   variant = "blue",
   height = 46,
 }: {

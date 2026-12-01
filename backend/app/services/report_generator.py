@@ -252,8 +252,8 @@ def generate_diagnostic_report(session: Session, title: str | None = None) -> di
     max_rtts = [q.max_latency_ms for q in qos_stats if q.max_latency_ms > 0]
     losses = [q.packet_loss_pct for q in qos_stats]
 
-    avg_subnet_rtt = round(sum(active_rtts) / len(active_rtts), 2) if active_rtts else 1.25
-    max_subnet_rtt = round(max(max_rtts), 2) if max_rtts else 2.50
+    avg_subnet_rtt = round(sum(active_rtts) / len(active_rtts), 2) if active_rtts else 0.0
+    max_subnet_rtt = round(max(max_rtts), 2) if max_rtts else 0.0
     overall_loss = round(sum(losses) / len(losses), 2) if losses else 0.0
 
     health_score = sec_eval["security_score"]

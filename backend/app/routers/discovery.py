@@ -16,7 +16,7 @@ router = APIRouter(prefix="/discovery", tags=["Feature 1: Network Discovery"])
 class ScanRequest(BaseModel):
     cidr: Optional[str] = None
     interface_name: Optional[str] = None
-    scan_mode: str = "auto"  # "auto" | "arp" | "icmp" | "simulation"
+    scan_mode: str = "auto"  # "auto" | "arp" | "icmp"
 
 
 @router.get("/interfaces")

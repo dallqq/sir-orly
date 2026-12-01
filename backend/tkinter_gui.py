@@ -16,6 +16,7 @@ if str(BACKEND_ROOT) not in sys.path:
 from sqlmodel import Session, select  # noqa: E402
 from app.database import get_engine, init_db  # noqa: E402
 from app.models.device import DiscoveredDevice  # noqa: E402
+from app.models.security import SecurityAlert  # noqa: E402
 from app.models.telemetry import HostQoSStats, PortScanResult  # noqa: E402
 from app.services.interface_detector import get_network_interfaces  # noqa: E402
 from app.services.network_scanner import run_subnet_discovery  # noqa: E402
@@ -169,7 +170,6 @@ class NetPulseTkinterApp:
         bar1 = self.ttk.Frame(tab1)
         bar1.pack(fill="x", pady=(0, 8))
         self.ttk.Button(bar1, text="🔍 Scan Active Subnet", style="Accent.TButton", command=lambda: self._run_scan("auto")).pack(side="left", padx=(0, 8))
-        self.ttk.Button(bar1, text="🏫 Seed Campus Lab Simulation", style="Accent.TButton", command=lambda: self._run_scan("simulation")).pack(side="left", padx=(0, 8))
         self.ttk.Button(bar1, text="🗑 Clear Devices", command=self._clear_devices).pack(side="left")
         self.scan_msg = self.ttk.Label(bar1, text="Ready to scan subnet.")
         self.scan_msg.pack(side="left", padx=14)
@@ -303,9 +303,10 @@ class NetPulseTkinterApp:
             seq = s.get("seq", 1)
             count = s.get("count", 4)
             rtt = s.get("rtt_ms")
-            ttl = s.get("ttl", 64)
+            ttl = s.get("ttl")
+            ttl_part = f" TTL={ttl}" if ttl is not None else ""
             if status == "SUCCESS" and rtt is not None:
-                self.ping_log.insert("end", f"  [{status}] seq={seq}/{count} Reply from {target}: bytes=32 time={rtt:.2f}ms TTL={ttl}\n")
+                self.ping_log.insert("end", f"  [{status}] seq={seq}/{count} Reply from {target}: bytes=32 time={rtt:.2f}ms{ttl_part}\n")
             else:
                 self.ping_log.insert("end", f"  [{status}] seq={seq}/{count} Request timed out from {target}\n")
         self.ping_log.insert(

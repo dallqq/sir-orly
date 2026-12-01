@@ -2,13 +2,13 @@
 import pytest
 from sqlmodel import Session
 from app.services.email_notifier import dispatch_alert_email
-from app.services.network_scanner import run_subnet_discovery
+from app.services.ping_engine import ping_host
 from app.services.security_advisor import evaluate_network_security
 
 
 @pytest.mark.asyncio
 async def test_security_advisor_covers_all_four_pdf_categories_and_email_outbox(db_session: Session) -> None:
-    await run_subnet_discovery(session=db_session, scan_mode="simulation")
+    await ping_host(session=db_session, target_ip="127.0.0.1", count=2, timeout_ms=800)
     eval_res = evaluate_network_security(session=db_session)
 
     assert 0 <= eval_res["security_score"] <= 100

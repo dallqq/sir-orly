@@ -12,7 +12,7 @@ router = APIRouter(prefix="/security", tags=["Feature 5 & Bonus: Security Adviso
 
 
 class EmailAlertRequest(BaseModel):
-    recipient_email: str = "admin@wvsu.edu.ph"
+    recipient_email: str
     subject: Optional[str] = None
     custom_message: Optional[str] = None
     smtp_host: Optional[str] = None

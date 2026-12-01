@@ -34,12 +34,12 @@ class Settings(BaseSettings):
     realtime_monitoring_enabled: bool = True
 
     # Optional SMTP Settings for Bonus Feature 4 (Email Notification)
-    smtp_host: str = "smtp.gmail.com"
+    smtp_host: str = ""
     smtp_port: int = 587
     smtp_username: str = ""
     smtp_password: str = ""
-    smtp_sender: str = "netpulse-noc@wvsu.edu.ph"
-    smtp_default_recipient: str = "admin@wvsu.edu.ph"
+    smtp_sender: str = ""
+    smtp_default_recipient: str = ""
     smtp_use_tls: bool = True
 
     model_config = SettingsConfigDict(

@@ -20,7 +20,7 @@ class PcapCaptureSession(SQLModel, table=True):
     interface_name: str = Field(default="Auto")
     bpf_filter: str = Field(default="all")
     packet_count: int = Field(default=0)
-    capture_source: str = Field(default="LIVE_SCAPY")  # "LIVE_SCAPY" | "LIVE_SOCKET_FALLBACK" | "UPLOADED_PCAP" | "DEMO_PCAP"
+    capture_source: str = Field(default="LIVE_SCAPY")  # "LIVE_SCAPY" | "UPLOADED_PCAP"
     protocol_breakdown_json: str = Field(default="{}")
     created_at: datetime = Field(default_factory=utc_now)
 

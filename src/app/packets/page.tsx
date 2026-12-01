@@ -21,7 +21,7 @@ const BPF_PRESETS = [
 
 function PacketsWorkspace() {
   const searchParams = useSearchParams();
-  const { activeInterface, postStatusNotice } = useNetPulseStore();
+  const { activeInterface, refreshAllNetworkData, postStatusNotice } = useNetPulseStore();
 
   const [sessions, setSessions] = useState<PcapCaptureSession[]>([]);
   const [activeSession, setActiveSession] = useState<PcapCaptureSession | null>(
@@ -111,6 +111,7 @@ function PacketsWorkspace() {
       );
       const listRes = await netpulseApi.getPacketSessions();
       setSessions(listRes.sessions);
+      await refreshAllNetworkData();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Packet capture failed.";
       setStatusBanner(msg);
@@ -133,6 +134,7 @@ function PacketsWorkspace() {
       setStatusBanner(`Loaded ${res.packets.length} packets from ${file.name}`);
       const listRes = await netpulseApi.getPacketSessions();
       setSessions(listRes.sessions);
+      await refreshAllNetworkData();
     } catch (err) {
       setStatusBanner(
         `Upload warning: ${err instanceof Error ? err.message : "Backend offline"
@@ -189,7 +191,7 @@ function PacketsWorkspace() {
               Wireshark 3-Pane Packet Sniffer &amp; OSI Layer 2–7 Dissector
             </h1>
             <p className="text-xs text-slate-500 font-normal mt-0.5">
-              Live Scapy packet capture, active socket synthesizer fallback, BPF filtering &amp; native `.pcap` file interoperability
+              Live Scapy packet capture (Npcap), BPF filtering &amp; native `.pcap` file interoperability
             </p>
           </div>
 

@@ -1,35 +1,59 @@
 """Tests for Course Topic 7 & Bonus Feature 6: Wireshark .pcap Analyzer & OSI Dissector."""
+import json
 from pathlib import Path
+from scapy.all import ARP, DNS, DNSQR, ICMP, IP, TCP, UDP, Ether, Raw  # type: ignore[import-untyped]
+from scapy.utils import wrpcap  # type: ignore[import-untyped]
 from sqlmodel import Session
+from app.models.packet import PcapCaptureSession
 from app.services.packet_analyzer import (
-    build_sample_lan_packets,
-    capture_packets,
+    compute_protocol_breakdown,
     dissect_scapy_packet,
-    ensure_demo_pcap,
     load_pcap_session,
+    validate_bpf_filter,
 )
 
 
+def _make_unit_test_frames() -> list:
+    return [
+        Ether(src="00:11:22:33:44:55", dst="ff:ff:ff:ff:ff:ff") / ARP(op=1, psrc="127.0.0.1", pdst="127.0.0.2"),
+        Ether() / IP(src="127.0.0.1", dst="127.0.0.2") / ICMP(type=8, seq=1),
+        Ether() / IP(src="127.0.0.1", dst="127.0.0.2") / UDP(sport=53000, dport=53) / DNS(rd=1, qd=DNSQR(qname="example.local")),
+        Ether() / IP(src="127.0.0.1", dst="127.0.0.2") / TCP(sport=51000, dport=80, flags="PA") / Raw(load=b"GET / HTTP/1.1\r\nHost: localhost\r\n\r\n"),
+    ]
+
+
 def test_osi_dissection_and_hex_dump() -> None:
-    pkts = build_sample_lan_packets()
-    assert len(pkts) >= 10
-    dissected = [dissect_scapy_packet(p, i + 1, float(pkts[0].time)) for i, p in enumerate(pkts)]
+    pkts = _make_unit_test_frames()
+    dissected = [dissect_scapy_packet(p, i + 1) for i, p in enumerate(pkts)]
     protocols = {d.protocol for d in dissected}
-    assert "ARP" in protocols
-    assert "ICMP" in protocols
-    assert "DNS" in protocols
-    assert "TCP" in protocols
-    assert "HTTP" in protocols
+    assert {"ARP", "ICMP", "DNS", "HTTP"} <= protocols
     assert "0000" in dissected[0].hex_dump
+    assert validate_bpf_filter("tcp") == "tcp"
+    assert validate_bpf_filter("all") == ""
 
 
-def test_demo_pcap_and_capture_session(db_session: Session) -> None:
-    demo = ensure_demo_pcap(db_session)
-    assert Path(demo.file_path).exists()
-    loaded = load_pcap_session(db_session, demo.id)  # type: ignore[arg-type]
-    assert len(loaded["packets"]) >= 10
+def test_load_pcap_session_from_disk(db_session: Session, tmp_path: Path) -> None:
+    pkts = _make_unit_test_frames()
+    pcap_file = tmp_path / "unit_test.pcap"
+    wrpcap(str(pcap_file), pkts)
 
-    cap = capture_packets(db_session, interface_name="Auto", bpf_filter="tcp", limit=10, timeout=1.0)
-    assert cap["session"]["packet_count"] >= 0
-    assert Path(cap["session"]["file_path"]).exists()
+    dissected = [dissect_scapy_packet(p, i + 1) for i, p in enumerate(pkts)]
+    breakdown = compute_protocol_breakdown(dissected)
+
+    cap = PcapCaptureSession(
+        filename="unit_test.pcap",
+        file_path=str(pcap_file),
+        interface_name="Uploaded-File",
+        bpf_filter="all",
+        packet_count=len(dissected),
+        capture_source="UPLOADED_PCAP",
+        protocol_breakdown_json=json.dumps(breakdown),
+    )
+    db_session.add(cap)
+    db_session.commit()
+    db_session.refresh(cap)
+
+    loaded = load_pcap_session(db_session, cap.id)  # type: ignore[arg-type]
+    assert len(loaded["packets"]) == len(pkts)
+    assert loaded["protocol_breakdown"] == breakdown
 

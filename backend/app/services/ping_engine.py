@@ -26,10 +26,10 @@ async def _single_tcp_ping(ip_str: str, timeout_s: float) -> tuple[float | None,
                 await writer.wait_closed()
             except Exception:  # noqa: BLE001
                 pass
-            return max(0.3, rtt), 64
+            return rtt, None
         except ConnectionRefusedError:
             rtt = round((time.perf_counter() - t0) * 1000.0, 2)
-            return max(0.3, rtt), 64
+            return rtt, None
         except Exception:  # noqa: BLE001
             continue
     return None, None
@@ -60,16 +60,13 @@ async def _single_os_ping(ip_str: str, packet_size: int, timeout_ms: int) -> tup
         if "ttl=" not in lower_out and "time=" not in lower_out and "time<" not in lower_out:
             return None, None
 
-        if "time<1ms" in lower_out or "time<1 ms" in lower_out:
-            rtt = 0.5
-        else:
-            m_time = re.search(r"time[=<]\s*(\d+(?:\.\d+)?)\s*ms", output, re.IGNORECASE)
-            if not m_time:
-                return None, None
-            rtt = round(float(m_time.group(1)), 2)
+        m_time = re.search(r"time[=<]\s*(\d+(?:\.\d+)?)\s*ms", output, re.IGNORECASE)
+        if not m_time:
+            return None, None
+        rtt = round(float(m_time.group(1)), 2)
 
         m_ttl = re.search(r"ttl=(\d+)", output, re.IGNORECASE)
-        ttl = int(m_ttl.group(1)) if m_ttl else 64
+        ttl = int(m_ttl.group(1)) if m_ttl else None
         return rtt, ttl
     except Exception:  # noqa: BLE001
         return None, None
@@ -88,7 +85,7 @@ async def _single_icmplib_ping(ip_str: str, packet_size: int, timeout_s: float) 
             privileged=False,
         )
         if res.is_alive:
-            return round(max(0.2, float(res.avg_rtt)), 2), 64
+            return round(float(res.avg_rtt), 2), None
     except Exception:  # noqa: BLE001
         pass
     return None, None
@@ -178,14 +175,6 @@ async def ping_host(
                     rtt, ttl = await _single_tcp_ping(clean_ip, timeout_s)
                     if rtt is not None:
                         method_used = "TCP_PING"
-
-        # If target is a simulated Campus Lab device and not physically on local NIC, synthesize realistic reply
-        if rtt is None and dev and dev.discovery_method == "SIMULATED" and dev.is_online:
-            base = dev.last_rtt_ms or 4.5
-            variation = ((seq % 3) - 1) * 0.45
-            rtt = round(max(0.5, base + variation), 2)
-            ttl = 64
-            method_used = "SIMULATED_ICMP"
 
         status_str = "SUCCESS" if rtt is not None else "TIMEOUT"
         if rtt is not None:

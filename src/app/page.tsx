@@ -10,7 +10,6 @@ import {
   LanDeviceCard,
   MetricWaveCard,
   PingTargetRow,
-  SegmentedPillControl,
 } from "@/components/ui/HyperComponents";
 import { netpulseApi } from "@/lib/api";
 import { useNetPulseStore } from "@/store/useNetPulseStore";
@@ -27,6 +26,7 @@ export default function NocOverviewPage() {
     securityScore,
     securityGrade,
     securityAlerts,
+    latestProtocolBreakdown,
     telemetrySeries,
     totalMbRecv,
     totalMbSent,
@@ -39,9 +39,7 @@ export default function NocOverviewPage() {
   } = useNetPulseStore();
 
   const [generatingPdf, setGeneratingPdf] = useState(false);
-  const [timeRange, setTimeRange] = useState<"daily" | "weekly" | "monthly" | "yearly">("weekly");
   const [chartTab, setChartTab] = useState<"analysis" | "overview" | "protocol">("analysis");
-  const [quotaGb, setQuotaGb] = useState<number>(128);
   const [selectedFeatureMetric, setSelectedFeatureMetric] = useState<
     "download" | "upload" | "ping" | "jitter"
   >("download");
@@ -274,20 +272,20 @@ export default function NocOverviewPage() {
         <div className="xl:col-span-7 space-y-5">
           {/* Data Usage & Telemetry Analysis Card (Screenshot 1 Middle & Screenshot 2 Right) */}
           <div className="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 space-y-5">
-            {/* Top Row: Remaining Quota / Subnet Capacity + Add Quota / Export PDF Button */}
+            {/* Top Row: Real NIC Link Speed, Cumulative Download/Upload Volume & Export PDF Button */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
               <div className="flex flex-wrap items-center gap-6 sm:gap-8">
-                {/* Metric 1: Remaining Telemetry Quota */}
+                {/* Metric 1: Active NIC Link Speed (real psutil.net_if_stats) */}
                 <div>
                   <div className="text-[11px] font-heading font-semibold uppercase tracking-wider text-slate-400">
-                    Remaining Quota
+                    NIC Link Speed
                   </div>
                   <div className="flex items-baseline gap-1 mt-0.5">
                     <span className="text-2xl sm:text-3xl font-bold font-typewriter text-slate-900 tracking-tight">
-                      {quotaGb}
+                      {activeInterface.speed_mbps > 0 ? activeInterface.speed_mbps : "--"}
                     </span>
                     <span className="text-xs font-heading font-semibold text-slate-400 uppercase">
-                      GB
+                      Mbps
                     </span>
                   </div>
                 </div>
@@ -302,7 +300,7 @@ export default function NocOverviewPage() {
                   </div>
                   <div className="flex items-baseline gap-1 mt-0.5">
                     <span className="text-2xl sm:text-3xl font-bold font-typewriter text-slate-900 tracking-tight">
-                      {downloadGb.toFixed(1)}
+                      {downloadGb > 0 ? downloadGb.toFixed(1) : "--"}
                     </span>
                     <span className="text-xs font-heading font-semibold text-slate-400 uppercase">
                       GB
@@ -320,7 +318,7 @@ export default function NocOverviewPage() {
                   </div>
                   <div className="flex items-baseline gap-1 mt-0.5">
                     <span className="text-2xl sm:text-3xl font-bold font-typewriter text-slate-900 tracking-tight">
-                      {uploadGb.toFixed(1)}
+                      {uploadGb > 0 ? uploadGb.toFixed(1) : "--"}
                     </span>
                     <span className="text-xs font-heading font-semibold text-slate-400 uppercase">
                       GB
@@ -331,24 +329,6 @@ export default function NocOverviewPage() {
 
               {/* Action Buttons */}
               <div className="flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setQuotaGb((q) => q + 32);
-                    postStatusNotice(
-                      "success",
-                      "Telemetry Quota Expanded",
-                      "Added +32 GB to active monitoring quota allocation."
-                    );
-                  }}
-                  className="h-9 px-3.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-600 font-heading font-semibold text-xs border border-blue-200/60 transition-colors duration-200 cursor-pointer flex items-center gap-1.5 shadow-2xs"
-                >
-                  <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-                    <line x1="12" y1="5" x2="12" y2="19" />
-                    <line x1="5" y1="12" x2="19" y2="12" />
-                  </svg>
-                  <span>Add Quota</span>
-                </button>
                 <button
                   type="button"
                   disabled={generatingPdf}
@@ -377,21 +357,14 @@ export default function NocOverviewPage() {
               </div>
             </div>
 
-            {/* Segmented Pill Selector: Daily | Weekly | Monthly | Yearly (Exact match to Screenshot 1 Middle & Screenshot 2 Right) */}
+            {/* Live Stream Indicator & Chart Mode Switcher */}
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <SegmentedPillControl
-                size="sm"
-                options={[
-                  { id: "daily", label: "Daily" },
-                  { id: "weekly", label: "Weekly" },
-                  { id: "monthly", label: "Monthly" },
-                  { id: "yearly", label: "Yearly" },
-                ]}
-                value={timeRange}
-                onChange={(v) => setTimeRange(v)}
-              />
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-blue-50/70 border border-blue-100 text-[11px] font-typewriter font-medium text-blue-700">
+                <span className="w-2 h-2 rounded-full bg-blue-600" />
+                <span>REAL-TIME 2S TELEMETRY STREAM ({telemetrySeries.length} SAMPLES)</span>
+              </div>
 
-              {/* Chart Mode Dropdown / Switcher matching Screenshot 2 Right "↓ Download ⌄" */}
+              {/* Chart Mode Switcher */}
               <div className="inline-flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-full p-1">
                 <button
                   type="button"
@@ -433,12 +406,9 @@ export default function NocOverviewPage() {
                   {chartTab === "analysis"
                     ? "Analysis — Real-Time Latency & Jitter Stream"
                     : chartTab === "overview"
-                      ? "Overview — Weekly Downlink & Capacity Bars"
+                      ? "Overview — Live RX / TX Throughput Bars"
                       : "OSI Layer 2–7 Protocol Breakdown"}
                 </h2>
-                <span className="text-xs font-typewriter text-blue-600 font-medium">
-                  {timeRange.toUpperCase()} WINDOW
-                </span>
               </div>
 
               {chartTab === "analysis" ? (
@@ -446,7 +416,7 @@ export default function NocOverviewPage() {
               ) : chartTab === "overview" ? (
                 <BandwidthThroughputChart data={telemetrySeries} />
               ) : (
-                <OsiProtocolDonutChart />
+                <OsiProtocolDonutChart protocolCounts={latestProtocolBreakdown} />
               )}
             </div>
 

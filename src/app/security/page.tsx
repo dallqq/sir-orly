@@ -32,28 +32,40 @@ const SEVERITY_META = [
     id: "CRITICAL" as const,
     label: "Critical",
     dot: "bg-rose-500",
-    numColor: "text-rose-600",
+    bar: "bg-rose-500",
+    numColor: "text-rose-700",
+    shareColor: "text-rose-600",
+    activeSurface: "bg-rose-50 border-rose-200 hover:border-rose-300",
     badge: "bg-rose-50 text-rose-600",
   },
   {
     id: "HIGH" as const,
     label: "High",
     dot: "bg-amber-500",
-    numColor: "text-amber-600",
+    bar: "bg-amber-500",
+    numColor: "text-amber-700",
+    shareColor: "text-amber-600",
+    activeSurface: "bg-amber-50 border-amber-200 hover:border-amber-300",
     badge: "bg-amber-50 text-amber-700",
   },
   {
     id: "MEDIUM" as const,
     label: "Medium",
     dot: "bg-blue-500",
-    numColor: "text-blue-600",
+    bar: "bg-blue-500",
+    numColor: "text-blue-700",
+    shareColor: "text-blue-600",
+    activeSurface: "bg-blue-50 border-blue-200 hover:border-blue-300",
     badge: "bg-blue-50 text-blue-600",
   },
   {
     id: "LOW" as const,
     label: "Low",
     dot: "bg-emerald-500",
-    numColor: "text-emerald-600",
+    bar: "bg-emerald-500",
+    numColor: "text-emerald-700",
+    shareColor: "text-emerald-600",
+    activeSurface: "bg-emerald-50 border-emerald-200 hover:border-emerald-300",
     badge: "bg-emerald-50 text-emerald-700",
   },
 ];
@@ -136,7 +148,7 @@ export default function SecurityAdvisorPage() {
   const [customNote, setCustomNote] = useState<string>(
     "Automated security & connectivity summary from NetPulse."
   );
-  const [smtpHost, setSmtpHost] = useState<string>("smtp.gmail.com");
+  const [smtpHost, setSmtpHost] = useState<string>("");
   const [smtpPort, setSmtpPort] = useState<number>(587);
   const [smtpUser, setSmtpUser] = useState<string>("");
   const [smtpPass, setSmtpPass] = useState<string>("");
@@ -363,42 +375,106 @@ export default function SecurityAdvisorPage() {
           </div>
         </div>
 
-        {/* Severity Breakdown Tiles */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 lg:flex-1 lg:max-w-lg">
-          {SEVERITY_META.map((sev) => {
-            const count = severityCounts[sev.id] ?? 0;
-            const active = selectedSeverity === sev.id;
-            return (
-              <button
-                key={sev.id}
-                type="button"
-                onClick={() =>
-                  setSelectedSeverity((prev) =>
-                    prev === sev.id ? null : sev.id
-                  )
-                }
-                className={`rounded-2xl p-4 text-left border transition-colors duration-200 cursor-pointer ${
-                  active
-                    ? "bg-blue-50 border-blue-200"
-                    : "bg-[#F8FAFC] border-slate-100 hover:border-slate-300"
-                }`}
-              >
-                <div className="flex items-center gap-1.5">
-                  <span className={`w-2 h-2 rounded-full ${sev.dot}`} />
-                  <span className="text-[11px] font-heading font-medium text-slate-500">
-                    {sev.label}
-                  </span>
-                </div>
-                <div
-                  className={`text-2xl font-typewriter font-semibold tabular-nums mt-2 ${
-                    count > 0 ? sev.numColor : "text-slate-400"
+        {/* Severity Breakdown: Distribution Bar + Number-First Tiles */}
+        <div className="lg:flex-1 lg:max-w-lg space-y-3">
+          {/* Proportional Severity Bar */}
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-[11px] font-heading font-medium text-slate-400 uppercase tracking-wider">
+              Severity Mix
+            </span>
+            <span className="text-[11px] font-typewriter text-slate-400">
+              {selectedSeverity ? "Filtered · click to reset" : "Click to filter"}
+            </span>
+          </div>
+
+          <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden flex gap-1">
+            {securityAlerts.length > 0 &&
+              SEVERITY_META.map((sev) => {
+                const count = severityCounts[sev.id] ?? 0;
+                if (count === 0) return null;
+                const pct = (count / securityAlerts.length) * 100;
+                return (
+                  <div
+                    key={sev.id}
+                    style={{ width: `${pct}%` }}
+                    className={`h-full rounded-full transition-all duration-300 ${sev.bar}`}
+                  />
+                );
+              })}
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {SEVERITY_META.map((sev) => {
+              const count = severityCounts[sev.id] ?? 0;
+              const hasAlerts = count > 0;
+              const sharePct =
+                securityAlerts.length > 0 && hasAlerts
+                  ? Math.round((count / securityAlerts.length) * 100)
+                  : 0;
+              const active = selectedSeverity === sev.id;
+
+              return (
+                <button
+                  key={sev.id}
+                  type="button"
+                  onClick={() =>
+                    setSelectedSeverity((prev) =>
+                      prev === sev.id ? null : sev.id
+                    )
+                  }
+                  className={`rounded-2xl p-4 text-left border transition-all duration-200 cursor-pointer flex flex-col justify-between ${
+                    active
+                      ? "bg-[#141B2D] border-slate-800"
+                      : hasAlerts
+                        ? sev.activeSurface
+                        : "bg-[#F8FAFC] border-slate-100 hover:border-slate-200"
                   }`}
                 >
-                  {count}
-                </div>
-              </button>
-            );
-          })}
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span
+                      className={`text-2xl sm:text-3xl font-typewriter font-semibold tabular-nums leading-none ${
+                        active
+                          ? "text-white"
+                          : hasAlerts
+                            ? sev.numColor
+                            : "text-slate-300"
+                      }`}
+                    >
+                      {count}
+                    </span>
+                    {hasAlerts && (
+                      <span
+                        className={`text-[10px] font-typewriter font-medium tabular-nums ${
+                          active ? "text-slate-300" : sev.shareColor
+                        }`}
+                      >
+                        {sharePct}%
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-1.5 mt-3">
+                    <span
+                      className={`w-2 h-2 rounded-full shrink-0 ${
+                        active || hasAlerts ? sev.dot : "bg-slate-200"
+                      }`}
+                    />
+                    <span
+                      className={`text-[11px] font-heading font-medium truncate ${
+                        active
+                          ? "text-slate-300"
+                          : hasAlerts
+                            ? "text-slate-700"
+                            : "text-slate-400"
+                      }`}
+                    >
+                      {sev.label}
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </section>
 
@@ -712,7 +788,7 @@ export default function SecurityAdvisorPage() {
                   </svg>
                   <span>SMTP settings</span>
                   <span className="font-typewriter text-[11px] text-slate-400">
-                    · {smtpHost}:{smtpPort}
+                    {smtpHost ? `· ${smtpHost}:${smtpPort}` : "· Not configured"}
                   </span>
                 </button>
 

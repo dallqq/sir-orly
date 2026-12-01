@@ -91,7 +91,6 @@ from app.services.packet_analyzer import (
     capture_packets,
     compute_protocol_breakdown,
     dissect_scapy_packet,
-    ensure_demo_pcap,
     launch_in_wireshark_desktop,
     load_pcap_session,
 )
@@ -99,6 +98,7 @@ from app.services.ping_engine import ping_multiple_hosts
 from app.services.port_scanner import scan_host_ports
 from app.services.report_generator import export_report_csv, generate_diagnostic_report
 from app.services.security_advisor import evaluate_network_security
+from app.services.ws_manager import ws_manager
 
 # Initialize Flask Application
 app = Flask(__name__)
@@ -150,7 +150,7 @@ def health():
         },
         "packet_engine": {
             "npcap_installed": npcap_ok,
-            "mode": "Npcap Layer 2 Promiscuous + Scapy" if npcap_ok else "Scapy + Active Socket Synthesizer Fallback (L3/L4)",
+            "mode": "Npcap Layer 2 Promiscuous + Scapy" if npcap_ok else "Scapy (.pcap Upload / Npcap Required for Live Sniff)",
             "wireshark_desktop_available": wireshark_ok,
         },
         "realtime_monitoring": {
@@ -186,19 +186,9 @@ def toggle_monitoring():
     })
 
 
-@app.route("/api/v1/system/seed-lab", methods=["POST"])
-def seed_campus_lab():
-    with _get_db() as session:
-        scan_res = _run_async(run_subnet_discovery(session=session, scan_mode="simulation"))
-        sec_res = evaluate_network_security(session=session)
-        ensure_demo_pcap(session=session)
-        return jsonify({
-            "status": "seeded",
-            "scan_summary": scan_res["scan_session"],
-            "devices_count": len(scan_res["devices"]),
-            "security_score": sec_res["security_score"],
-            "security_grade": sec_res["security_grade"],
-        })
+@app.route("/api/v1/system/bandwidth", methods=["GET"])
+def get_live_bandwidth():
+    return jsonify(ws_manager.get_bandwidth_snapshot())
 
 
 @app.route("/api/v1/system/shutdown", methods=["POST"])
@@ -258,6 +248,34 @@ def get_devices():
             "total_devices": len(devices),
             "online_devices": sum(1 for d in devices if d.is_online),
             "devices": [d.model_dump(mode="json") for d in devices],
+        })
+
+
+@app.route("/api/v1/discovery/devices", methods=["DELETE"])
+def clear_devices():
+    only_simulated = request.args.get("only_simulated", "false").lower() == "true"
+    with _get_db() as session:
+        query = select(DiscoveredDevice)
+        if only_simulated:
+            query = query.where(DiscoveredDevice.discovery_method == "SIMULATED")
+        devices_to_delete = session.exec(query).all()
+        deleted_ips = [d.ip_address for d in devices_to_delete]
+        for d in devices_to_delete:
+            session.delete(d)
+        if deleted_ips:
+            for q in session.exec(select(HostQoSStats).where(HostQoSStats.ip_address.in_(deleted_ips))).all():
+                session.delete(q)
+            for p in session.exec(select(PortScanResult).where(PortScanResult.ip_address.in_(deleted_ips))).all():
+                session.delete(p)
+            for a in session.exec(select(SecurityAlert).where(SecurityAlert.target_ip.in_(deleted_ips))).all():
+                session.delete(a)
+        session.commit()
+        remaining = session.exec(select(DiscoveredDevice)).all()
+        return jsonify({
+            "status": "success",
+            "deleted_count": len(devices_to_delete),
+            "deleted_ips": deleted_ips,
+            "remaining_count": len(remaining),
         })
 
 
@@ -545,7 +563,6 @@ def upload_pcap():
 @app.route("/api/v1/packets/sessions", methods=["GET"])
 def list_packet_sessions():
     with _get_db() as session:
-        ensure_demo_pcap(session)
         rows = session.exec(select(PcapCaptureSession).order_by(PcapCaptureSession.id.desc())).all()
         return jsonify({
             "total": len(rows),
@@ -570,8 +587,7 @@ def download_pcap(session_id: int):
             return jsonify({"detail": "Capture session not found"}), 404
         path = Path(cap.file_path)
         if not path.exists():
-            demo = ensure_demo_pcap(session)
-            path = Path(demo.file_path)
+            return jsonify({"detail": "Capture .pcap file not found on disk"}), 404
         return send_file(
             str(path),
             mimetype="application/vnd.tcpdump.pcap",

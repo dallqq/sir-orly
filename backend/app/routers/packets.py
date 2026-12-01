@@ -15,7 +15,6 @@ from app.services.packet_analyzer import (
     capture_packets,
     compute_protocol_breakdown,
     dissect_scapy_packet,
-    ensure_demo_pcap,
     launch_in_wireshark_desktop,
     load_pcap_session,
 )
@@ -99,8 +98,7 @@ async def upload_pcap_file(
 
 @router.get("/sessions")
 def list_capture_sessions(session: Session = Depends(get_session)) -> dict[str, Any]:
-    """List all saved packet capture sessions (always ensuring bundled demo_lan_traffic.pcap exists)."""
-    ensure_demo_pcap(session)
+    """List all saved real packet capture sessions."""
     rows = session.exec(select(PcapCaptureSession).order_by(PcapCaptureSession.id.desc())).all()  # type: ignore[arg-type]
     return {
         "total": len(rows),
@@ -131,8 +129,7 @@ def download_pcap_session(
         raise HTTPException(status_code=404, detail="Capture session not found")
     path = Path(cap.file_path)
     if not path.exists():
-        demo = ensure_demo_pcap(session)
-        path = Path(demo.file_path)
+        raise HTTPException(status_code=404, detail="Capture .pcap file not found on disk")
     return FileResponse(
         path=str(path),
         media_type="application/vnd.tcpdump.pcap",

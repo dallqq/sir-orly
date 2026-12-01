@@ -1,10 +1,7 @@
 "use client";
 
 import { BandwidthThroughputChart } from "@/components/dashboard/TelemetryCharts";
-import {
-  SegmentedPillControl,
-  SignalStrengthBars,
-} from "@/components/ui/HyperComponents";
+import { SignalStrengthBars } from "@/components/ui/HyperComponents";
 import {
   DiagnosticReportMeta,
   DiscoveredDevice,
@@ -56,9 +53,6 @@ export default function DiagnosticReportsPage() {
     "NetPulse NOC — Official Network Diagnostic & Performance Audit"
   );
   const [generating, setGenerating] = useState<boolean>(false);
-  const [periodTab, setPeriodTab] = useState<
-    "daily" | "weekly" | "monthly" | "yearly"
-  >("weekly");
 
   const loadReportDetail = useCallback(async (id: number) => {
     try {
@@ -315,26 +309,15 @@ export default function DiagnosticReportsPage() {
             {/* Left 7 Cols: Overview Pill Bar Chart */}
             <div className="lg:col-span-7 bg-white border border-slate-200 rounded-3xl p-5 sm:p-6 flex flex-col justify-between space-y-4 shadow-xs">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <SegmentedPillControl
-                  size="sm"
-                  options={[
-                    { id: "daily", label: "Daily" },
-                    { id: "weekly", label: "Weekly" },
-                    { id: "monthly", label: "Monthly" },
-                    { id: "yearly", label: "Yearly" },
-                  ]}
-                  value={periodTab}
-                  onChange={(v) => setPeriodTab(v)}
-                />
-                <span className="px-3 py-1.5 rounded-full bg-slate-100 text-xs font-heading font-medium text-slate-700">
-                  ↓ Download &amp; QoS ⌄
+                <h2 className="text-xl sm:text-2xl font-heading font-semibold text-slate-900">
+                  Live Throughput Stream
+                </h2>
+                <span className="px-3 py-1 rounded-full bg-blue-50 text-xs font-typewriter font-medium text-blue-700">
+                  REAL-TIME 2S SAMPLES ({telemetrySeries.length})
                 </span>
               </div>
 
               <div className="pt-1">
-                <h2 className="text-xl sm:text-2xl font-heading font-semibold text-slate-900 mb-2">
-                  Overview
-                </h2>
                 <BandwidthThroughputChart data={telemetrySeries} />
               </div>
             </div>

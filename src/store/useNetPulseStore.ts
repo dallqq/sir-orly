@@ -92,6 +92,7 @@ interface GlobalStoreState {
   securityScore: number;
   securityGrade: string;
   securityAlerts: SecurityAlert[];
+  latestProtocolBreakdown: Record<string, number>;
   pingStream: PingSequenceReply[];
   telemetrySeries: TelemetryPoint[];
   txKbps: number;
@@ -121,6 +122,7 @@ let state: GlobalStoreState = {
   securityScore: 0,
   securityGrade: "--",
   securityAlerts: [],
+  latestProtocolBreakdown: {},
   pingStream: [],
   telemetrySeries: [],
   txKbps: 0,
@@ -193,13 +195,28 @@ let benchmarkTimer: ReturnType<typeof setInterval> | null = null;
 export async function refreshAllNetworkData(preferredNic?: string, showToastOnSuccess = false) {
   setState({ isCheckingApi: true });
   try {
-    const [healthRes, ifaceRes, devRes, statsRes, secRes] = await Promise.all([
+    const [healthRes, ifaceRes, devRes, statsRes, secRes, pktSessionsRes, bwRes] = await Promise.all([
       netpulseApi.getHealth(),
       netpulseApi.getInterfaces(preferredNic),
       netpulseApi.getDevices(),
       netpulseApi.getNetworkStats(),
       netpulseApi.getSecurityRecommendations(),
+      netpulseApi.getPacketSessions().catch(() => null),
+      netpulseApi.getBandwidth().catch(() => null),
     ]);
+
+    let latestProtocolBreakdown: Record<string, number> = {};
+    if (pktSessionsRes && pktSessionsRes.sessions.length > 0) {
+      const latest = pktSessionsRes.sessions[0];
+      try {
+        const parsed = JSON.parse(latest.protocol_breakdown_json || "{}");
+        if (parsed && typeof parsed === "object") {
+          latestProtocolBreakdown = parsed as Record<string, number>;
+        }
+      } catch {
+        latestProtocolBreakdown = {};
+      }
+    }
 
     const activeNic = ifaceRes.active_interface;
     const isWanReachable =
@@ -238,6 +255,15 @@ export async function refreshAllNetworkData(preferredNic?: string, showToastOnSu
       securityScore: secRes.security_score,
       securityGrade: secRes.security_grade,
       securityAlerts: secRes.recommendations,
+      latestProtocolBreakdown,
+      ...(bwRes
+        ? {
+            txKbps: bwRes.tx_kbps ?? state.txKbps,
+            rxKbps: bwRes.rx_kbps ?? state.rxKbps,
+            totalMbSent: bwRes.total_mb_sent ?? state.totalMbSent,
+            totalMbRecv: bwRes.total_mb_recv ?? state.totalMbRecv,
+          }
+        : {}),
       speedBenchmark: {
         ...state.speedBenchmark,
         pingMs: avgPing,
@@ -513,6 +539,19 @@ export function useNetPulseStore() {
     benchmarkTimer = setInterval(() => {
       tick += 1;
       const pct = Math.min(100, tick * 10);
+      if (!state.wsConnected) {
+        netpulseApi
+          .getBandwidth()
+          .then((bw) => {
+            setState({
+              txKbps: bw.tx_kbps ?? state.txKbps,
+              rxKbps: bw.rx_kbps ?? state.rxKbps,
+              totalMbSent: bw.total_mb_sent ?? state.totalMbSent,
+              totalMbRecv: bw.total_mb_recv ?? state.totalMbRecv,
+            });
+          })
+          .catch(() => {});
+      }
       const currentRxMbps = Number(((state.rxKbps || 0) / 1000).toFixed(2));
       const currentTxMbps = Number(((state.txKbps || 0) / 1000).toFixed(2));
       maxDl = Math.max(maxDl, currentRxMbps);

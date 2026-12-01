@@ -73,7 +73,7 @@ def health_check() -> dict[str, Any]:
         "database": get_database_status(),
         "packet_engine": {
             "npcap_installed": npcap_ok,
-            "mode": "Npcap Layer 2 Promiscuous + Scapy" if npcap_ok else "Scapy + Active Socket Synthesizer Fallback (L3/L4)",
+            "mode": "Npcap Layer 2 Promiscuous + Scapy" if npcap_ok else "Scapy (.pcap Upload / Npcap Required for Live Sniff)",
             "wireshark_desktop_available": Path(r"C:\Program Files\Wireshark\Wireshark.exe").exists(),
         },
         "realtime_monitoring": {
@@ -107,23 +107,10 @@ def toggle_realtime_monitoring(payload: MonitoringToggleRequest) -> dict[str, An
     }
 
 
-@app.post("/api/v1/system/seed-lab")
-async def seed_campus_lab_data(session: Session = Depends(get_session)) -> dict[str, Any]:
-    """One-click seed of realistic Campus Lab topology, QoS stats, open ports, and security alerts."""
-    from app.services.network_scanner import run_subnet_discovery
-    from app.services.security_advisor import evaluate_network_security
-
-    scan_res = await run_subnet_discovery(session=session, scan_mode="simulation")
-    sec_res = evaluate_network_security(session=session)
-    from app.services.packet_analyzer import ensure_demo_pcap
-    ensure_demo_pcap(session=session)
-    return {
-        "status": "seeded",
-        "scan_summary": scan_res["scan_session"],
-        "devices_count": len(scan_res["devices"]),
-        "security_score": sec_res["security_score"],
-        "security_grade": sec_res["security_grade"],
-    }
+@app.get("/api/v1/system/bandwidth")
+def get_live_bandwidth() -> dict[str, Any]:
+    """Return real-time instantaneous NIC TX/RX throughput and byte volume via psutil."""
+    return ws_manager.get_bandwidth_snapshot()
 
 
 @app.websocket("/ws/monitor")

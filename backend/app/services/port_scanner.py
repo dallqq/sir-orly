@@ -76,8 +76,6 @@ async def _scan_single_tcp_port(
             port,
             (f"tcp-{port}", "Layer 4 (Transport) / Layer 7 (Application)", "LOW"),
         )
-        if not banner:
-            banner = f"{service_name} listener active on TCP/{port}"
 
         return {
             "ip_address": ip_str,
@@ -142,30 +140,7 @@ async def scan_host_ports(
         r for r in raw_results if isinstance(r, dict) and r.get("state") == "OPEN"
     ]
 
-    # If target is a simulated Campus Lab device and no physical host responded, return its simulated open ports
     dev = session.exec(select(DiscoveredDevice).where(DiscoveredDevice.ip_address == clean_ip)).first()
-    if not open_findings and dev and dev.discovery_method == "SIMULATED" and dev.open_ports_summary:
-        for p_str in dev.open_ports_summary.split(","):
-            if not p_str.strip().isdigit():
-                continue
-            p_int = int(p_str.strip())
-            if p_int in target_ports or preset == "quick":
-                svc, osi, risk = PORT_CATALOG.get(
-                    p_int,
-                    (f"tcp-{p_int}", "Layer 4 (Transport) / Layer 7 (Application)", "LOW"),
-                )
-                open_findings.append(
-                    {
-                        "ip_address": clean_ip,
-                        "port": p_int,
-                        "protocol": "TCP",
-                        "state": "OPEN",
-                        "service_name": svc,
-                        "banner": f"{svc} Daemon ready on {dev.hostname} (Simulated Lab Host)",
-                        "osi_layer": osi,
-                        "risk_level": risk,
-                    }
-                )
 
     now = datetime.now(timezone.utc)
     # Remove old port scan rows for this IP and persist fresh findings

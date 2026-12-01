@@ -13,12 +13,11 @@ def test_oui_lookup_offline_and_randomized_mac() -> None:
 
 
 @pytest.mark.asyncio
-async def test_campus_lab_simulation_discovery(db_session: Session) -> None:
-    res = await run_subnet_discovery(session=db_session, scan_mode="simulation")
+async def test_live_subnet_discovery_no_simulated_devices(db_session: Session) -> None:
+    res = await run_subnet_discovery(session=db_session, cidr="127.0.0.1/30", scan_mode="icmp")
     assert "devices" in res
-    assert len(res["devices"]) >= 6
+    assert len(res["devices"]) >= 1
+    assert all(d["discovery_method"] != "SIMULATED" for d in res["devices"])
     ips = [d["ip_address"] for d in res["devices"]]
-    vendors = [d["vendor"] for d in res["devices"]]
-    assert any("Cisco" in v for v in vendors)
     assert len(ips) == len(set(ips))
 

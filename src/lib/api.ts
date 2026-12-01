@@ -234,6 +234,16 @@ async function apiFetch<T>(
 export const netpulseApi = {
   getHealth: () => apiFetch<SystemHealthResponse>("/health", undefined, 4500),
 
+  getBandwidth: () =>
+    apiFetch<{
+      tx_kbps: number;
+      rx_kbps: number;
+      total_mb_sent: number;
+      total_mb_recv: number;
+      packets_sent: number;
+      packets_recv: number;
+    }>("/system/bandwidth", undefined, 4500),
+
   setDatabaseMode: (mode: string, cloud_database_url?: string) =>
     apiFetch<{
       mode: string;

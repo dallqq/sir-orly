@@ -280,8 +280,15 @@ def evaluate_network_security(session: Session) -> dict[str, Any]:
     # CATEGORY 4: AUTHENTICATION ("Password security reminders")
     # =========================================================================
     gateways = [d for d in devices if d.is_gateway]
-    gw_ip = gateways[0].ip_address if gateways else "192.168.1.1"
-    gw_host = gateways[0].hostname if gateways else "Default-Gateway-Router"
+    if gateways:
+        gw_ip = gateways[0].ip_address
+        gw_host = gateways[0].hostname
+    else:
+        from app.services.interface_detector import get_network_interfaces
+
+        active_gw = get_network_interfaces()["active_interface"].get("gateway_ip") or ""
+        gw_ip = active_gw if active_gw and active_gw != "--" else "Unavailable"
+        gw_host = f"Default-Gateway ({gw_ip})" if gw_ip != "Unavailable" else "Default-Gateway"
 
     new_alerts.append(
         SecurityAlert(

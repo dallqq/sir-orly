@@ -3,13 +3,13 @@ from pathlib import Path
 import pytest
 from sqlmodel import Session
 from app.models.security import DiagnosticReport
-from app.services.network_scanner import run_subnet_discovery
+from app.services.ping_engine import ping_host
 from app.services.report_generator import export_report_csv, generate_diagnostic_report
 
 
 @pytest.mark.asyncio
 async def test_generate_diagnostic_report_and_pdf_bytes(db_session: Session) -> None:
-    await run_subnet_discovery(session=db_session, scan_mode="simulation")
+    await ping_host(session=db_session, target_ip="127.0.0.1", count=2, timeout_ms=800)
     res = generate_diagnostic_report(session=db_session, title="Unit Test Diagnostic Report")
 
     rep_meta = res["report"]
