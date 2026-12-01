@@ -1,8 +1,14 @@
 "use client";
 
+import {
+  EASE_OUT_EXPO,
+  MotionCollapse,
+  SPRING_SNAPPY,
+} from "@/components/ui/MotionPrimitives";
 import { netpulseApi } from "@/lib/api";
 import { postStatusNotice, refreshAllNetworkData } from "@/store/useNetPulseStore";
 import type { SystemHealthResponse } from "@/types/netpulse";
+import { motion } from "motion/react";
 import React, { useState } from "react";
 
 export function StorageModePanel({
@@ -13,11 +19,13 @@ export function StorageModePanel({
   const [dbMode, setDbMode] = useState<string>("SQLITE_LOCAL");
   const [cloudUrl, setCloudUrl] = useState<string>("");
   const [dbMessage, setDbMessage] = useState<string>("");
+  const [applying, setApplying] = useState<boolean>(false);
 
   const activeDbProvider = health?.database?.provider || "Local SQLite WAL";
   const isCloudDb = activeDbProvider.toLowerCase().includes("postgres");
 
   const handleSwitchDatabase = async () => {
+    setApplying(true);
     try {
       const res = await netpulseApi.setDatabaseMode(
         dbMode,
@@ -30,11 +38,18 @@ export function StorageModePanel({
       const msg =
         err instanceof Error ? err.message : "Failed to switch database mode.";
       setDbMessage(msg);
+    } finally {
+      setApplying(false);
     }
   };
 
   return (
-    <div className="lg:col-span-5 bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 space-y-6">
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.36, delay: 0.05, ease: EASE_OUT_EXPO }}
+      className="lg:col-span-5 bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 space-y-6"
+    >
       <div className="flex items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-heading font-semibold text-slate-900">
@@ -79,7 +94,7 @@ export function StorageModePanel({
           </select>
         </div>
 
-        {dbMode === "CLOUD_POSTGRESQL" && (
+        <MotionCollapse isOpen={dbMode === "CLOUD_POSTGRESQL"}>
           <div>
             <label className="block font-heading font-medium text-slate-500 mb-1.5">
               Connection URI
@@ -92,22 +107,26 @@ export function StorageModePanel({
               className="w-full bg-[#F8FAFC] border border-slate-200 rounded-2xl px-4 py-2.5 font-mono text-slate-800 focus:outline-none focus:border-blue-500 focus:bg-white transition-colors"
             />
           </div>
-        )}
+        </MotionCollapse>
 
-        <button
+        <motion.button
           type="button"
+          disabled={applying}
+          whileHover={applying ? undefined : { y: -1 }}
+          whileTap={applying ? undefined : { scale: 0.97 }}
+          transition={SPRING_SNAPPY}
           onClick={handleSwitchDatabase}
-          className="w-full py-2.5 rounded-full bg-[#141B2D] hover:bg-slate-800 text-white font-heading font-semibold text-xs cursor-pointer transition-colors duration-200"
+          className="w-full py-2.5 rounded-full bg-[#141B2D] hover:bg-slate-800 disabled:opacity-50 text-white font-heading font-semibold text-xs cursor-pointer transition-colors duration-200"
         >
-          Apply Mode
-        </button>
+          {applying ? "Applying..." : "Apply Mode"}
+        </motion.button>
 
-        {dbMessage && (
+        <MotionCollapse isOpen={Boolean(dbMessage)}>
           <div className="p-3.5 rounded-2xl bg-blue-50 border border-blue-200 text-[11px] font-medium text-blue-900">
             {dbMessage}
           </div>
-        )}
+        </MotionCollapse>
       </div>
-    </div>
+    </motion.div>
   );
 }

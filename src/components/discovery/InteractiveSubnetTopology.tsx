@@ -1,6 +1,8 @@
 "use client";
 
+import { EASE_OUT_EXPO } from "@/components/ui/MotionPrimitives";
 import type { DiscoveredDevice } from "@/types/netpulse";
+import { motion } from "motion/react";
 import React, { useState } from "react";
 
 export function InteractiveSubnetTopology({
@@ -56,7 +58,12 @@ export function InteractiveSubnetTopology({
   );
 
   return (
-    <div className="relative bg-white rounded-3xl border border-slate-200 overflow-hidden">
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.36, ease: EASE_OUT_EXPO }}
+      className="relative bg-white rounded-3xl border border-slate-200 overflow-hidden"
+    >
       <div className="px-5 py-3.5 bg-slate-50/90 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex items-center gap-2.5">
           <span className="w-2.5 h-2.5 rounded-full bg-blue-600" />
@@ -100,13 +107,18 @@ export function InteractiveSubnetTopology({
           const strokeColor = !node.is_online
             ? "#EF4444"
             : rtt > 50
-            ? "#F59E0B"
-            : rtt > 0
-            ? "#1E6BFF"
-            : "#94A3B8";
+              ? "#F59E0B"
+              : rtt > 0
+                ? "#1E6BFF"
+                : "#94A3B8";
 
           return (
-            <g key={`edge-${node.ip_address}`}>
+            <motion.g
+              key={`edge-${node.ip_address}`}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.4, delay: idx * 0.04, ease: EASE_OUT_EXPO }}
+            >
               <line
                 x1={cx}
                 y1={cy}
@@ -116,6 +128,7 @@ export function InteractiveSubnetTopology({
                 strokeWidth={selectedIp === node.ip_address ? "3" : "2"}
                 strokeDasharray={node.is_online ? "6 4" : "3 4"}
                 opacity={selectedIp === node.ip_address ? 1 : 0.65}
+                className={node.is_online ? "np-flow-edge" : ""}
               />
               <rect
                 x={(cx + nx) / 2 - 24}
@@ -137,7 +150,7 @@ export function InteractiveSubnetTopology({
               >
                 {node.is_online ? `${rtt}ms` : "OFFLINE"}
               </text>
-            </g>
+            </motion.g>
           );
         })}
 
@@ -148,7 +161,7 @@ export function InteractiveSubnetTopology({
             onSelectDevice?.(gatewayNode);
           }}
         >
-          <circle cx={cx} cy={cy} r="44" fill="#DBEAFE" opacity="0.65" />
+          <circle cx={cx} cy={cy} r="44" fill="#DBEAFE" className="np-hub-breathe" />
           <circle
             cx={cx}
             cy={cy}
@@ -191,16 +204,19 @@ export function InteractiveSubnetTopology({
           const borderCol = !node.is_online
             ? "#EF4444"
             : isSel || isLocal
-            ? "#1E6BFF"
-            : (node.last_rtt_ms ?? 0) > 50
-            ? "#F59E0B"
-            : (node.last_rtt_ms ?? 0) > 0
-            ? "#10B981"
-            : "#94A3B8";
+              ? "#1E6BFF"
+              : (node.last_rtt_ms ?? 0) > 50
+                ? "#F59E0B"
+                : (node.last_rtt_ms ?? 0) > 0
+                  ? "#10B981"
+                  : "#94A3B8";
 
           return (
-            <g
+            <motion.g
               key={node.ip_address}
+              initial={{ opacity: 0, scale: 0.88 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.35, delay: 0.05 + idx * 0.04, ease: EASE_OUT_EXPO }}
               className="cursor-pointer"
               onClick={() => {
                 setSelectedIp(node.ip_address);
@@ -216,6 +232,7 @@ export function InteractiveSubnetTopology({
                 fill={isSel ? "#1E6BFF" : "#FFFFFF"}
                 stroke={borderCol}
                 strokeWidth={isSel ? "2.8" : "2"}
+                className="transition-all duration-200"
               />
               <text
                 x={nx}
@@ -248,10 +265,10 @@ export function InteractiveSubnetTopology({
               >
                 {node.vendor.slice(0, 18)}
               </text>
-            </g>
+            </motion.g>
           );
         })}
       </svg>
-    </div>
+    </motion.div>
   );
 }

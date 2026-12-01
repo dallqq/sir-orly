@@ -1,6 +1,8 @@
 "use client";
 
+import { EASE_OUT_EXPO } from "@/components/ui/MotionPrimitives";
 import type { DiagnosticReportMeta } from "@/types/netpulse";
+import { motion } from "motion/react";
 import React from "react";
 
 export function SnapshotTelemetryCard({
@@ -9,7 +11,12 @@ export function SnapshotTelemetryCard({
   report: DiagnosticReportMeta;
 }) {
   return (
-    <div className="lg:col-span-5 bg-white border border-slate-200 rounded-3xl p-5 sm:p-6 flex flex-col justify-between space-y-4 shadow-xs">
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.36, delay: 0.05, ease: EASE_OUT_EXPO }}
+      className="lg:col-span-5 bg-white border border-slate-200 rounded-3xl p-5 sm:p-6 flex flex-col justify-between space-y-4 shadow-xs"
+    >
       <div className="flex items-center justify-between border-b border-slate-100 pb-3">
         <div>
           <h2 className="text-lg sm:text-xl font-heading font-semibold text-slate-900">
@@ -29,7 +36,7 @@ export function SnapshotTelemetryCard({
           <span className="text-slate-500 font-heading font-medium text-xs">
             Ping (Avg RTT)
           </span>
-          <span className="px-3 py-0.5 rounded-full text-xs font-typewriter font-semibold bg-slate-100 text-slate-900">
+          <span className="px-3 py-0.5 rounded-full text-xs font-typewriter font-semibold bg-slate-100 text-slate-900 tabular-nums">
             {report.avg_subnet_latency_ms != null
               ? `${report.avg_subnet_latency_ms} ms`
               : "--"}
@@ -71,13 +78,13 @@ export function SnapshotTelemetryCard({
           <span className="text-slate-500 font-heading font-medium text-xs">
             Security Posture
           </span>
-          <span className="px-3 py-0.5 rounded-full text-xs font-typewriter font-semibold bg-emerald-50 text-emerald-700">
+          <span className="px-3 py-0.5 rounded-full text-xs font-typewriter font-semibold bg-emerald-50 text-emerald-700 tabular-nums">
             {report.health_score != null
               ? `${report.health_score}/100 (Grade ${report.security_grade})`
               : "--"}
           </span>
         </div>
       </div>
-    </div>
+    </motion.div>
   );
 }

@@ -1,7 +1,9 @@
 "use client";
 
+import { EASE_OUT_EXPO, SPRING_SNAPPY } from "@/components/ui/MotionPrimitives";
 import { MiniWaveSparkline } from "@/components/ui/WaveMetrics";
 import type { DiscoveredDevice } from "@/types/netpulse";
+import { motion } from "motion/react";
 import Link from "next/link";
 import React from "react";
 
@@ -9,10 +11,12 @@ export function LanDeviceCard({
   device,
   featured = false,
   onSelect,
+  index = 0,
 }: {
   device: DiscoveredDevice;
   featured?: boolean;
   onSelect?: (dev: DiscoveredDevice) => void;
+  index?: number;
 }) {
   const lowerHost = `${device.hostname} ${device.vendor} ${device.os_guess}`.toLowerCase();
   let iconType: "router" | "phone" | "printer" | "camera" | "computer" = "computer";
@@ -87,20 +91,25 @@ export function LanDeviceCard({
   };
 
   return (
-    <div
+    <motion.div
+      initial={{ opacity: 0, y: 12, scale: 0.99 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ duration: 0.36, delay: Math.min(index, 10) * 0.04, ease: EASE_OUT_EXPO }}
+      whileHover={{ y: -3, transition: SPRING_SNAPPY }}
+      whileTap={onSelect ? { scale: 0.99, y: 0, transition: SPRING_SNAPPY } : undefined}
       onClick={() => onSelect?.(device)}
-      className={`rounded-3xl p-5 transition-all duration-200 ease-out border ${
+      className={`rounded-3xl p-5 transition-[border-color,box-shadow,background-color] duration-250 ease-out border ${
         onSelect ? "cursor-pointer hover:border-blue-400" : ""
       } ${
         featured
-          ? "hyper-hero-gradient text-white border-blue-600"
-          : "bg-white text-slate-900 border-slate-200/90 hover:border-slate-300"
+          ? "hyper-hero-gradient text-white border-blue-600 shadow-lg shadow-blue-500/20"
+          : "bg-white text-slate-900 border-slate-200/90 hover:border-slate-300 hover:shadow-md hover:shadow-slate-900/5"
       }`}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-3 min-w-0">
           <div
-            className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${
+            className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 transition-transform duration-200 ${
               featured ? "bg-white/15" : "bg-blue-50/90 border border-blue-100"
             }`}
           >
@@ -197,7 +206,7 @@ export function LanDeviceCard({
             Activity / RTT
           </div>
           <div
-            className={`font-medium font-typewriter mt-0.5 truncate ${
+            className={`font-medium font-typewriter mt-0.5 truncate tabular-nums ${
               featured ? "text-white" : "text-slate-800"
             }`}
           >
@@ -238,7 +247,7 @@ export function LanDeviceCard({
       >
         <Link
           href={`/connectivity?target=${encodeURIComponent(device.ip_address)}&autostart=ping`}
-          className={`px-3 py-1 rounded-full text-[11px] font-medium transition ${
+          className={`np-press px-3 py-1 rounded-full text-[11px] font-medium ${
             featured
               ? "bg-white text-blue-700 hover:bg-blue-50"
               : "bg-blue-50 text-blue-600 hover:bg-blue-100"
@@ -248,7 +257,7 @@ export function LanDeviceCard({
         </Link>
         <Link
           href={`/connectivity?target=${encodeURIComponent(device.ip_address)}&tab=ports&autostart=scan`}
-          className={`px-3 py-1 rounded-full text-[11px] font-medium transition ${
+          className={`np-press px-3 py-1 rounded-full text-[11px] font-medium ${
             featured
               ? "bg-white/20 text-white hover:bg-white/30"
               : "bg-slate-100 text-slate-700 hover:bg-slate-200"
@@ -258,7 +267,7 @@ export function LanDeviceCard({
         </Link>
         <Link
           href={`/packets?filter=${encodeURIComponent(`host ${device.ip_address}`)}`}
-          className={`px-3 py-1 rounded-full text-[11px] font-medium transition ${
+          className={`np-press px-3 py-1 rounded-full text-[11px] font-medium ${
             featured
               ? "bg-white/20 text-white hover:bg-white/30"
               : "bg-slate-100 text-slate-700 hover:bg-slate-200"
@@ -267,6 +276,6 @@ export function LanDeviceCard({
           Sniff
         </Link>
       </div>
-    </div>
+    </motion.div>
   );
 }

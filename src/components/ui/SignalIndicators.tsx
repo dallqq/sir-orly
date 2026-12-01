@@ -1,5 +1,7 @@
 "use client";
 
+import { EASE_OUT_EXPO } from "@/components/ui/MotionPrimitives";
+import { motion } from "motion/react";
 import React from "react";
 
 export function SignalStrengthBars({
@@ -16,7 +18,7 @@ export function SignalStrengthBars({
           <span
             key={idx}
             style={{ height: `${h}px` }}
-            className={`w-[3.5px] rounded-full ${
+            className={`w-[3.5px] rounded-full transition-colors duration-300 ${
               idx === 0 ? "bg-rose-500" : "bg-slate-200"
             }`}
           />
@@ -30,8 +32,8 @@ export function SignalStrengthBars({
     rttMs < 55
       ? "bg-emerald-500"
       : rttMs < 90
-      ? "bg-amber-500"
-      : "bg-rose-500";
+        ? "bg-amber-500"
+        : "bg-rose-500";
 
   return (
     <div
@@ -42,7 +44,7 @@ export function SignalStrengthBars({
         <span
           key={idx}
           style={{ height: `${h}px` }}
-          className={`w-[3.5px] rounded-full transition-colors duration-200 ${
+          className={`w-[3.5px] rounded-full transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             idx < activeBars ? colorClass : "bg-slate-200"
           }`}
         />
@@ -60,6 +62,7 @@ export function PingTargetRow({
   selected = false,
   onSelect,
   rightActions,
+  index = 0,
 }: {
   ip: string;
   hostname: string;
@@ -69,29 +72,38 @@ export function PingTargetRow({
   selected?: boolean;
   onSelect?: () => void;
   rightActions?: React.ReactNode;
+  index?: number;
 }) {
   const rttColor =
     !isOnline || rttMs === null
       ? "text-rose-500"
       : rttMs < 55
-      ? "text-emerald-500"
-      : rttMs < 90
-      ? "text-amber-500"
-      : "text-rose-500";
+        ? "text-emerald-500"
+        : rttMs < 90
+          ? "text-amber-500"
+          : "text-rose-500";
 
   return (
-    <div
+    <motion.div
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.28, delay: Math.min(index, 8) * 0.03, ease: EASE_OUT_EXPO }}
       onClick={onSelect}
-      className={`flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 py-3.5 px-4 transition-colors duration-150 ${
+      className={`flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 py-3.5 px-4 transition-colors duration-200 ${
         onSelect ? "cursor-pointer" : ""
-      } ${selected ? "bg-blue-50/80" : "hover:bg-slate-50/90"}`}
+      } ${selected ? "bg-blue-50/85" : "hover:bg-slate-50/95"}`}
     >
       <div className="min-w-0 flex items-center gap-3">
-        <div
-          className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-            isOnline ? "bg-emerald-500" : "bg-rose-500"
-          }`}
-        />
+        <span className="relative flex h-2.5 w-2.5 shrink-0">
+          {isOnline && (
+            <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400/40" />
+          )}
+          <span
+            className={`relative inline-flex w-2.5 h-2.5 rounded-full transition-colors duration-300 ${
+              isOnline ? "bg-emerald-500" : "bg-rose-500"
+            }`}
+          />
+        </span>
         <div className="min-w-0">
           <div className="font-typewriter font-medium text-sm text-slate-900 truncate">
             {ip}
@@ -105,7 +117,7 @@ export function PingTargetRow({
 
       <div className="flex items-center gap-3 ml-auto">
         <div className="flex items-center gap-2">
-          <span className={`text-xs sm:text-sm font-typewriter font-medium ${rttColor}`}>
+          <span className={`text-xs sm:text-sm font-typewriter font-medium tabular-nums ${rttColor}`}>
             {rttMs !== null ? `${rttMs} ms` : isOnline ? "--" : "Timeout"}
           </span>
           <SignalStrengthBars rttMs={rttMs} isOnline={isOnline} />
@@ -119,6 +131,6 @@ export function PingTargetRow({
           </div>
         )}
       </div>
-    </div>
+    </motion.div>
   );
 }

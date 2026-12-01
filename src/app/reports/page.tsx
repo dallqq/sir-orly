@@ -6,12 +6,22 @@ import {
   type ReportPayload,
 } from "@/components/reports/ReportDocumentPreview";
 import { SnapshotTelemetryCard } from "@/components/reports/SnapshotTelemetryCard";
+import {
+  EASE_OUT_EXPO,
+  MotionCard,
+  SPRING_SNAPPY,
+} from "@/components/ui/MotionPrimitives";
+import {
+  ReportDocumentSkeleton,
+  ReportsPageSkeleton,
+} from "@/components/ui/PageSkeletons";
 import { netpulseApi } from "@/lib/api";
 import {
   postStatusNotice,
   useNetPulseShallow,
 } from "@/store/useNetPulseStore";
 import type { DiagnosticReportMeta } from "@/types/netpulse";
+import { motion } from "motion/react";
 import React, { useCallback, useEffect, useState } from "react";
 
 export default function DiagnosticReportsPage() {
@@ -21,22 +31,25 @@ export default function DiagnosticReportsPage() {
   }));
 
   const [reports, setReports] = useState<DiagnosticReportMeta[]>([]);
-  const [activeReport, setActiveReport] = useState<DiagnosticReportMeta | null>(
-    null
-  );
+  const [activeReport, setActiveReport] = useState<DiagnosticReportMeta | null>(null);
   const [activePayload, setActivePayload] = useState<ReportPayload | null>(null);
   const [reportTitle, setReportTitle] = useState<string>(
     "NetPulse NOC — Official Network Diagnostic & Performance Audit"
   );
+  const [loadingReports, setLoadingReports] = useState<boolean>(true);
+  const [loadingDetail, setLoadingDetail] = useState<boolean>(false);
   const [generating, setGenerating] = useState<boolean>(false);
 
   const loadReportDetail = useCallback(async (id: number) => {
+    setLoadingDetail(true);
     try {
       const res = await netpulseApi.getReportDetail(id);
       setActiveReport(res.report);
       setActivePayload(res.payload as ReportPayload);
     } catch {
       // keep existing
+    } finally {
+      setLoadingDetail(false);
     }
   }, []);
 
@@ -57,7 +70,10 @@ export default function DiagnosticReportsPage() {
         setActiveReport(detail.report);
         setActivePayload(detail.payload as ReportPayload);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (active) setLoadingReports(false);
+      });
     return () => {
       active = false;
     };
@@ -137,9 +153,16 @@ export default function DiagnosticReportsPage() {
     }
   };
 
+  if (loadingReports) {
+    return <ReportsPageSkeleton />;
+  }
+
   return (
     <div className="space-y-6">
-      <div className="bg-white border border-slate-200 rounded-3xl p-5 sm:p-6 space-y-5 shadow-xs">
+      <MotionCard
+        index={0}
+        className="bg-white border border-slate-200 rounded-3xl p-5 sm:p-6 space-y-5 shadow-xs"
+      >
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-typewriter font-medium">
@@ -154,12 +177,15 @@ export default function DiagnosticReportsPage() {
             </p>
           </div>
 
-          {activeReport && (
+          {activeReport && !generating && !loadingDetail && (
             <div className="flex flex-wrap items-center gap-2 shrink-0">
-              <button
+              <motion.button
                 type="button"
+                whileHover={{ y: -1 }}
+                whileTap={{ scale: 0.96 }}
+                transition={SPRING_SNAPPY}
                 onClick={handleDownloadPdf}
-                className="px-4 py-2 rounded-full hyper-hero-gradient hover:brightness-105 text-white font-heading font-medium text-xs transition-all duration-200 ease-out cursor-pointer shadow-xs flex items-center gap-2"
+                className="px-4 py-2 rounded-full hyper-hero-gradient hover:brightness-105 text-white font-heading font-medium text-xs cursor-pointer shadow-xs flex items-center gap-2"
               >
                 <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -167,9 +193,12 @@ export default function DiagnosticReportsPage() {
                   <line x1="12" y1="15" x2="12" y2="3" />
                 </svg>
                 <span>Download Official PDF</span>
-              </button>
-              <button
+              </motion.button>
+              <motion.button
                 type="button"
+                whileHover={{ y: -1 }}
+                whileTap={{ scale: 0.96 }}
+                transition={SPRING_SNAPPY}
                 onClick={handleExportCsvLocal}
                 className="px-3.5 py-2 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-heading font-medium text-xs transition-colors duration-200 cursor-pointer flex items-center gap-1.5"
               >
@@ -178,9 +207,12 @@ export default function DiagnosticReportsPage() {
                   <path d="M3 9h18M3 15h18M9 3v18M15 3v18" />
                 </svg>
                 <span>Export CSV</span>
-              </button>
-              <button
+              </motion.button>
+              <motion.button
                 type="button"
+                whileHover={{ y: -1 }}
+                whileTap={{ scale: 0.96 }}
+                transition={SPRING_SNAPPY}
                 onClick={handleExportJson}
                 className="px-3.5 py-2 rounded-full bg-[#141B2D] hover:bg-slate-800 text-white font-heading font-medium text-xs transition-colors duration-200 cursor-pointer flex items-center gap-1.5"
               >
@@ -189,7 +221,7 @@ export default function DiagnosticReportsPage() {
                   <polyline points="8 6 2 12 8 18" />
                 </svg>
                 <span>Export JSON</span>
-              </button>
+              </motion.button>
             </div>
           )}
         </div>
@@ -212,11 +244,12 @@ export default function DiagnosticReportsPage() {
             {reports.length > 0 && (
               <select
                 aria-label="Report History"
+                disabled={loadingDetail || generating}
                 value={activeReport?.id || ""}
                 onChange={(e) => {
                   if (e.target.value) loadReportDetail(Number(e.target.value));
                 }}
-                className="bg-slate-50 border border-slate-200 rounded-full px-4 py-2 text-xs font-typewriter font-medium text-blue-600 focus:outline-none focus:border-blue-500 cursor-pointer"
+                className="bg-slate-50 border border-slate-200 rounded-full px-4 py-2 text-xs font-typewriter font-medium text-blue-600 focus:outline-none focus:border-blue-500 cursor-pointer disabled:opacity-50"
               >
                 {reports.map((r) => (
                   <option key={r.id} value={r.id}>
@@ -231,9 +264,12 @@ export default function DiagnosticReportsPage() {
               </select>
             )}
 
-            <button
+            <motion.button
               type="button"
               disabled={generating}
+              whileHover={generating ? undefined : { y: -1 }}
+              whileTap={generating ? undefined : { scale: 0.96 }}
+              transition={SPRING_SNAPPY}
               onClick={handleGenerateReport}
               className="px-4 py-2 rounded-full bg-[#141B2D] hover:bg-slate-800 disabled:opacity-50 text-white font-heading font-semibold text-xs shrink-0 cursor-pointer transition-colors duration-200 flex items-center gap-2 shadow-2xs whitespace-nowrap"
             >
@@ -256,13 +292,20 @@ export default function DiagnosticReportsPage() {
                   <span>Generate New Report Snapshot</span>
                 </>
               )}
-            </button>
+            </motion.button>
           </div>
         </div>
-      </div>
+      </MotionCard>
 
-      {!activeReport ? (
-        <div className="bg-white border border-slate-200 rounded-3xl p-12 text-center space-y-3 shadow-xs">
+      {generating || loadingDetail ? (
+        <ReportDocumentSkeleton />
+      ) : !activeReport ? (
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3, ease: EASE_OUT_EXPO }}
+          className="bg-white border border-slate-200 rounded-3xl p-12 text-center space-y-3 shadow-xs"
+        >
           <div className="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-100 text-blue-600 flex items-center justify-center mx-auto">
             <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
@@ -278,11 +321,14 @@ export default function DiagnosticReportsPage() {
           <p className="text-xs text-slate-500 max-w-md mx-auto">
             Click &ldquo;Generate New Report Snapshot&rdquo; to build an executive audit report of discovered hosts, latency metrics, and security recommendations.
           </p>
-        </div>
+        </motion.div>
       ) : (
         <>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-            <div className="lg:col-span-7 bg-white border border-slate-200 rounded-3xl p-5 sm:p-6 flex flex-col justify-between space-y-4 shadow-xs">
+            <MotionCard
+              index={1}
+              className="lg:col-span-7 bg-white border border-slate-200 rounded-3xl p-5 sm:p-6 flex flex-col justify-between space-y-4 shadow-xs"
+            >
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-xl sm:text-2xl font-heading font-semibold text-slate-900">
                   Live Throughput Stream
@@ -295,7 +341,7 @@ export default function DiagnosticReportsPage() {
               <div className="pt-1">
                 <BandwidthThroughputChart data={telemetrySeries} />
               </div>
-            </div>
+            </MotionCard>
 
             <SnapshotTelemetryCard report={activeReport} />
           </div>

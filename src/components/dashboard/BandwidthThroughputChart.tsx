@@ -1,6 +1,8 @@
 "use client";
 
+import { EASE_OUT_EXPO } from "@/components/ui/MotionPrimitives";
 import type { TelemetryPoint } from "@/types/netpulse";
+import { motion } from "motion/react";
 import React from "react";
 
 export function BandwidthThroughputChart({ data }: { data: TelemetryPoint[] }) {
@@ -16,7 +18,12 @@ export function BandwidthThroughputChart({ data }: { data: TelemetryPoint[] }) {
   const maxTotal = Math.max(1, ...pts.map((p) => p.rx_kbps + p.tx_kbps));
 
   return (
-    <div className="w-full select-none">
+    <motion.div
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.32, ease: EASE_OUT_EXPO }}
+      className="w-full select-none"
+    >
       <div className="flex items-center justify-between text-xs mb-3">
         <span className="inline-flex items-center gap-1.5 font-semibold text-blue-600">
           <span className="w-2.5 h-2.5 rounded-full bg-blue-600" /> Downlink RX (kbps)
@@ -41,24 +48,36 @@ export function BandwidthThroughputChart({ data }: { data: TelemetryPoint[] }) {
               className="flex flex-col items-center h-full justify-end group"
             >
               <div className="relative w-full max-w-[38px] flex-1 flex items-end justify-center">
-                <div
-                  style={{ height: `${totalPct}%` }}
-                  className="w-full rounded-full hyper-hatched-pill transition-all duration-300 relative overflow-hidden flex items-end"
+                <motion.div
+                  initial={{ height: "0%", opacity: 0.5 }}
+                  animate={{ height: `${totalPct}%`, opacity: 1 }}
+                  transition={{
+                    duration: 0.52,
+                    delay: idx * 0.035,
+                    ease: EASE_OUT_EXPO,
+                  }}
+                  className="w-full rounded-full hyper-hatched-pill relative overflow-hidden flex items-end"
                   title={`RX: ${pt.rx_kbps} kbps | TX: ${pt.tx_kbps} kbps`}
                 >
-                  <div
-                    style={{ height: `${rxSharePct}%` }}
-                    className="w-full rounded-full hyper-hero-gradient transition-all duration-500 group-hover:brightness-110"
+                  <motion.div
+                    initial={{ height: "0%" }}
+                    animate={{ height: `${rxSharePct}%` }}
+                    transition={{
+                      duration: 0.58,
+                      delay: idx * 0.035 + 0.06,
+                      ease: EASE_OUT_EXPO,
+                    }}
+                    className="w-full rounded-full hyper-hero-gradient group-hover:brightness-110 transition-[filter] duration-200"
                   />
-                </div>
+                </motion.div>
               </div>
-              <span className="text-[11px] font-semibold text-slate-400 group-hover:text-blue-600 mt-2 transition-colors">
+              <span className="text-[11px] font-semibold text-slate-400 group-hover:text-blue-600 mt-2 transition-colors duration-200">
                 {label}
               </span>
             </div>
           );
         })}
       </div>
-    </div>
+    </motion.div>
   );
 }

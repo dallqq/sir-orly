@@ -1,6 +1,12 @@
 "use client";
 
+import {
+  EASE_OUT_EXPO,
+  MotionCollapse,
+  SPRING_SNAPPY,
+} from "@/components/ui/MotionPrimitives";
 import type { SecurityAlert } from "@/types/netpulse";
+import { motion } from "motion/react";
 import React from "react";
 import { CATEGORY_LABEL, getSeverityBadge } from "./securityMeta";
 
@@ -10,12 +16,14 @@ export function SecurityAdvisoryCard({
   isCopied,
   onToggleExpand,
   onCopyCommand,
+  index = 0,
 }: {
   alert: SecurityAlert;
   isExpanded: boolean;
   isCopied: boolean;
   onToggleExpand: () => void;
   onCopyCommand: (command: string) => void;
+  index?: number;
 }) {
   const sev = getSeverityBadge(alert.severity);
   const targetLabel =
@@ -24,7 +32,14 @@ export function SecurityAdvisoryCard({
       : alert.target_ip || "--";
 
   return (
-    <article className="bg-white border border-slate-200/90 hover:border-slate-300 rounded-3xl p-6 flex flex-col justify-between transition-colors duration-200">
+    <motion.article
+      layout="position"
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.34, delay: Math.min(index, 8) * 0.04, ease: EASE_OUT_EXPO }}
+      whileHover={{ y: -2, transition: SPRING_SNAPPY }}
+      className="bg-white border border-slate-200/90 hover:border-slate-300 hover:shadow-md hover:shadow-slate-900/5 rounded-3xl p-6 flex flex-col justify-between transition-[border-color,box-shadow] duration-200"
+    >
       <div>
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 min-w-0">
@@ -57,7 +72,7 @@ export function SecurityAdvisoryCard({
           </p>
         )}
 
-        {isExpanded && (
+        <MotionCollapse isOpen={isExpanded}>
           <div className="mt-4 pt-4 border-t border-slate-100 space-y-4 text-xs">
             {alert.hostname && alert.hostname !== alert.target_ip && (
               <div className="flex items-center justify-between text-[11px] font-typewriter text-slate-500">
@@ -95,7 +110,7 @@ export function SecurityAdvisoryCard({
               </div>
             )}
           </div>
-        )}
+        </MotionCollapse>
       </div>
 
       <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
@@ -106,7 +121,7 @@ export function SecurityAdvisoryCard({
         >
           <span>{isExpanded ? "Hide details" : "Details"}</span>
           <svg
-            className={`w-3.5 h-3.5 transition-transform duration-200 ${
+            className={`w-3.5 h-3.5 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
               isExpanded ? "rotate-180" : ""
             }`}
             viewBox="0 0 24 24"
@@ -121,8 +136,10 @@ export function SecurityAdvisoryCard({
         </button>
 
         {alert.remediation_command && (
-          <button
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.94 }}
+            transition={SPRING_SNAPPY}
             onClick={() => onCopyCommand(alert.remediation_command)}
             className="px-3.5 py-1.5 rounded-full bg-slate-100 hover:bg-slate-800 text-slate-700 hover:text-white text-xs font-heading font-medium shrink-0 cursor-pointer inline-flex items-center gap-1.5 transition-colors duration-200"
           >
@@ -142,9 +159,9 @@ export function SecurityAdvisoryCard({
             ) : (
               <span>Copy CLI</span>
             )}
-          </button>
+          </motion.button>
         )}
       </div>
-    </article>
+    </motion.article>
   );
 }

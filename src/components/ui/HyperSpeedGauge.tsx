@@ -1,5 +1,6 @@
 "use client";
 
+import { useSpringNumber } from "@/components/ui/MotionPrimitives";
 import React from "react";
 
 const GAUGE_SCALE = [0, 1, 5, 10, 15, 20, 30, 40, 60, 80, 100];
@@ -30,6 +31,13 @@ export function HyperSpeedGauge({
   isRunning?: boolean;
   phase?: string;
 }) {
+  // Smooth analog spring physics for needle inertia & digital readout
+  const smoothValue = useSpringNumber(value, {
+    stiffness: 115,
+    damping: 19,
+    mass: 0.85,
+  });
+
   const size = 270;
   const cx = size / 2;
   const cy = size / 2 + 8;
@@ -38,7 +46,7 @@ export function HyperSpeedGauge({
 
   const startAngleDeg = -215;
   const totalSweepDeg = 250;
-  const frac = valueToGaugeFraction(value);
+  const frac = valueToGaugeFraction(smoothValue);
   const currentAngleDeg = startAngleDeg + frac * totalSweepDeg;
 
   const polarToCartesian = (r: number, angleDeg: number) => {
@@ -97,14 +105,13 @@ export function HyperSpeedGauge({
           stroke="url(#hyperGaugeArcGrad)"
           strokeWidth={16}
           strokeLinecap="round"
-          className="transition-all duration-300 ease-out"
         />
 
         {GAUGE_SCALE.map((num, idx) => {
           const tickFrac = idx / (GAUGE_SCALE.length - 1);
           const angle = startAngleDeg + tickFrac * totalSweepDeg;
           const pos = polarToCartesian(outerR - 24, angle);
-          const isReached = value >= num;
+          const isReached = smoothValue >= num;
           return (
             <text
               key={num}
@@ -135,7 +142,6 @@ export function HyperSpeedGauge({
         <polygon
           points={`${needleTip.x.toFixed(1)},${needleTip.y.toFixed(1)} ${needleBaseLeft.x.toFixed(1)},${needleBaseLeft.y.toFixed(1)} ${needleBaseRight.x.toFixed(1)},${needleBaseRight.y.toFixed(1)}`}
           fill="url(#hyperNeedleGrad)"
-          className="transition-all duration-300 ease-out"
         />
 
         <circle cx={cx} cy={cy} r={14} fill="url(#hyperNeedleGrad)" />
@@ -144,8 +150,8 @@ export function HyperSpeedGauge({
 
       <div className="-mt-3 text-center">
         <div className="inline-flex items-baseline gap-1.5">
-          <span className="text-3xl sm:text-4xl font-semibold tracking-tight text-slate-900 font-typewriter">
-            {value.toFixed(2)}
+          <span className="text-3xl sm:text-4xl font-semibold tracking-tight text-slate-900 font-typewriter tabular-nums">
+            {Math.max(0, smoothValue).toFixed(2)}
           </span>
           <span className="text-xs font-semibold uppercase tracking-wider text-blue-600 font-heading">
             {label}

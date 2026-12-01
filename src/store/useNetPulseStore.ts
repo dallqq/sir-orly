@@ -46,6 +46,7 @@ export interface GlobalStoreState {
   browserOnline: boolean;
   apiOnline: boolean;
   isCheckingApi: boolean;
+  hasInitialLoaded: boolean;
   wsConnected: boolean;
   internetReachable: boolean;
   connectionState: ConnectionStateMode;
@@ -76,6 +77,7 @@ const INITIAL_STATE: GlobalStoreState = {
   browserOnline: true,
   apiOnline: false,
   isCheckingApi: true,
+  hasInitialLoaded: false,
   wsConnected: false,
   internetReachable: true,
   connectionState: "RECONNECTING",
@@ -233,6 +235,7 @@ export async function refreshAllNetworkData(
     setState({
       apiOnline: true,
       isCheckingApi: false,
+      hasInitialLoaded: true,
       internetReachable: Boolean(isWanReachable && state.browserOnline),
       lastSyncAt: new Date().toLocaleTimeString([], {
         hour: "2-digit",
@@ -282,6 +285,7 @@ export async function refreshAllNetworkData(
     setState({
       apiOnline: false,
       isCheckingApi: false,
+      hasInitialLoaded: true,
       wsConnected: false,
     });
     if (showToastOnSuccess) {

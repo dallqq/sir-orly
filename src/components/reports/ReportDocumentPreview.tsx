@@ -1,5 +1,6 @@
 "use client";
 
+import { EASE_OUT_EXPO } from "@/components/ui/MotionPrimitives";
 import { SignalStrengthBars } from "@/components/ui/SignalIndicators";
 import type {
   DiagnosticReportMeta,
@@ -7,6 +8,7 @@ import type {
   HostQoSStats,
   SecurityAlert,
 } from "@/types/netpulse";
+import { motion } from "motion/react";
 import Image from "next/image";
 import React from "react";
 
@@ -40,7 +42,13 @@ export function ReportDocumentPreview({
   const secRecs = payload?.security_recommendations || [];
 
   return (
-    <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 space-y-8 shadow-xs">
+    <motion.div
+      key={`report-doc-${report.id}`}
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.36, ease: EASE_OUT_EXPO }}
+      className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 space-y-8 shadow-xs"
+    >
       {/* 1. Date and Time & Interface Metadata */}
       <div className="border-b border-slate-100 pb-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1.5">
@@ -366,8 +374,11 @@ export function ReportDocumentPreview({
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {secRecs.map((s, idx) => (
-              <div
+              <motion.div
                 key={idx}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.3, delay: Math.min(idx, 8) * 0.035, ease: EASE_OUT_EXPO }}
                 className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-100 text-xs space-y-2.5 hover:border-slate-200 transition-colors"
               >
                 <div className="flex flex-wrap items-center gap-2">
@@ -397,11 +408,11 @@ export function ReportDocumentPreview({
                 <div className="text-slate-600 leading-relaxed font-sans text-xs">
                   {s.recommendation || "--"}
                 </div>
-              </div>
+              </motion.div>
             ))}
           </div>
         )}
       </div>
-    </div>
+    </motion.div>
   );
 }

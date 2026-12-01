@@ -200,11 +200,11 @@ export function Sidebar({
               type="button"
               onClick={onToggleCollapse}
               aria-label={sidebarCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
-              className="hidden lg:flex w-5 h-5 rounded-full text-slate-400 hover:text-blue-600 hover:bg-blue-50 items-center justify-center transition-colors cursor-pointer"
+              className="np-press hidden lg:flex w-5 h-5 rounded-full text-slate-400 hover:text-blue-600 hover:bg-blue-50 items-center justify-center cursor-pointer"
               title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
             >
               <svg
-                className={`w-3 h-3 transition-transform duration-200 ${
+                className={`w-3 h-3 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                   sidebarCollapsed ? "rotate-180" : ""
                 }`}
                 viewBox="0 0 24 24"
@@ -229,7 +229,7 @@ export function Sidebar({
                 key={item.href}
                 href={item.href}
                 title={item.label}
-                className={`flex items-center rounded-xl transition-all duration-200 ease-out group relative ${
+                className={`np-press flex items-center rounded-xl group relative ${
                   sidebarCollapsed
                     ? "justify-center p-2.5"
                     : "justify-between px-3 py-2 text-xs"
@@ -357,7 +357,7 @@ export function Sidebar({
             <button
               type="button"
               onClick={onToggleMonitor}
-              className="w-full py-1.5 px-2 rounded-lg bg-[#141B2D] hover:bg-slate-800 text-center text-[10px] font-heading font-medium text-white transition-colors duration-200 cursor-pointer shadow-2xs"
+              className="np-press w-full py-1.5 px-2 rounded-lg bg-[#141B2D] hover:bg-slate-800 text-center text-[10px] font-heading font-medium text-white cursor-pointer shadow-2xs"
             >
               Live Stream: {monitoringEnabled ? "ON (2s)" : "PAUSED"}
             </button>

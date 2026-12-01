@@ -11,8 +11,17 @@ import {
   MetricWaveCard,
   PingTargetRow,
 } from "@/components/ui/HyperComponents";
+import {
+  EASE_OUT_EXPO,
+  MotionCard,
+  MotionTabPanel,
+  SPRING_SNAPPY,
+} from "@/components/ui/MotionPrimitives";
+import { OverviewPageSkeleton } from "@/components/ui/PageSkeletons";
+import { LanDeviceCardSkeleton, PingRowSkeleton } from "@/components/ui/Skeleton";
 import { netpulseApi } from "@/lib/api";
 import { useNetPulseStore } from "@/store/useNetPulseStore";
+import { motion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import React, { useState } from "react";
@@ -20,6 +29,7 @@ import React, { useState } from "react";
 export default function NocOverviewPage() {
   const router = useRouter();
   const {
+    hasInitialLoaded,
     activeInterface,
     devices,
     qosStats,
@@ -44,26 +54,30 @@ export default function NocOverviewPage() {
     "download" | "upload" | "ping" | "jitter"
   >("download");
 
+  if (!hasInitialLoaded) {
+    return <OverviewPageSkeleton />;
+  }
+
   const onlineDevices = devices.filter((d) => d.is_online);
   const validRtts = qosStats.filter((s) => s.avg_latency_ms > 0);
   const avgLatency =
     validRtts.length > 0
       ? Number(
-        (
-          validRtts.reduce((acc, s) => acc + s.avg_latency_ms, 0) /
-          validRtts.length
-        ).toFixed(1)
-      )
+          (
+            validRtts.reduce((acc, s) => acc + s.avg_latency_ms, 0) /
+            validRtts.length
+          ).toFixed(1)
+        )
       : null;
 
   const avgJitter =
     validRtts.length > 0
       ? Number(
-        (
-          validRtts.reduce((acc, s) => acc + s.jitter_ms, 0) /
-          validRtts.length
-        ).toFixed(1)
-      )
+          (
+            validRtts.reduce((acc, s) => acc + s.jitter_ms, 0) /
+            validRtts.length
+          ).toFixed(1)
+        )
       : null;
 
   const downloadGb = totalMbRecv > 0 ? Number((totalMbRecv / 1024).toFixed(1)) : 0;
@@ -114,14 +128,23 @@ export default function NocOverviewPage() {
       ? "ms"
       : "mbps";
 
+  const chartTabs = [
+    { id: "analysis" as const, label: "Analysis" },
+    { id: "overview" as const, label: "Overview Bars" },
+    { id: "protocol" as const, label: "OSI Layers" },
+  ];
+
   return (
     <div className="space-y-6">
-      {/* Top Hero Grid: Left = Speed Test Gauge + 2x2 Sparkline Cards (Screenshot 1 & 2 Left) | Right = Data Usage & Analysis Charts (Screenshot 1 Middle & Screenshot 2 Right) */}
+      {/* Top Hero Grid */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         {/* LEFT COLUMN (5 cols on XL): Speed Test Console & 2x2 Metric Wave Cards */}
         <div className="xl:col-span-5 space-y-5">
-          {/* Speed Test Main Card (Screenshot 1 Left & Screenshot 2 Left) */}
-          <div className="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 space-y-5">
+          {/* Speed Test Main Card */}
+          <MotionCard
+            index={0}
+            className="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 space-y-5"
+          >
             {/* Card Header */}
             <div className="flex items-center justify-between">
               <div>
@@ -137,7 +160,7 @@ export default function NocOverviewPage() {
               </span>
             </div>
 
-            {/* Server & Location Info Pill Card (Exact match to Screenshot 2 Left) */}
+            {/* Server & Location Info Pill Card */}
             <div className="grid grid-cols-2 gap-3 p-3.5 rounded-2xl bg-[#F8FAFC] border border-slate-200">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="w-10 h-10 rounded-full hyper-hero-gradient text-white flex items-center justify-center shrink-0">
@@ -188,13 +211,13 @@ export default function NocOverviewPage() {
               />
             </div>
 
-            {/* Download / Upload Volume Summary Row (Screenshot 2 Left) */}
+            {/* Download / Upload Volume Summary Row */}
             <div className="grid grid-cols-2 gap-4 pt-2 border-t border-slate-100 text-center">
               <div>
                 <div className="inline-flex items-center gap-1 text-xs font-heading font-medium text-slate-400">
                   <span className="text-blue-600 font-medium">↓</span> Download Volume
                 </div>
-                <div className="text-2xl sm:text-3xl font-semibold font-typewriter text-slate-900 mt-0.5">
+                <div className="text-2xl sm:text-3xl font-semibold font-typewriter text-slate-900 mt-0.5 tabular-nums">
                   {downloadGb > 0 ? `${downloadGb} GB` : "--"}
                 </div>
               </div>
@@ -202,34 +225,39 @@ export default function NocOverviewPage() {
                 <div className="inline-flex items-center gap-1 text-xs font-heading font-medium text-slate-400">
                   <span className="text-blue-600 font-medium">↑</span> Upload Volume
                 </div>
-                <div className="text-2xl sm:text-3xl font-semibold font-typewriter text-slate-900 mt-0.5">
+                <div className="text-2xl sm:text-3xl font-semibold font-typewriter text-slate-900 mt-0.5 tabular-nums">
                   {uploadGb > 0 ? `${uploadGb} GB` : "--"}
                 </div>
               </div>
             </div>
 
-            {/* Full-Width Gradient Pill Button (Screenshot 2 Left "Stop Test" / "Start Test") */}
-            <button
+            {/* Full-Width Gradient Pill Button */}
+            <motion.button
               type="button"
+              whileHover={{ y: -1, scale: 1.01 }}
+              whileTap={{ scale: 0.975 }}
+              transition={SPRING_SNAPPY}
               onClick={() =>
                 speedBenchmark.isRunning
                   ? stopSpeedBenchmark()
                   : runSpeedBenchmark()
               }
-              className={`w-full py-3.5 rounded-full font-heading font-semibold text-sm transition-all duration-200 ease-out cursor-pointer ${speedBenchmark.isRunning
-                ? "bg-rose-500 hover:bg-rose-600 text-white"
-                : "hyper-hero-gradient hover:brightness-105 text-white"
-                }`}
+              className={`w-full py-3.5 rounded-full font-heading font-semibold text-sm transition-colors duration-200 ease-out cursor-pointer shadow-xs ${
+                speedBenchmark.isRunning
+                  ? "bg-rose-500 hover:bg-rose-600 text-white shadow-rose-500/20"
+                  : "hyper-hero-gradient hover:brightness-105 text-white shadow-blue-500/20"
+              }`}
             >
               {speedBenchmark.isRunning
                 ? `Stop Test (${speedBenchmark.progressPct}%)`
                 : "Start Speed & QoS Test"}
-            </button>
-          </div>
+            </motion.button>
+          </MotionCard>
 
-          {/* 2x2 Metric Sparkline Cards (Exact match to Screenshot 1 Left: Download, Upload, Ping, Jitter) */}
+          {/* 2x2 Metric Sparkline Cards */}
           <div className="grid grid-cols-2 gap-4">
             <MetricWaveCard
+              index={1}
               title="Download"
               value={speedBenchmark.downloadMbps > 0 ? speedBenchmark.downloadMbps : "--"}
               unit="mbps"
@@ -239,6 +267,7 @@ export default function NocOverviewPage() {
               onClick={() => setSelectedFeatureMetric("download")}
             />
             <MetricWaveCard
+              index={2}
               title="Upload"
               value={speedBenchmark.uploadMbps > 0 ? speedBenchmark.uploadMbps : "--"}
               unit="mbps"
@@ -248,6 +277,7 @@ export default function NocOverviewPage() {
               onClick={() => setSelectedFeatureMetric("upload")}
             />
             <MetricWaveCard
+              index={3}
               title="Ping"
               value={avgLatency !== null ? avgLatency : "--"}
               unit="ms"
@@ -257,6 +287,7 @@ export default function NocOverviewPage() {
               onClick={() => setSelectedFeatureMetric("ping")}
             />
             <MetricWaveCard
+              index={4}
               title="Jitter"
               value={avgJitter !== null ? avgJitter : "--"}
               unit="ms"
@@ -268,20 +299,22 @@ export default function NocOverviewPage() {
           </div>
         </div>
 
-        {/* RIGHT COLUMN (7 cols on XL): Data Usage, Hatched Analysis Chart, Pill Bar Overview & Subnet KPIs */}
+        {/* RIGHT COLUMN (7 cols on XL) */}
         <div className="xl:col-span-7 space-y-5">
-          {/* Data Usage & Telemetry Analysis Card (Screenshot 1 Middle & Screenshot 2 Right) */}
-          <div className="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 space-y-5">
-            {/* Top Row: Real NIC Link Speed, Cumulative Download/Upload Volume & Export PDF Button */}
+          {/* Data Usage & Telemetry Analysis Card */}
+          <MotionCard
+            index={1}
+            className="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 space-y-5"
+          >
+            {/* Top Row */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
               <div className="flex flex-wrap items-center gap-6 sm:gap-8">
-                {/* Metric 1: Active NIC Link Speed (real psutil.net_if_stats) */}
                 <div>
                   <div className="text-[11px] font-heading font-semibold uppercase tracking-wider text-slate-400">
                     NIC Link Speed
                   </div>
                   <div className="flex items-baseline gap-1 mt-0.5">
-                    <span className="text-2xl sm:text-3xl font-bold font-typewriter text-slate-900 tracking-tight">
+                    <span className="text-2xl sm:text-3xl font-bold font-typewriter text-slate-900 tracking-tight tabular-nums">
                       {activeInterface.speed_mbps > 0 ? activeInterface.speed_mbps : "--"}
                     </span>
                     <span className="text-xs font-heading font-semibold text-slate-400 uppercase">
@@ -292,14 +325,13 @@ export default function NocOverviewPage() {
 
                 <div className="h-8 w-px bg-slate-200/80 hidden sm:block self-center" />
 
-                {/* Metric 2: Download */}
                 <div>
                   <div className="text-[11px] font-heading font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                     <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
                     Download
                   </div>
                   <div className="flex items-baseline gap-1 mt-0.5">
-                    <span className="text-2xl sm:text-3xl font-bold font-typewriter text-slate-900 tracking-tight">
+                    <span className="text-2xl sm:text-3xl font-bold font-typewriter text-slate-900 tracking-tight tabular-nums">
                       {downloadGb > 0 ? downloadGb.toFixed(1) : "--"}
                     </span>
                     <span className="text-xs font-heading font-semibold text-slate-400 uppercase">
@@ -310,14 +342,13 @@ export default function NocOverviewPage() {
 
                 <div className="h-8 w-px bg-slate-200/80 hidden sm:block self-center" />
 
-                {/* Metric 3: Upload */}
                 <div>
                   <div className="text-[11px] font-heading font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                     <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
                     Upload
                   </div>
                   <div className="flex items-baseline gap-1 mt-0.5">
-                    <span className="text-2xl sm:text-3xl font-bold font-typewriter text-slate-900 tracking-tight">
+                    <span className="text-2xl sm:text-3xl font-bold font-typewriter text-slate-900 tracking-tight tabular-nums">
                       {uploadGb > 0 ? uploadGb.toFixed(1) : "--"}
                     </span>
                     <span className="text-xs font-heading font-semibold text-slate-400 uppercase">
@@ -329,9 +360,12 @@ export default function NocOverviewPage() {
 
               {/* Action Buttons */}
               <div className="flex items-center gap-2 shrink-0">
-                <button
+                <motion.button
                   type="button"
                   disabled={generatingPdf}
+                  whileHover={generatingPdf ? undefined : { y: -1 }}
+                  whileTap={generatingPdf ? undefined : { scale: 0.96 }}
+                  transition={SPRING_SNAPPY}
                   onClick={handleQuickReport}
                   className="h-9 px-4 rounded-xl bg-[#141B2D] hover:bg-slate-800 disabled:opacity-50 text-white font-heading font-semibold text-xs transition-colors duration-200 cursor-pointer flex items-center gap-1.5 shadow-2xs"
                 >
@@ -353,49 +387,40 @@ export default function NocOverviewPage() {
                       <span>Export PDF</span>
                     </>
                   )}
-                </button>
+                </motion.button>
               </div>
             </div>
 
-            {/* Live Stream Indicator & Chart Mode Switcher */}
+            {/* Live Stream Indicator & Animated Chart Mode Switcher */}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-blue-50/70 border border-blue-100 text-[11px] font-typewriter font-medium text-blue-700">
-                <span className="w-2 h-2 rounded-full bg-blue-600" />
+                <span className="w-2 h-2 rounded-full bg-blue-600 animate-pulse" />
                 <span>REAL-TIME 2S TELEMETRY STREAM ({telemetrySeries.length} SAMPLES)</span>
               </div>
 
-              {/* Chart Mode Switcher */}
-              <div className="inline-flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-full p-1">
-                <button
-                  type="button"
-                  onClick={() => setChartTab("analysis")}
-                  className={`px-3 py-1 rounded-full text-xs font-heading font-medium transition-all duration-200 ease-out cursor-pointer ${chartTab === "analysis"
-                    ? "bg-blue-600 text-white"
-                    : "text-slate-600 hover:text-slate-900"
-                    }`}
-                >
-                  Analysis
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setChartTab("overview")}
-                  className={`px-3 py-1 rounded-full text-xs font-heading font-medium transition-all duration-200 ease-out cursor-pointer ${chartTab === "overview"
-                    ? "bg-blue-600 text-white"
-                    : "text-slate-600 hover:text-slate-900"
-                    }`}
-                >
-                  Overview Bars
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setChartTab("protocol")}
-                  className={`px-3 py-1 rounded-full text-xs font-heading font-medium transition-all duration-200 ease-out cursor-pointer ${chartTab === "protocol"
-                    ? "bg-blue-600 text-white"
-                    : "text-slate-600 hover:text-slate-900"
-                    }`}
-                >
-                  OSI Layers
-                </button>
+              <div className="inline-flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-full p-1">
+                {chartTabs.map((tab) => {
+                  const active = chartTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setChartTab(tab.id)}
+                      className={`relative px-3 py-1 rounded-full text-xs font-heading font-medium transition-colors duration-200 cursor-pointer ${
+                        active ? "text-white" : "text-slate-600 hover:text-slate-900"
+                      }`}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="overview-chart-tab-pill"
+                          transition={SPRING_SNAPPY}
+                          className="absolute inset-0 rounded-full bg-blue-600 shadow-2xs"
+                        />
+                      )}
+                      <span className="relative z-10">{tab.label}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
@@ -411,16 +436,18 @@ export default function NocOverviewPage() {
                 </h2>
               </div>
 
-              {chartTab === "analysis" ? (
-                <LiveLatencyAreaChart data={telemetrySeries} />
-              ) : chartTab === "overview" ? (
-                <BandwidthThroughputChart data={telemetrySeries} />
-              ) : (
-                <OsiProtocolDonutChart protocolCounts={latestProtocolBreakdown} />
-              )}
+              <MotionTabPanel panelKey={chartTab}>
+                {chartTab === "analysis" ? (
+                  <LiveLatencyAreaChart data={telemetrySeries} />
+                ) : chartTab === "overview" ? (
+                  <BandwidthThroughputChart data={telemetrySeries} />
+                ) : (
+                  <OsiProtocolDonutChart protocolCounts={latestProtocolBreakdown} />
+                )}
+              </MotionTabPanel>
             </div>
 
-            {/* History / Subnet Telemetry Key-Value Sheet (Matching Screenshot 2 Right bottom "History / Show All") */}
+            {/* Subnet Telemetry Key-Value Sheet */}
             <div className="pt-3 border-t border-slate-100">
               <div className="flex items-center justify-between mb-2">
                 <h3 className="text-base sm:text-lg font-heading font-medium text-slate-900">
@@ -436,7 +463,7 @@ export default function NocOverviewPage() {
               <div className="divide-y divide-slate-100 text-xs">
                 <div className="py-3 flex flex-wrap items-center justify-between gap-3">
                   <span className="text-slate-500 font-medium">Average Subnet Ping</span>
-                  <span className="font-semibold font-typewriter text-slate-900 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200/60">
+                  <span className="font-semibold font-typewriter text-slate-900 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200/60 tabular-nums">
                     {avgLatency !== null ? `${avgLatency} ms` : "--"}
                   </span>
                 </div>
@@ -468,7 +495,7 @@ export default function NocOverviewPage() {
                 </div>
                 <div className="py-3 flex flex-wrap items-center justify-between gap-3">
                   <span className="text-slate-500 font-medium">Active LAN Devices &amp; Security</span>
-                  <span className="font-semibold font-typewriter text-emerald-600 bg-emerald-50/60 px-2.5 py-1 rounded-lg border border-emerald-200/50">
+                  <span className="font-semibold font-typewriter text-emerald-600 bg-emerald-50/60 px-2.5 py-1 rounded-lg border border-emerald-200/50 tabular-nums">
                     {devices.length > 0 ? (
                       <>
                         {onlineDevices.length}/{devices.length} Online <span className="text-slate-300 mx-1">|</span> Score {securityScore}/100 ({securityGrade})
@@ -480,10 +507,13 @@ export default function NocOverviewPage() {
                 </div>
               </div>
             </div>
-          </div>
+          </MotionCard>
 
-          {/* Quick Ping Signal List Card (Matching Screenshot 1 Right "Ping" Screen!) */}
-          <div className="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 space-y-4">
+          {/* Quick Ping Signal List Card */}
+          <MotionCard
+            index={2}
+            className="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 space-y-4"
+          >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-xl sm:text-2xl font-heading font-semibold text-slate-900 tracking-tight">
@@ -494,17 +524,19 @@ export default function NocOverviewPage() {
                 </p>
               </div>
               <div className="flex items-center gap-2">
-                <button
+                <motion.button
                   type="button"
                   disabled={isScanning}
+                  whileTap={isScanning ? undefined : { scale: 0.96 }}
+                  transition={SPRING_SNAPPY}
                   onClick={() => triggerScan("auto")}
-                  className="px-3.5 py-1.5 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-600 font-heading font-medium text-xs transition-colors duration-200 cursor-pointer"
+                  className="px-3.5 py-1.5 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-600 font-heading font-medium text-xs transition-colors duration-200 cursor-pointer disabled:opacity-50"
                 >
                   {isScanning ? "Scanning..." : "Scan Subnet"}
-                </button>
+                </motion.button>
                 <Link
                   href="/connectivity"
-                  className="px-3.5 py-1.5 rounded-full bg-[#141B2D] text-white font-heading font-medium text-xs hover:bg-slate-800 transition-colors duration-200"
+                  className="np-press px-3.5 py-1.5 rounded-full bg-[#141B2D] text-white font-heading font-medium text-xs hover:bg-slate-800"
                 >
                   Ping Console →
                 </Link>
@@ -512,14 +544,17 @@ export default function NocOverviewPage() {
             </div>
 
             <div className="divide-y divide-slate-100 rounded-2xl border border-slate-100 overflow-hidden">
-              {devices.length === 0 ? (
+              {isScanning && devices.length === 0 ? (
+                <PingRowSkeleton count={4} />
+              ) : devices.length === 0 ? (
                 <div className="p-8 text-center text-xs text-slate-400 font-typewriter">
                   No discovered devices yet. Click &ldquo;Scan Subnet&rdquo; to detect active hosts.
                 </div>
               ) : (
-                devices.slice(0, 5).map((dev) => (
+                devices.slice(0, 5).map((dev, idx) => (
                   <PingTargetRow
                     key={dev.ip_address}
+                    index={idx}
                     ip={dev.ip_address}
                     hostname={dev.hostname}
                     subtitle={dev.vendor}
@@ -531,7 +566,7 @@ export default function NocOverviewPage() {
                           href={`/connectivity?target=${encodeURIComponent(
                             dev.ip_address
                           )}&autostart=ping`}
-                          className="px-2.5 py-1 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-600 text-[11px] font-heading font-medium"
+                          className="np-press px-2.5 py-1 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-600 text-[11px] font-heading font-medium"
                         >
                           Ping
                         </Link>
@@ -539,7 +574,7 @@ export default function NocOverviewPage() {
                           href={`/connectivity?target=${encodeURIComponent(
                             dev.ip_address
                           )}&tab=ports&autostart=scan`}
-                          className="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-heading font-medium"
+                          className="np-press px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-heading font-medium"
                         >
                           Ports
                         </Link>
@@ -549,7 +584,7 @@ export default function NocOverviewPage() {
                 ))
               )}
             </div>
-          </div>
+          </MotionCard>
         </div>
       </div>
 
@@ -572,7 +607,7 @@ export default function NocOverviewPage() {
             <div className="flex items-center gap-2">
               <Link
                 href="/discovery"
-                className="px-4 py-1.5 rounded-full hyper-hero-gradient text-white text-xs font-heading font-medium transition-all duration-200 ease-out hover:brightness-105"
+                className="np-press px-4 py-1.5 rounded-full hyper-hero-gradient text-white text-xs font-heading font-medium hover:brightness-105"
               >
                 Full LAN &amp; Topology →
               </Link>
@@ -580,7 +615,14 @@ export default function NocOverviewPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {devices.length === 0 ? (
+            {isScanning && devices.length === 0 ? (
+              <>
+                <LanDeviceCardSkeleton featured />
+                <LanDeviceCardSkeleton />
+                <LanDeviceCardSkeleton />
+                <LanDeviceCardSkeleton />
+              </>
+            ) : devices.length === 0 ? (
               <div className="col-span-2 p-8 text-center text-xs text-slate-400 font-typewriter bg-[#F8FAFC] rounded-2xl border border-dashed border-slate-200">
                 No LAN devices discovered yet. Click &ldquo;Scan Subnet&rdquo; to discover network devices.
               </div>
@@ -588,6 +630,7 @@ export default function NocOverviewPage() {
               devices.slice(0, 4).map((dev, index) => (
                 <LanDeviceCard
                   key={dev.ip_address}
+                  index={index}
                   device={dev}
                   featured={index === 0}
                 />
@@ -597,7 +640,10 @@ export default function NocOverviewPage() {
         </div>
 
         {/* Right 4 Cols: Active Security & QoS Advisories */}
-        <div className="lg:col-span-4 bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 flex flex-col justify-between space-y-4">
+        <MotionCard
+          index={3}
+          className="lg:col-span-4 bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 flex flex-col justify-between space-y-4"
+        >
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div>
@@ -609,7 +655,7 @@ export default function NocOverviewPage() {
                 </p>
               </div>
               <div className="px-3 py-1.5 rounded-2xl bg-blue-50 border border-blue-100 text-right font-typewriter">
-                <div className="text-sm font-semibold text-blue-600">
+                <div className="text-sm font-semibold text-blue-600 tabular-nums">
                   {securityAlerts.length > 0 || securityScore > 0
                     ? `${securityScore}/100 (${securityGrade})`
                     : "--/100 (--)"}
@@ -631,9 +677,12 @@ export default function NocOverviewPage() {
                         ? "bg-amber-50 text-amber-700 border-amber-200"
                         : "bg-blue-50 text-blue-600 border-blue-200";
                   return (
-                    <div
+                    <motion.div
                       key={alert.id || idx}
-                      className="p-3.5 rounded-2xl bg-[#F8FAFC] border border-slate-200/80 space-y-1.5"
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.3, delay: idx * 0.05, ease: EASE_OUT_EXPO }}
+                      className="p-3.5 rounded-2xl bg-[#F8FAFC] border border-slate-200/80 hover:border-slate-300 transition-colors space-y-1.5"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span
@@ -651,7 +700,7 @@ export default function NocOverviewPage() {
                       <p className="text-[11px] text-slate-500 line-clamp-2">
                         {alert.recommendation}
                       </p>
-                    </div>
+                    </motion.div>
                   );
                 })
               )}
@@ -667,12 +716,12 @@ export default function NocOverviewPage() {
             </Link>
             <Link
               href="/packets"
-              className="font-medium text-slate-600 hover:text-blue-600"
+              className="font-medium text-slate-600 hover:text-blue-600 transition-colors"
             >
               Wireshark Sniffer →
             </Link>
           </div>
-        </div>
+        </MotionCard>
       </div>
     </div>
   );

@@ -1,5 +1,7 @@
 "use client";
 
+import { EASE_OUT_EXPO, SPRING_SNAPPY } from "@/components/ui/MotionPrimitives";
+import { motion } from "motion/react";
 import React from "react";
 import { SecurityScoreRing } from "./SecurityScoreRing";
 import { SEVERITY_META } from "./securityMeta";
@@ -23,13 +25,18 @@ export function PostureSummaryHero({
     securityScore <= 0
       ? { text: "Pending", cls: "bg-slate-100 text-slate-600" }
       : securityScore >= 80
-      ? { text: "Healthy", cls: "bg-emerald-50 text-emerald-700" }
-      : securityScore >= 60
-      ? { text: "Needs Review", cls: "bg-amber-50 text-amber-700" }
-      : { text: "At Risk", cls: "bg-rose-50 text-rose-700" };
+        ? { text: "Healthy", cls: "bg-emerald-50 text-emerald-700" }
+        : securityScore >= 60
+          ? { text: "Needs Review", cls: "bg-amber-50 text-amber-700" }
+          : { text: "At Risk", cls: "bg-rose-50 text-rose-700" };
 
   return (
-    <section className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+    <motion.section
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.36, ease: EASE_OUT_EXPO }}
+      className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-8"
+    >
       <div className="flex items-center gap-6">
         <SecurityScoreRing score={securityScore} />
         <div className="space-y-2">
@@ -41,7 +48,7 @@ export function PostureSummaryHero({
               {securityScore > 0 ? `Grade ${securityGrade}` : "Unscored"}
             </span>
             <span
-              className={`px-3 py-1 rounded-full text-[11px] font-typewriter font-semibold ${postureLabel.cls}`}
+              className={`px-3 py-1 rounded-full text-[11px] font-typewriter font-semibold transition-colors duration-300 ${postureLabel.cls}`}
             >
               {postureLabel.text}
             </span>
@@ -69,17 +76,19 @@ export function PostureSummaryHero({
               if (count === 0) return null;
               const pct = (count / totalAlerts) * 100;
               return (
-                <div
+                <motion.div
                   key={sev.id}
-                  style={{ width: `${pct}%` }}
-                  className={`h-full rounded-full transition-all duration-300 ${sev.bar}`}
+                  initial={{ width: "0%" }}
+                  animate={{ width: `${pct}%` }}
+                  transition={{ duration: 0.6, ease: EASE_OUT_EXPO }}
+                  className={`h-full rounded-full ${sev.bar}`}
                 />
               );
             })}
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {SEVERITY_META.map((sev) => {
+          {SEVERITY_META.map((sev, idx) => {
             const count = severityCounts[sev.id] ?? 0;
             const hasAlerts = count > 0;
             const sharePct =
@@ -89,16 +98,21 @@ export function PostureSummaryHero({
             const active = selectedSeverity === sev.id;
 
             return (
-              <button
+              <motion.button
                 key={sev.id}
                 type="button"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.3, delay: idx * 0.04, ease: EASE_OUT_EXPO }}
+                whileHover={{ y: -2, transition: SPRING_SNAPPY }}
+                whileTap={{ scale: 0.96, transition: SPRING_SNAPPY }}
                 onClick={() => onSelectSeverity(active ? null : sev.id)}
-                className={`rounded-2xl p-4 text-left border transition-all duration-200 cursor-pointer flex flex-col justify-between ${
+                className={`rounded-2xl p-4 text-left border transition-colors duration-200 cursor-pointer flex flex-col justify-between ${
                   active
-                    ? "bg-[#141B2D] border-slate-800"
+                    ? "bg-[#141B2D] border-slate-800 shadow-md shadow-slate-900/15"
                     : hasAlerts
-                    ? sev.activeSurface
-                    : "bg-[#F8FAFC] border-slate-100 hover:border-slate-200"
+                      ? sev.activeSurface
+                      : "bg-[#F8FAFC] border-slate-100 hover:border-slate-200"
                 }`}
               >
                 <div className="flex items-baseline justify-between gap-2">
@@ -107,8 +121,8 @@ export function PostureSummaryHero({
                       active
                         ? "text-white"
                         : hasAlerts
-                        ? sev.numColor
-                        : "text-slate-300"
+                          ? sev.numColor
+                          : "text-slate-300"
                     }`}
                   >
                     {count}
@@ -135,18 +149,18 @@ export function PostureSummaryHero({
                       active
                         ? "text-slate-300"
                         : hasAlerts
-                        ? "text-slate-700"
-                        : "text-slate-400"
+                          ? "text-slate-700"
+                          : "text-slate-400"
                     }`}
                   >
                     {sev.label}
                   </span>
                 </div>
-              </button>
+              </motion.button>
             );
           })}
         </div>
       </div>
-    </section>
+    </motion.section>
   );
 }

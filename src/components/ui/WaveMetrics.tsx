@@ -1,6 +1,8 @@
 "use client";
 
-import React from "react";
+import { EASE_OUT_EXPO, SPRING_SNAPPY } from "@/components/ui/MotionPrimitives";
+import { motion } from "motion/react";
+import React, { useId } from "react";
 
 export function MiniWaveSparkline({
   points = [],
@@ -11,6 +13,7 @@ export function MiniWaveSparkline({
   variant?: "white" | "blue" | "emerald" | "amber";
   height?: number;
 }) {
+  const uid = useId().replace(/:/g, "");
   const width = 150;
   const padX = 4;
   const padY = 6;
@@ -45,12 +48,12 @@ export function MiniWaveSparkline({
     emerald: "#10B981",
     amber: "#F59E0B",
   };
-  const gradId = `waveGrad-${variant}-${Math.round(safePts[0] * 10)}`;
+  const gradId = `waveGrad-${variant}-${uid}`;
 
   return (
     <svg
       viewBox={`0 0 ${width} ${height}`}
-      className="w-full overflow-visible"
+      className="w-full overflow-visible np-svg-fade"
       style={{ height }}
     >
       <defs>
@@ -77,13 +80,16 @@ export function MiniWaveSparkline({
         strokeWidth="1"
       />
       <path d={areaPath} fill={`url(#${gradId})`} />
-      <path
+      <motion.path
         d={d}
         fill="none"
         stroke={strokeMap[variant]}
         strokeWidth="2.2"
         strokeLinecap="round"
         strokeLinejoin="round"
+        initial={{ pathLength: 0.25, opacity: 0.5 }}
+        animate={{ pathLength: 1, opacity: 1 }}
+        transition={{ duration: 0.6, ease: EASE_OUT_EXPO }}
       />
     </svg>
   );
@@ -98,6 +104,7 @@ export function MetricWaveCard({
   featured = false,
   sparkline,
   onClick,
+  index = 0,
 }: {
   title: string;
   value: string | number;
@@ -107,15 +114,21 @@ export function MetricWaveCard({
   featured?: boolean;
   sparkline?: number[];
   onClick?: () => void;
+  index?: number;
 }) {
   return (
-    <div
+    <motion.div
+      initial={{ opacity: 0, y: 12, scale: 0.985 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ duration: 0.36, delay: Math.min(index, 6) * 0.045, ease: EASE_OUT_EXPO }}
+      whileHover={onClick ? { y: -3, transition: SPRING_SNAPPY } : undefined}
+      whileTap={onClick ? { scale: 0.98, y: 0, transition: SPRING_SNAPPY } : undefined}
       onClick={onClick}
-      className={`group relative rounded-3xl p-4 sm:p-5 transition-all duration-200 ease-out flex flex-col justify-between overflow-hidden border ${
-        onClick ? "cursor-pointer hover:border-blue-400" : ""
+      className={`group relative rounded-3xl p-4 sm:p-5 transition-colors duration-200 ease-out flex flex-col justify-between overflow-hidden border ${
+        onClick ? "cursor-pointer hover:border-blue-400 hover:shadow-md hover:shadow-blue-500/10" : ""
       } ${
         featured
-          ? "hyper-hero-gradient text-white border-blue-600"
+          ? "hyper-hero-gradient text-white border-blue-600 shadow-md shadow-blue-500/20"
           : "bg-white text-slate-900 border-slate-200/90 hover:border-slate-300"
       }`}
     >
@@ -124,7 +137,7 @@ export function MetricWaveCard({
           <div className="flex items-center gap-2">
             {icon && (
               <span
-                className={`inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-medium ${
+                className={`inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-medium transition-transform duration-200 group-hover:scale-105 ${
                   featured
                     ? "bg-white/20 text-white"
                     : "bg-blue-50 text-blue-600 border border-blue-100"
@@ -156,7 +169,7 @@ export function MetricWaveCard({
 
         <div className="flex items-baseline gap-1 pt-0.5">
           <span
-            className={`text-2xl sm:text-3xl font-semibold tracking-tight font-typewriter ${
+            className={`text-2xl sm:text-3xl font-semibold tracking-tight font-typewriter tabular-nums ${
               featured ? "text-white" : "text-slate-900"
             }`}
           >
@@ -181,6 +194,6 @@ export function MetricWaveCard({
           height={42}
         />
       </div>
-    </div>
+    </motion.div>
   );
 }

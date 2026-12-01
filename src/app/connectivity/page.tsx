@@ -6,8 +6,20 @@ import {
   SegmentedPillControl,
   SignalStrengthBars,
 } from "@/components/ui/HyperComponents";
+import {
+  EASE_OUT_EXPO,
+  MotionCard,
+  MotionTabPanel,
+  SPRING_SNAPPY,
+} from "@/components/ui/MotionPrimitives";
+import { ConnectivityPageSkeleton } from "@/components/ui/PageSkeletons";
+import {
+  SequenceStreamSkeleton,
+  SkeletonTableRows,
+} from "@/components/ui/Skeleton";
 import { PingSequenceReply, PortScanResult, netpulseApi } from "@/lib/api";
 import { useNetPulseStore } from "@/store/useNetPulseStore";
+import { motion } from "motion/react";
 import { useSearchParams } from "next/navigation";
 import React, {
   Suspense,
@@ -21,6 +33,7 @@ import React, {
 function ConnectivityWorkspace() {
   const searchParams = useSearchParams();
   const {
+    hasInitialLoaded,
     devices,
     qosStats,
     pingStream,
@@ -51,6 +64,7 @@ function ConnectivityWorkspace() {
     "21,22,23,80,135,443,445,3306,3389,8000"
   );
   const [isScanningPorts, setIsScanningPorts] = useState<boolean>(false);
+  const [loadingPorts, setLoadingPorts] = useState<boolean>(true);
   const [portResults, setPortResults] = useState<PortScanResult[]>([]);
 
   const autoTriggeredRef = useRef<string>("");
@@ -131,12 +145,19 @@ function ConnectivityWorkspace() {
 
   // Load initial persisted open ports
   useEffect(() => {
+    let mounted = true;
     netpulseApi
       .getHostPorts("all")
       .then((r) => {
-        if (r.results.length > 0) setPortResults(r.results);
+        if (mounted && r.results.length > 0) setPortResults(r.results);
       })
-      .catch(() => { });
+      .catch(() => {})
+      .finally(() => {
+        if (mounted) setLoadingPorts(false);
+      });
+    return () => {
+      mounted = false;
+    };
   }, []);
 
   // Handle cross-page contextual URL parameters (?target=IP&tab=ports&autostart=ping|scan)
@@ -184,10 +205,17 @@ function ConnectivityWorkspace() {
     );
   }, [devices, pingFilter]);
 
+  if (!hasInitialLoaded) {
+    return <ConnectivityPageSkeleton />;
+  }
+
   return (
     <div className="space-y-6">
       {/* Page Header & Segmented Mode Switcher */}
-      <div className="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <MotionCard
+        index={0}
+        className="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+      >
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-blue-600 text-xs font-typewriter font-medium mb-1.5">
             <span>FEATURES 2 &amp; 3 + BONUS PORT SCANNER</span>
@@ -209,342 +237,538 @@ function ConnectivityWorkspace() {
           value={activeTab}
           onChange={(v) => setActiveTab(v)}
         />
-      </div>
+      </MotionCard>
 
-      {activeTab === "ping" ? (
-        <div className="space-y-6">
-          {/* Top Split: Left = Screenshot 1 Right "Ping" Screen List + Controls | Right = Live Echo Sequence & Bar Comparison */}
-          <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-            {/* Left 5 Cols: Ping Target List (Screenshot 1 Right) + Ping Execution Form */}
-            <div className="xl:col-span-5 space-y-5">
-              {/* Ping Target Search & Signal Strength List Card (Exact Match to Screenshot 1 Right "Ping") */}
-              <div className="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 space-y-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h2 className="text-xl sm:text-2xl font-heading font-semibold text-slate-900 tracking-tight">
-                      Ping Targets
-                    </h2>
-                    <p className="text-xs text-slate-500 font-normal mt-0.5">
-                      Click any host to select or trigger an instant ping test
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={isPinging}
-                    onClick={() => handleRunPing()}
-                    className="w-9 h-9 rounded-full bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-600 flex items-center justify-center transition-colors duration-200 cursor-pointer"
-                    title="Re-run Ping"
-                  >
-                    ↻
-                  </button>
-                </div>
-
-                {/* Pill Search Input */}
-                <div className="relative">
-                  <input
-                    type="search"
-                    value={pingFilter}
-                    onChange={(e) => setPingFilter(e.target.value)}
-                    placeholder="Search IP or hostname..."
-                    className="w-full bg-[#F8FAFC] border border-slate-200 focus:border-blue-500 focus:bg-white rounded-full px-4 py-2.5 text-xs font-typewriter text-slate-800 outline-none transition-colors duration-200"
-                  />
-                </div>
-
-                {/* Clean Divided Host List with 4-Bar Signal Strength */}
-                <div className="divide-y divide-slate-100 rounded-2xl border border-slate-100 max-h-80 overflow-y-auto">
-                  {filteredPingTargets.length === 0 ? (
-                    <div className="py-8 text-center text-xs text-slate-400">
-                      No ping targets available. Run a LAN discovery sweep to find active hosts.
+      <MotionTabPanel panelKey={activeTab}>
+        {activeTab === "ping" ? (
+          <div className="space-y-6">
+            {/* Top Split */}
+            <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+              {/* Left 5 Cols: Ping Target List + Ping Execution Form */}
+              <div className="xl:col-span-5 space-y-5">
+                <MotionCard
+                  index={1}
+                  className="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 space-y-4"
+                >
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h2 className="text-xl sm:text-2xl font-heading font-semibold text-slate-900 tracking-tight">
+                        Ping Targets
+                      </h2>
+                      <p className="text-xs text-slate-500 font-normal mt-0.5">
+                        Click any host to select or trigger an instant ping test
+                      </p>
                     </div>
-                  ) : (
-                    filteredPingTargets.map((dev) => (
-                      <PingTargetRow
-                        key={dev.ip_address}
-                        ip={dev.ip_address}
-                        hostname={dev.hostname}
-                        rttMs={dev.last_rtt_ms}
-                        isOnline={dev.is_online}
-                        selected={targetIp === dev.ip_address}
-                        onSelect={() => {
-                          setTargetIp(dev.ip_address);
-                          handleRunPing(dev.ip_address);
-                        }}
-                      />
-                    ))
-                  )}
-                </div>
-              </div>
+                    <motion.button
+                      type="button"
+                      disabled={isPinging}
+                      whileHover={{ rotate: 90 }}
+                      whileTap={{ scale: 0.9 }}
+                      transition={SPRING_SNAPPY}
+                      onClick={() => handleRunPing()}
+                      className="w-9 h-9 rounded-full bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-600 flex items-center justify-center transition-colors duration-200 cursor-pointer disabled:opacity-50"
+                      title="Re-run Ping"
+                    >
+                      <span className={isPinging ? "animate-spin inline-block" : ""}>↻</span>
+                    </motion.button>
+                  </div>
 
-              {/* Ping Parameters Card */}
-              <div className="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 space-y-4">
-                <div>
-                  <h3 className="text-base sm:text-lg font-heading font-medium text-slate-900">
-                    Custom Ping Parameters
-                  </h3>
-                  <p className="text-xs text-slate-500 font-normal mt-0.5">
-                    Supports single IP or comma-separated multi-host batch testing
-                  </p>
-                </div>
-
-                <div className="space-y-3 text-xs">
-                  <div>
-                    <label className="block text-slate-500 font-heading font-medium mb-1">
-                      Target IP(s) or Hostname:
-                    </label>
+                  {/* Pill Search Input */}
+                  <div className="relative">
                     <input
-                      type="text"
-                      value={targetIp}
-                      onChange={(e) => setTargetIp(e.target.value)}
-                      placeholder="e.g. 192.168.1.1, 8.8.8.8"
-                      className="w-full bg-[#F8FAFC] border border-slate-200 rounded-2xl px-4 py-2.5 font-typewriter font-medium text-blue-600 focus:outline-none focus:border-blue-500"
+                      type="search"
+                      value={pingFilter}
+                      onChange={(e) => setPingFilter(e.target.value)}
+                      placeholder="Search IP or hostname..."
+                      className="w-full bg-[#F8FAFC] border border-slate-200 focus:border-blue-500 focus:bg-white rounded-full px-4 py-2.5 text-xs font-typewriter text-slate-800 outline-none transition-colors duration-200"
                     />
                   </div>
 
-                  <div className="grid grid-cols-3 gap-2.5">
-                    <div>
-                      <label className="block text-slate-500 font-heading font-medium mb-1">
-                        Packets:
-                      </label>
-                      <select
-                        aria-label="Packet Count"
-                        value={pingCount}
-                        onChange={(e) => setPingCount(Number(e.target.value))}
-                        className="w-full bg-[#F8FAFC] border border-slate-200 rounded-xl px-2.5 py-2 font-typewriter font-medium text-slate-800"
-                      >
-                        <option value={4}>4 pkts</option>
-                        <option value={8}>8 pkts</option>
-                        <option value={15}>15 pkts</option>
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="block text-slate-500 font-heading font-medium mb-1">
-                        Payload:
-                      </label>
-                      <select
-                        aria-label="Payload Bytes"
-                        value={packetSize}
-                        onChange={(e) => setPacketSize(Number(e.target.value))}
-                        className="w-full bg-[#F8FAFC] border border-slate-200 rounded-xl px-2.5 py-2 font-typewriter font-medium text-slate-800"
-                      >
-                        <option value={32}>32 Bytes</option>
-                        <option value={64}>64 Bytes</option>
-                        <option value={512}>512 Bytes</option>
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="block text-slate-500 font-heading font-medium mb-1">
-                        Protocol:
-                      </label>
-                      <select
-                        aria-label="Ping Protocol"
-                        value={protocol}
-                        onChange={(e) => setProtocol(e.target.value)}
-                        className="w-full bg-[#F8FAFC] border border-slate-200 rounded-xl px-2.5 py-2 font-typewriter font-medium text-blue-600"
-                      >
-                        <option value="auto">Auto Hybrid</option>
-                        <option value="icmp">ICMP Echo</option>
-                        <option value="tcp">TCP-Ping</option>
-                      </select>
-                    </div>
+                  {/* Clean Divided Host List with 4-Bar Signal Strength */}
+                  <div className="divide-y divide-slate-100 rounded-2xl border border-slate-100 max-h-80 overflow-y-auto custom-scrollbar">
+                    {filteredPingTargets.length === 0 ? (
+                      <div className="py-8 text-center text-xs text-slate-400">
+                        No ping targets available. Run a LAN discovery sweep to find active hosts.
+                      </div>
+                    ) : (
+                      filteredPingTargets.map((dev, idx) => (
+                        <PingTargetRow
+                          key={dev.ip_address}
+                          index={idx}
+                          ip={dev.ip_address}
+                          hostname={dev.hostname}
+                          rttMs={dev.last_rtt_ms}
+                          isOnline={dev.is_online}
+                          selected={targetIp === dev.ip_address}
+                          onSelect={() => {
+                            setTargetIp(dev.ip_address);
+                            handleRunPing(dev.ip_address);
+                          }}
+                        />
+                      ))
+                    )}
                   </div>
+                </MotionCard>
 
-                  <button
-                    type="button"
-                    disabled={isPinging}
-                    onClick={() => handleRunPing()}
-                    className="w-full py-3 rounded-full hyper-hero-gradient hover:brightness-105 disabled:opacity-50 text-white font-heading font-semibold text-xs transition-all duration-200 ease-out cursor-pointer"
-                  >
-                    {isPinging
-                      ? "Streaming Echo Replies..."
-                      : "Execute Ping Connectivity Test"}
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* Right 7 Cols: Live Sequence Stream + Latency Comparison Chart */}
-            <div className="xl:col-span-7 space-y-5">
-              {/* Live Sequence Replies Card */}
-              <div className="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 space-y-4">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                {/* Ping Parameters Card */}
+                <MotionCard
+                  index={2}
+                  className="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 space-y-4"
+                >
                   <div>
-                    <h2 className="text-lg sm:text-xl font-heading font-semibold text-slate-900 tracking-tight">
-                      Live ICMP / TCP Sequence Stream ({terminalFeed.length} replies)
-                    </h2>
+                    <h3 className="text-base sm:text-lg font-heading font-medium text-slate-900">
+                      Custom Ping Parameters
+                    </h3>
                     <p className="text-xs text-slate-500 font-normal mt-0.5">
-                      Target: <span className="font-typewriter font-medium text-blue-600">{targetIp}</span>
+                      Supports single IP or comma-separated multi-host batch testing
                     </p>
                   </div>
-                  {terminalFeed.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={clearPingStream}
-                      className="px-3 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-heading font-medium cursor-pointer"
-                    >
-                      Clear
-                    </button>
-                  )}
-                </div>
 
-                <div className="space-y-2 max-h-72 overflow-y-auto">
-                  {terminalFeed.length === 0 ? (
-                    <div className="py-12 text-center space-y-2 bg-[#F8FAFC] rounded-2xl border border-dashed border-slate-200">
-                      <div className="text-sm font-heading font-medium text-slate-700">
-                        Ready to Stream Ping Sequence
+                  <div className="space-y-3 text-xs">
+                    <div>
+                      <label className="block text-slate-500 font-heading font-medium mb-1">
+                        Target IP(s) or Hostname:
+                      </label>
+                      <input
+                        type="text"
+                        value={targetIp}
+                        onChange={(e) => setTargetIp(e.target.value)}
+                        placeholder="e.g. 192.168.1.1, 8.8.8.8"
+                        className="w-full bg-[#F8FAFC] border border-slate-200 rounded-2xl px-4 py-2.5 font-typewriter font-medium text-blue-600 focus:outline-none focus:border-blue-500 transition-colors"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2.5">
+                      <div>
+                        <label className="block text-slate-500 font-heading font-medium mb-1">
+                          Packets:
+                        </label>
+                        <select
+                          aria-label="Packet Count"
+                          value={pingCount}
+                          onChange={(e) => setPingCount(Number(e.target.value))}
+                          className="w-full bg-[#F8FAFC] border border-slate-200 rounded-xl px-2.5 py-2 font-typewriter font-medium text-slate-800"
+                        >
+                          <option value={4}>4 pkts</option>
+                          <option value={8}>8 pkts</option>
+                          <option value={15}>15 pkts</option>
+                        </select>
                       </div>
-                      <p className="text-xs text-slate-400 max-w-sm mx-auto">
-                        Click any target in the Ping list on the left or click &ldquo;Execute Ping Connectivity Test&rdquo; to measure live RTT and packet loss.
+
+                      <div>
+                        <label className="block text-slate-500 font-heading font-medium mb-1">
+                          Payload:
+                        </label>
+                        <select
+                          aria-label="Payload Bytes"
+                          value={packetSize}
+                          onChange={(e) => setPacketSize(Number(e.target.value))}
+                          className="w-full bg-[#F8FAFC] border border-slate-200 rounded-xl px-2.5 py-2 font-typewriter font-medium text-slate-800"
+                        >
+                          <option value={32}>32 Bytes</option>
+                          <option value={64}>64 Bytes</option>
+                          <option value={512}>512 Bytes</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-slate-500 font-heading font-medium mb-1">
+                          Protocol:
+                        </label>
+                        <select
+                          aria-label="Ping Protocol"
+                          value={protocol}
+                          onChange={(e) => setProtocol(e.target.value)}
+                          className="w-full bg-[#F8FAFC] border border-slate-200 rounded-xl px-2.5 py-2 font-typewriter font-medium text-blue-600"
+                        >
+                          <option value="auto">Auto Hybrid</option>
+                          <option value="icmp">ICMP Echo</option>
+                          <option value="tcp">TCP-Ping</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <motion.button
+                      type="button"
+                      disabled={isPinging}
+                      whileHover={isPinging ? undefined : { y: -1 }}
+                      whileTap={isPinging ? undefined : { scale: 0.97 }}
+                      transition={SPRING_SNAPPY}
+                      onClick={() => handleRunPing()}
+                      className="w-full py-3 rounded-full hyper-hero-gradient hover:brightness-105 disabled:opacity-50 text-white font-heading font-semibold text-xs cursor-pointer shadow-xs shadow-blue-500/20"
+                    >
+                      {isPinging
+                        ? "Streaming Echo Replies..."
+                        : "Execute Ping Connectivity Test"}
+                    </motion.button>
+                  </div>
+                </MotionCard>
+              </div>
+
+              {/* Right 7 Cols: Live Sequence Stream + Latency Comparison Chart */}
+              <div className="xl:col-span-7 space-y-5">
+                <MotionCard
+                  index={1}
+                  className="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 space-y-4"
+                >
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                    <div>
+                      <h2 className="text-lg sm:text-xl font-heading font-semibold text-slate-900 tracking-tight">
+                        Live ICMP / TCP Sequence Stream ({terminalFeed.length} replies)
+                      </h2>
+                      <p className="text-xs text-slate-500 font-normal mt-0.5">
+                        Target: <span className="font-typewriter font-medium text-blue-600">{targetIp || "--"}</span>
                       </p>
                     </div>
-                  ) : (
-                    terminalFeed.map((item, idx) => (
-                      <div
-                        key={`${item.ip_address}-${item.seq}-${idx}`}
-                        className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-2xl bg-[#F8FAFC] border border-slate-200/80 text-xs font-typewriter"
+                    {terminalFeed.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={clearPingStream}
+                        className="np-press px-3 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-heading font-medium cursor-pointer"
                       >
-                        <div className="flex items-center gap-2.5">
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${item.status === "SUCCESS"
-                              ? "bg-emerald-50 text-emerald-600 border border-emerald-200"
-                              : "bg-rose-50 text-rose-600 border border-rose-200"
-                              }`}
-                          >
-                            {item.status}
-                          </span>
-                          <span className="font-medium text-slate-900">
-                            {item.ip_address}
-                          </span>
-                          <span className="text-slate-400 font-sans">
-                            ({item.hostname})
-                          </span>
-                          <span className="text-slate-500">
-                            seq={item.seq}/{item.count} · {item.bytes}B · {item.protocol}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2.5">
-                          <span
-                            className={`font-medium ${item.rtt_ms != null
-                              ? "text-blue-600"
-                              : "text-rose-500"
-                              }`}
-                          >
-                            {item.rtt_ms != null
-                              ? `${item.rtt_ms} ms${item.ttl != null ? ` (TTL=${item.ttl})` : ""}`
-                              : "Timeout (100% loss)"}
-                          </span>
-                          <SignalStrengthBars
-                            rttMs={item.rtt_ms}
-                            isOnline={item.status === "SUCCESS"}
-                          />
-                        </div>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </div>
-
-              {/* Per-Host Avg vs Peak Latency Comparison Card */}
-              <div className="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 space-y-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h2 className="text-lg sm:text-xl font-heading font-semibold text-slate-900 tracking-tight">
-                      Average vs. Peak Latency Comparison
-                    </h2>
-                    <p className="text-xs text-slate-500 font-normal mt-0.5">
-                      Visual QoS distribution across measured subnet hosts
-                    </p>
+                        Clear
+                      </button>
+                    )}
                   </div>
-                </div>
-                <HostLatencyBarChart stats={qosStats} />
+
+                  <div className="space-y-2 max-h-72 overflow-y-auto custom-scrollbar">
+                    {isPinging && terminalFeed.length === 0 ? (
+                      <SequenceStreamSkeleton count={Math.min(pingCount, 4)} />
+                    ) : terminalFeed.length === 0 ? (
+                      <div className="py-12 text-center space-y-2 bg-[#F8FAFC] rounded-2xl border border-dashed border-slate-200">
+                        <div className="text-sm font-heading font-medium text-slate-700">
+                          Ready to Stream Ping Sequence
+                        </div>
+                        <p className="text-xs text-slate-400 max-w-sm mx-auto">
+                          Click any target in the Ping list on the left or click &ldquo;Execute Ping Connectivity Test&rdquo; to measure live RTT and packet loss.
+                        </p>
+                      </div>
+                    ) : (
+                      <>
+                        {isPinging && <SequenceStreamSkeleton count={1} />}
+                        {terminalFeed.map((item, idx) => (
+                          <motion.div
+                            key={`${item.ip_address}-${item.seq}-${idx}`}
+                            initial={{ opacity: 0, x: -6, y: -4 }}
+                            animate={{ opacity: 1, x: 0, y: 0 }}
+                            transition={{
+                              duration: 0.24,
+                              delay: Math.min(idx, 5) * 0.025,
+                              ease: EASE_OUT_EXPO,
+                            }}
+                            className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-2xl bg-[#F8FAFC] border border-slate-200/80 text-xs font-typewriter"
+                          >
+                            <div className="flex items-center gap-2.5">
+                              <span
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${
+                                  item.status === "SUCCESS"
+                                    ? "bg-emerald-50 text-emerald-600 border border-emerald-200"
+                                    : "bg-rose-50 text-rose-600 border border-rose-200"
+                                }`}
+                              >
+                                {item.status}
+                              </span>
+                              <span className="font-medium text-slate-900">
+                                {item.ip_address}
+                              </span>
+                              <span className="text-slate-400 font-sans">
+                                ({item.hostname})
+                              </span>
+                              <span className="text-slate-500">
+                                seq={item.seq}/{item.count} · {item.bytes}B · {item.protocol}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2.5">
+                              <span
+                                className={`font-medium tabular-nums ${
+                                  item.rtt_ms != null ? "text-blue-600" : "text-rose-500"
+                                }`}
+                              >
+                                {item.rtt_ms != null
+                                  ? `${item.rtt_ms} ms${item.ttl != null ? ` (TTL=${item.ttl})` : ""}`
+                                  : "Timeout (100% loss)"}
+                              </span>
+                              <SignalStrengthBars
+                                rttMs={item.rtt_ms}
+                                isOnline={item.status === "SUCCESS"}
+                              />
+                            </div>
+                          </motion.div>
+                        ))}
+                      </>
+                    )}
+                  </div>
+                </MotionCard>
+
+                {/* Per-Host Avg vs Peak Latency Comparison Card */}
+                <MotionCard
+                  index={2}
+                  className="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 space-y-4"
+                >
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h2 className="text-lg sm:text-xl font-heading font-semibold text-slate-900 tracking-tight">
+                        Average vs. Peak Latency Comparison
+                      </h2>
+                      <p className="text-xs text-slate-500 font-normal mt-0.5">
+                        Visual QoS distribution across measured subnet hosts
+                      </p>
+                    </div>
+                  </div>
+                  <HostLatencyBarChart stats={qosStats} />
+                </MotionCard>
               </div>
             </div>
-          </div>
 
-          {/* Feature 3 Mandatory Full Network Statistics Table */}
-          <div className="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="text-lg sm:text-xl font-heading font-semibold text-slate-900 tracking-tight">
-                  Feature 3: Network Statistics Table (Per-Host QoS Telemetry)
-                </h2>
-                <p className="text-xs text-slate-500 font-normal mt-0.5">
-                  Displays Hostname, IP Address, Minimum Latency, Average Latency, Maximum Latency, Jitter, and Packet Loss %
-                </p>
+            {/* Feature 3 Mandatory Full Network Statistics Table */}
+            <MotionCard
+              index={3}
+              className="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 space-y-4"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-lg sm:text-xl font-heading font-semibold text-slate-900 tracking-tight">
+                    Feature 3: Network Statistics Table (Per-Host QoS Telemetry)
+                  </h2>
+                  <p className="text-xs text-slate-500 font-normal mt-0.5">
+                    Displays Hostname, IP Address, Minimum Latency, Average Latency, Maximum Latency, Jitter, and Packet Loss %
+                  </p>
+                </div>
+                <span className="px-3 py-1 rounded-full bg-blue-50 text-blue-600 text-xs font-typewriter font-medium">
+                  {qosStats.length} Hosts Measured
+                </span>
               </div>
-              <span className="px-3 py-1 rounded-full bg-blue-50 text-blue-600 text-xs font-typewriter font-medium">
-                {qosStats.length} Hosts Measured
-              </span>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-xs font-typewriter">
+                  <thead>
+                    <tr className="border-b border-slate-200 text-slate-400 font-heading font-medium uppercase text-[11px] tracking-wider">
+                      <th className="py-3 px-2.5">Hostname</th>
+                      <th className="py-3 px-2.5">IP Address</th>
+                      <th className="py-3 px-2.5">Min Latency</th>
+                      <th className="py-3 px-2.5">Average Latency</th>
+                      <th className="py-3 px-2.5">Maximum Latency</th>
+                      <th className="py-3 px-2.5">Jitter (ms)</th>
+                      <th className="py-3 px-2.5">Packet Loss (%)</th>
+                      <th className="py-3 px-2.5">Sent/Recv</th>
+                      <th className="py-3 px-2.5">Signal</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {isPinging && qosStats.length === 0 ? (
+                      <SkeletonTableRows rows={4} columns={9} />
+                    ) : qosStats.length === 0 ? (
+                      <tr>
+                        <td colSpan={9} className="py-8 text-center text-slate-400 font-sans">
+                          No network QoS statistics recorded yet. Execute a ping test above to populate telemetry.
+                        </td>
+                      </tr>
+                    ) : (
+                      qosStats.map((s) => (
+                        <tr
+                          key={s.ip_address}
+                          className="hover:bg-slate-50/90 transition-colors duration-150"
+                        >
+                          <td className="py-3 px-2.5 text-slate-900 font-heading font-medium">
+                            {s.hostname || "--"}
+                          </td>
+                          <td className="py-3 px-2.5 text-blue-600 font-medium">
+                            {s.ip_address || "--"}
+                          </td>
+                          <td className="py-3 px-2.5 text-slate-600 tabular-nums">
+                            {s.min_latency_ms != null ? `${s.min_latency_ms} ms` : "--"}
+                          </td>
+                          <td className="py-3 px-2.5 text-emerald-600 font-medium tabular-nums">
+                            {s.avg_latency_ms != null ? `${s.avg_latency_ms} ms` : "--"}
+                          </td>
+                          <td className="py-3 px-2.5 text-amber-600 font-medium tabular-nums">
+                            {s.max_latency_ms != null ? `${s.max_latency_ms} ms` : "--"}
+                          </td>
+                          <td className="py-3 px-2.5 text-slate-700 font-medium tabular-nums">
+                            {s.jitter_ms != null ? `${s.jitter_ms} ms` : "--"}
+                          </td>
+                          <td className="py-3 px-2.5">
+                            {s.packet_loss_pct != null ? (
+                              <span
+                                className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium tabular-nums ${
+                                  s.packet_loss_pct >= 50
+                                    ? "bg-rose-50 text-rose-600 border border-rose-200"
+                                    : s.packet_loss_pct > 0
+                                      ? "bg-amber-50 text-amber-700 border border-amber-200"
+                                      : "bg-emerald-50 text-emerald-600 border border-emerald-200"
+                                }`}
+                              >
+                                {s.packet_loss_pct}%
+                              </span>
+                            ) : (
+                              "--"
+                            )}
+                          </td>
+                          <td className="py-3 px-2.5 text-slate-500 font-typewriter tabular-nums">
+                            {s.packets_sent != null ? `${s.packets_received}/${s.packets_sent}` : "--"}
+                          </td>
+                          <td className="py-3 px-2.5">
+                            <SignalStrengthBars
+                              rttMs={s.avg_latency_ms}
+                              isOnline={s.packet_loss_pct != null ? s.packet_loss_pct < 100 : false}
+                            />
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </MotionCard>
+          </div>
+        ) : (
+          /* Bonus Feature 5: Async Socket Port Scanner Workspace */
+          <MotionCard
+            index={1}
+            className="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 space-y-5"
+          >
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-slate-100 pb-5">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 flex-1">
+                <div>
+                  <label className="block text-xs font-heading font-medium text-slate-500 mb-1">
+                    Target Host IP:
+                  </label>
+                  <input
+                    type="text"
+                    value={portTargetIp}
+                    onChange={(e) => setPortTargetIp(e.target.value)}
+                    placeholder="e.g. 192.168.1.1"
+                    className="w-full bg-[#F8FAFC] border border-slate-200 rounded-2xl px-4 py-2.5 text-xs font-typewriter font-medium text-blue-600 focus:outline-none focus:border-blue-500 transition-colors"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-heading font-medium text-slate-500 mb-1">
+                    Port Scan Preset:
+                  </label>
+                  <select
+                    aria-label="Port Scan Preset"
+                    value={portPreset}
+                    onChange={(e) => setPortPreset(e.target.value)}
+                    className="w-full bg-[#F8FAFC] border border-slate-200 rounded-2xl px-4 py-2.5 text-xs font-heading font-medium text-slate-800"
+                  >
+                    <option value="quick">Quick Top 25 Enterprise Ports</option>
+                    <option value="standard">Standard Well-Known Ports (20–1024)</option>
+                    <option value="custom">Custom Port List / Range</option>
+                  </select>
+                </div>
+
+                {portPreset === "custom" ? (
+                  <div>
+                    <label className="block text-xs font-heading font-medium text-slate-500 mb-1">
+                      Custom Ports (e.g. 21-25,80,443,8000):
+                    </label>
+                    <input
+                      type="text"
+                      value={customPorts}
+                      onChange={(e) => setCustomPorts(e.target.value)}
+                      className="w-full bg-[#F8FAFC] border border-slate-200 rounded-2xl px-4 py-2.5 text-xs font-typewriter text-slate-800"
+                    />
+                  </div>
+                ) : (
+                  <div>
+                    <label className="block text-xs font-heading font-medium text-slate-500 mb-1">
+                      Quick-Select Discovered Host:
+                    </label>
+                    <select
+                      aria-label="Select Discovered Host for Port Scan"
+                      value=""
+                      onChange={(e) => {
+                        if (e.target.value) setPortTargetIp(e.target.value);
+                      }}
+                      className="w-full bg-[#F8FAFC] border border-slate-200 rounded-2xl px-4 py-2.5 text-xs font-heading font-medium text-slate-700"
+                    >
+                      <option value="">-- Choose from {devices.length} hosts --</option>
+                      {devices.map((d) => (
+                        <option key={d.ip_address} value={d.ip_address}>
+                          {d.ip_address} ({d.hostname})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              </div>
+
+              <motion.button
+                type="button"
+                disabled={isScanningPorts}
+                whileHover={isScanningPorts ? undefined : { y: -1 }}
+                whileTap={isScanningPorts ? undefined : { scale: 0.96 }}
+                transition={SPRING_SNAPPY}
+                onClick={() => handleRunPortScan()}
+                className="px-6 py-3 rounded-full hyper-hero-gradient hover:brightness-105 disabled:opacity-50 text-white font-heading font-semibold text-xs cursor-pointer shrink-0 shadow-xs shadow-blue-500/20"
+              >
+                {isScanningPorts
+                  ? "Scanning TCP Sockets..."
+                  : "Launch Socket Port Scan"}
+              </motion.button>
             </div>
 
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs font-typewriter">
                 <thead>
                   <tr className="border-b border-slate-200 text-slate-400 font-heading font-medium uppercase text-[11px] tracking-wider">
-                    <th className="py-3 px-2.5">Hostname</th>
-                    <th className="py-3 px-2.5">IP Address</th>
-                    <th className="py-3 px-2.5">Min Latency</th>
-                    <th className="py-3 px-2.5">Average Latency</th>
-                    <th className="py-3 px-2.5">Maximum Latency</th>
-                    <th className="py-3 px-2.5">Jitter (ms)</th>
-                    <th className="py-3 px-2.5">Packet Loss (%)</th>
-                    <th className="py-3 px-2.5">Sent/Recv</th>
-                    <th className="py-3 px-2.5">Signal</th>
+                    <th className="py-3 px-2.5">Host IP</th>
+                    <th className="py-3 px-2.5">Port / Proto</th>
+                    <th className="py-3 px-2.5">State</th>
+                    <th className="py-3 px-2.5">Service Name</th>
+                    <th className="py-3 px-2.5">Grabbed Service Banner</th>
+                    <th className="py-3 px-2.5">OSI Model Layer Mapping</th>
+                    <th className="py-3 px-2.5">Exposure Risk</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {qosStats.length === 0 ? (
+                  {loadingPorts || isScanningPorts ? (
+                    <SkeletonTableRows rows={5} columns={7} />
+                  ) : portResults.length === 0 ? (
                     <tr>
-                      <td colSpan={9} className="py-8 text-center text-slate-400 font-sans">
-                        No network QoS statistics recorded yet. Execute a ping test above to populate telemetry.
+                      <td colSpan={7} className="py-8 text-center text-slate-400 font-sans">
+                        No open ports scanned yet. Enter a host IP and click &ldquo;Launch Socket Port Scan&rdquo;.
                       </td>
                     </tr>
                   ) : (
-                    qosStats.map((s) => (
-                      <tr key={s.ip_address} className="hover:bg-slate-50/90">
-                        <td className="py-3 px-2.5 text-slate-900 font-heading font-medium">
-                          {s.hostname || "--"}
-                        </td>
+                    portResults.map((p, idx) => (
+                      <tr
+                        key={`${p.ip_address}-${p.port}-${idx}`}
+                        className="hover:bg-slate-50/90 transition-colors duration-150"
+                      >
                         <td className="py-3 px-2.5 text-blue-600 font-medium">
-                          {s.ip_address || "--"}
+                          {p.ip_address || "--"}
                         </td>
-                        <td className="py-3 px-2.5 text-slate-600">
-                          {s.min_latency_ms != null ? `${s.min_latency_ms} ms` : "--"}
-                        </td>
-                        <td className="py-3 px-2.5 text-emerald-600 font-medium">
-                          {s.avg_latency_ms != null ? `${s.avg_latency_ms} ms` : "--"}
-                        </td>
-                        <td className="py-3 px-2.5 text-amber-600 font-medium">
-                          {s.max_latency_ms != null ? `${s.max_latency_ms} ms` : "--"}
-                        </td>
-                        <td className="py-3 px-2.5 text-slate-700 font-medium">
-                          {s.jitter_ms != null ? `${s.jitter_ms} ms` : "--"}
+                        <td className="py-3 px-2.5 text-slate-900 font-medium">
+                          {p.port} / {p.protocol}
                         </td>
                         <td className="py-3 px-2.5">
-                          {s.packet_loss_pct != null ? (
-                            <span
-                              className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium ${s.packet_loss_pct >= 50
+                          <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-200 text-[10px] font-medium">
+                            {p.state || "--"}
+                          </span>
+                        </td>
+                        <td className="py-3 px-2.5 text-slate-800 font-heading font-medium">
+                          {p.service_name || "--"}
+                        </td>
+                        <td className="py-3 px-2.5 text-slate-500 max-w-xs truncate">
+                          {p.banner || "--"}
+                        </td>
+                        <td className="py-3 px-2.5 text-blue-600 text-[11px] font-sans font-medium">
+                          {p.osi_layer || "--"}
+                        </td>
+                        <td className="py-3 px-2.5">
+                          <span
+                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-medium ${
+                              p.risk_level === "CRITICAL"
                                 ? "bg-rose-50 text-rose-600 border border-rose-200"
-                                : s.packet_loss_pct > 0
+                                : p.risk_level === "HIGH"
                                   ? "bg-amber-50 text-amber-700 border border-amber-200"
-                                  : "bg-emerald-50 text-emerald-600 border border-emerald-200"
-                                }`}
-                            >
-                              {s.packet_loss_pct}%
-                            </span>
-                          ) : (
-                            "--"
-                          )}
-                        </td>
-                        <td className="py-3 px-2.5 text-slate-500 font-typewriter">
-                          {s.packets_sent != null ? `${s.packets_received}/${s.packets_sent}` : "--"}
-                        </td>
-                        <td className="py-3 px-2.5">
-                          <SignalStrengthBars
-                            rttMs={s.avg_latency_ms}
-                            isOnline={s.packet_loss_pct != null ? s.packet_loss_pct < 100 : false}
-                          />
+                                  : "bg-blue-50 text-blue-600 border border-blue-200"
+                            }`}
+                          >
+                            {p.risk_level || "--"}
+                          </span>
                         </td>
                       </tr>
                     ))
@@ -552,169 +776,16 @@ function ConnectivityWorkspace() {
                 </tbody>
               </table>
             </div>
-          </div>
-        </div>
-      ) : (
-        /* Bonus Feature 5: Async Socket Port Scanner Workspace */
-        <div className="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 space-y-5">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-slate-100 pb-5">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 flex-1">
-              <div>
-                <label className="block text-xs font-heading font-medium text-slate-500 mb-1">
-                  Target Host IP:
-                </label>
-                <input
-                  type="text"
-                  value={portTargetIp}
-                  onChange={(e) => setPortTargetIp(e.target.value)}
-                  placeholder="e.g. 192.168.1.1"
-                  className="w-full bg-[#F8FAFC] border border-slate-200 rounded-2xl px-4 py-2.5 text-xs font-typewriter font-medium text-blue-600"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-heading font-medium text-slate-500 mb-1">
-                  Port Scan Preset:
-                </label>
-                <select
-                  aria-label="Port Scan Preset"
-                  value={portPreset}
-                  onChange={(e) => setPortPreset(e.target.value)}
-                  className="w-full bg-[#F8FAFC] border border-slate-200 rounded-2xl px-4 py-2.5 text-xs font-heading font-medium text-slate-800"
-                >
-                  <option value="quick">Quick Top 25 Enterprise Ports</option>
-                  <option value="standard">Standard Well-Known Ports (20–1024)</option>
-                  <option value="custom">Custom Port List / Range</option>
-                </select>
-              </div>
-
-              {portPreset === "custom" ? (
-                <div>
-                  <label className="block text-xs font-heading font-medium text-slate-500 mb-1">
-                    Custom Ports (e.g. 21-25,80,443,8000):
-                  </label>
-                  <input
-                    type="text"
-                    value={customPorts}
-                    onChange={(e) => setCustomPorts(e.target.value)}
-                    className="w-full bg-[#F8FAFC] border border-slate-200 rounded-2xl px-4 py-2.5 text-xs font-typewriter text-slate-800"
-                  />
-                </div>
-              ) : (
-                <div>
-                  <label className="block text-xs font-heading font-medium text-slate-500 mb-1">
-                    Quick-Select Discovered Host:
-                  </label>
-                  <select
-                    aria-label="Select Discovered Host for Port Scan"
-                    value=""
-                    onChange={(e) => {
-                      if (e.target.value) setPortTargetIp(e.target.value);
-                    }}
-                    className="w-full bg-[#F8FAFC] border border-slate-200 rounded-2xl px-4 py-2.5 text-xs font-heading font-medium text-slate-700"
-                  >
-                    <option value="">-- Choose from {devices.length} hosts --</option>
-                    {devices.map((d) => (
-                      <option key={d.ip_address} value={d.ip_address}>
-                        {d.ip_address} ({d.hostname})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-            </div>
-
-            <button
-              type="button"
-              disabled={isScanningPorts}
-              onClick={() => handleRunPortScan()}
-              className="px-6 py-3 rounded-full hyper-hero-gradient hover:brightness-105 disabled:opacity-50 text-white font-heading font-semibold text-xs transition-all duration-200 ease-out cursor-pointer shrink-0"
-            >
-              {isScanningPorts
-                ? "Scanning TCP Sockets..."
-                : "Launch Socket Port Scan"}
-            </button>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs font-typewriter">
-              <thead>
-                <tr className="border-b border-slate-200 text-slate-400 font-heading font-medium uppercase text-[11px] tracking-wider">
-                  <th className="py-3 px-2.5">Host IP</th>
-                  <th className="py-3 px-2.5">Port / Proto</th>
-                  <th className="py-3 px-2.5">State</th>
-                  <th className="py-3 px-2.5">Service Name</th>
-                  <th className="py-3 px-2.5">Grabbed Service Banner</th>
-                  <th className="py-3 px-2.5">OSI Model Layer Mapping</th>
-                  <th className="py-3 px-2.5">Exposure Risk</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {portResults.length === 0 ? (
-                  <tr>
-                    <td colSpan={7} className="py-8 text-center text-slate-400 font-sans">
-                      No open ports scanned yet. Enter a host IP and click &ldquo;Launch Socket Port Scan&rdquo;.
-                    </td>
-                  </tr>
-                ) : (
-                  portResults.map((p, idx) => (
-                    <tr
-                      key={`${p.ip_address}-${p.port}-${idx}`}
-                      className="hover:bg-slate-50/90"
-                    >
-                      <td className="py-3 px-2.5 text-blue-600 font-medium">
-                        {p.ip_address || "--"}
-                      </td>
-                      <td className="py-3 px-2.5 text-slate-900 font-medium">
-                        {p.port} / {p.protocol}
-                      </td>
-                      <td className="py-3 px-2.5">
-                        <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-200 text-[10px] font-medium">
-                          {p.state || "--"}
-                        </span>
-                      </td>
-                      <td className="py-3 px-2.5 text-slate-800 font-heading font-medium">
-                        {p.service_name || "--"}
-                      </td>
-                      <td className="py-3 px-2.5 text-slate-500 max-w-xs truncate">
-                        {p.banner || "--"}
-                      </td>
-                      <td className="py-3 px-2.5 text-blue-600 text-[11px] font-sans font-medium">
-                        {p.osi_layer || "--"}
-                      </td>
-                      <td className="py-3 px-2.5">
-                        <span
-                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-medium ${p.risk_level === "CRITICAL"
-                            ? "bg-rose-50 text-rose-600 border border-rose-200"
-                            : p.risk_level === "HIGH"
-                              ? "bg-amber-50 text-amber-700 border border-amber-200"
-                              : "bg-blue-50 text-blue-600 border border-blue-200"
-                            }`}
-                        >
-                          {p.risk_level || "--"}
-                        </span>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
+          </MotionCard>
+        )}
+      </MotionTabPanel>
     </div>
   );
 }
 
 export default function ConnectivityPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="p-8 text-center font-typewriter text-xs text-slate-400">
-          Loading Connectivity &amp; QoS Engine...
-        </div>
-      }
-    >
+    <Suspense fallback={<ConnectivityPageSkeleton />}>
       <ConnectivityWorkspace />
     </Suspense>
   );

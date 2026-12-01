@@ -1,6 +1,8 @@
 "use client";
 
+import { EASE_OUT_EXPO, SPRING_SNAPPY } from "@/components/ui/MotionPrimitives";
 import type { TelemetryPoint } from "@/types/netpulse";
+import { motion } from "motion/react";
 import React, { useState } from "react";
 
 export function LiveLatencyAreaChart({ data }: { data: TelemetryPoint[] }) {
@@ -63,7 +65,12 @@ export function LiveLatencyAreaChart({ data }: { data: TelemetryPoint[] }) {
   const midY = (activeUpper.y + activeLower.y) / 2;
 
   return (
-    <div className="w-full select-none">
+    <motion.div
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.34, ease: EASE_OUT_EXPO }}
+      className="w-full select-none"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs mb-3">
         <div className="flex items-center gap-4">
           <span className="inline-flex items-center gap-1.5 font-heading font-medium text-slate-700">
@@ -129,16 +136,28 @@ export function LiveLatencyAreaChart({ data }: { data: TelemetryPoint[] }) {
           );
         })}
 
-        <polygon points={bandPolygon} fill="url(#hyperDiagonalHatch)" />
+        <motion.polygon
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.45, ease: EASE_OUT_EXPO }}
+          points={bandPolygon}
+          fill="url(#hyperDiagonalHatch)"
+        />
 
-        <polyline
+        <motion.polyline
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.4, ease: EASE_OUT_EXPO }}
           fill="none"
           stroke="#93C5FD"
           strokeWidth="2"
           points={upperPointsStr}
           strokeLinejoin="round"
         />
-        <polyline
+        <motion.polyline
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.45, ease: EASE_OUT_EXPO }}
           fill="none"
           stroke="#1E6BFF"
           strokeWidth="2.5"
@@ -147,7 +166,12 @@ export function LiveLatencyAreaChart({ data }: { data: TelemetryPoint[] }) {
         />
 
         {activeUpper && activeLower && (
-          <g>
+          <motion.g
+            key={`marker-${safeActiveIdx}`}
+            initial={{ opacity: 0, scale: 0.92 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={SPRING_SNAPPY}
+          >
             <line
               x1={activeUpper.x}
               y1={activeUpper.y}
@@ -175,7 +199,7 @@ export function LiveLatencyAreaChart({ data }: { data: TelemetryPoint[] }) {
             >
               {activePt.avg_rtt_ms}ms
             </text>
-          </g>
+          </motion.g>
         )}
 
         {pts.map((pt, idx) => {
@@ -186,23 +210,25 @@ export function LiveLatencyAreaChart({ data }: { data: TelemetryPoint[] }) {
             <g
               key={`${pt.time}-${idx}`}
               onClick={() => setActiveIndex(idx)}
-              className="cursor-pointer"
+              className="cursor-pointer group"
             >
               <circle
                 cx={u.x}
                 cy={u.y}
-                r={isSelected ? "5" : "4"}
+                r={isSelected ? "5.2" : "4"}
                 fill={isSelected ? "#1E6BFF" : "#FFFFFF"}
                 stroke="#60A5FA"
                 strokeWidth="2"
+                className="transition-all duration-200 ease-out"
               />
               <circle
                 cx={l.x}
                 cy={l.y}
-                r={isSelected ? "5.5" : "4"}
+                r={isSelected ? "5.8" : "4"}
                 fill={isSelected ? "#1E6BFF" : "#FFFFFF"}
                 stroke="#1E6BFF"
                 strokeWidth="2.2"
+                className="transition-all duration-200 ease-out"
               />
               <text
                 x={l.x}
@@ -211,6 +237,7 @@ export function LiveLatencyAreaChart({ data }: { data: TelemetryPoint[] }) {
                 fill={isSelected ? "#1E6BFF" : "#94A3B8"}
                 fontSize="11"
                 fontWeight={isSelected ? "700" : "600"}
+                className="transition-colors duration-200"
               >
                 {pt.time}
               </text>
@@ -218,6 +245,6 @@ export function LiveLatencyAreaChart({ data }: { data: TelemetryPoint[] }) {
           );
         })}
       </svg>
-    </div>
+    </motion.div>
   );
 }
