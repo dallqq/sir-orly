@@ -175,7 +175,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* Top Global Telemetry Header Bar */}
         <header
           className="noc-header bg-white/95 backdrop-blur-md border-b border-slate-200/80 w-full"
-          style={{ height: "4rem", flexShrink: 0 }}
+          style={{ height: "5rem", flexShrink: 0 }}
         >
           <div className="noc-container h-full flex items-center justify-between gap-4">
             {/* Left: Brand Identity */}

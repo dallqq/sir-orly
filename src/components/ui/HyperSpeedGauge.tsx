@@ -79,18 +79,6 @@ export function HyperSpeedGauge({
         viewBox={`0 0 ${size} ${size - 16}`}
         className="w-full max-w-[270px] h-auto overflow-visible"
       >
-        <defs>
-          <linearGradient id="hyperGaugeArcGrad" x1="0%" y1="100%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#0B57D0" />
-            <stop offset="50%" stopColor="#1E6BFF" />
-            <stop offset="100%" stopColor="#38BDF8" />
-          </linearGradient>
-          <linearGradient id="hyperNeedleGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#38BDF8" />
-            <stop offset="100%" stopColor="#1D4ED8" />
-          </linearGradient>
-        </defs>
-
         <path
           d={fullTrackPath}
           fill="none"
@@ -102,7 +90,7 @@ export function HyperSpeedGauge({
         <path
           d={activeArcPath}
           fill="none"
-          stroke="url(#hyperGaugeArcGrad)"
+          stroke="#2563EB"
           strokeWidth={16}
           strokeLinecap="round"
         />
@@ -141,10 +129,10 @@ export function HyperSpeedGauge({
 
         <polygon
           points={`${needleTip.x.toFixed(1)},${needleTip.y.toFixed(1)} ${needleBaseLeft.x.toFixed(1)},${needleBaseLeft.y.toFixed(1)} ${needleBaseRight.x.toFixed(1)},${needleBaseRight.y.toFixed(1)}`}
-          fill="url(#hyperNeedleGrad)"
+          fill="#2563EB"
         />
 
-        <circle cx={cx} cy={cy} r={14} fill="url(#hyperNeedleGrad)" />
+        <circle cx={cx} cy={cy} r={14} fill="#2563EB" />
         <circle cx={cx} cy={cy} r={5} fill="#93C5FD" />
       </svg>
 

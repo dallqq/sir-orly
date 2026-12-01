@@ -91,10 +91,6 @@ export function InteractiveSubnetTopology({
           >
             <circle cx="2" cy="2" r="1.2" fill="#CBD5E1" />
           </pattern>
-          <linearGradient id="gwHubGrad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#2B7FFF" />
-            <stop offset="100%" stopColor="#0B57D0" />
-          </linearGradient>
         </defs>
         <rect width={width} height={height} fill="url(#hyperDotGrid)" />
 
@@ -166,7 +162,7 @@ export function InteractiveSubnetTopology({
             cx={cx}
             cy={cy}
             r="36"
-            fill="url(#gwHubGrad)"
+            fill="#2563EB"
             stroke="#FFFFFF"
             strokeWidth="3"
           />
