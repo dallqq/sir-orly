@@ -17,11 +17,11 @@ A line-by-line comparison between the **CCS 234 6-Page Final Project Specificati
 | :--- | :---: | :--- | :--- | :---: |
 | **Functionality** | **30** | All 5 Core Features (Discovery, Ping, Stats, Reports, Security) fully functional in Python & Web UI | Functional in runtime | 🟢 Minimal (Minor UX polish) |
 | **Technical Implementation** | **20** | Proper use of Python sockets, Scapy, ICMP, psutil, SQLModel, Wireshark .pcap | Highly compliant | 🟢 Zero Gaps |
-| **User Interface and Design** | **10** | Dual GUI: Next.js 16 Web NOC + Native Python Tkinter Companion GUI | Dual-GUI exceeds requirements | 🟡 Theme consistency note |
+| **User Interface and Design** | **10** | Next.js 16 Cyber-NOC Web Dashboard | Modern responsive Web NOC UI | 🟡 Theme consistency note |
 | **Documentation** | **15** | Code is well-commented; architecture docs exist in `implementation-plan/` | **Missing `/Documentation` folder & 5-chapter report** | 🔴 **CRITICAL GAP** |
-| **Testing and Evaluation** | **10** | Automated pytest suite + Tkinter `--self-test` + Next.js production build | Pytest deprecation warning | 🟡 Minor config fix |
+| **Testing and Evaluation** | **10** | Automated pytest suite + Next.js production build | Pytest deprecation warning | 🟡 Minor config fix |
 | **Presentation & Demonstration** | **10** | Application is fully demonstrable live | **Missing `/Presentation` (10–15 slides) & `/VideoDemo` script** | 🔴 **CRITICAL GAP** |
-| **Innovation & Creativity** | **5** | All 8 Bonus Features implemented (Tkinter, Charts, PDF, Email, Ports, Wireshark, WS, Cloud DB) | Full 8/8 bonus coverage | 🟢 Exceeds Rubric (5/5) |
+| **Innovation & Creativity** | **5** | 7 Bonus Features implemented (Charts, PDF, Email, Ports, Wireshark, WS, Cloud DB) | Strong bonus coverage | 🟢 Exceeds Rubric (5/5) |
 | **Submission Penalty Guard** | — | `LASTNAME_FIRSTNAME_FINALPROJECT.zip` packaging & `README.txt` | **Missing `README.txt` & automated zip packager** | 🔴 **CRITICAL GAP** |
 
 ---
@@ -45,9 +45,9 @@ Each item below represents a verified gap, missing component, or inconsistency. 
        - System Overview & Architecture Summary.
        - System Requirements (Python 3.11+, Node.js 18+, Npcap optional).
        - Step-by-Step Installation & Setup Commands (`python -m venv backend\.venv`, `pip install -r backend\requirements.txt`, `npm install`).
-       - Step-by-Step Running Instructions (`.\start-netpulse.ps1`, `.\start-netpulse.ps1 -IncludeTkinter`, or manual start).
-       - Direct mapping of the 5 Core Features and 8 Bonus Features to files and UI routes.
-       - Default URLs (`http://localhost:3000` Web NOC, `http://localhost:8000/docs` FastAPI Swagger, `backend/tkinter_gui.py`).
+       - Step-by-Step Running Instructions (`.\start-netpulse.ps1` or manual start).
+       - Direct mapping of the 5 Core Features and Bonus Features to files and UI routes.
+       - Default URLs (`http://localhost:3000` Web NOC, `http://localhost:8000/docs` FastAPI Swagger).
   - **Verification:** Run `Test-Path "README.txt"` in PowerShell; inspect contents for readable plaintext formatting.
 
 ---
@@ -102,7 +102,7 @@ Each item below represents a verified gap, missing component, or inconsistency. 
 - [ ] **1.4 Create `/VideoDemo` Deliverable Folder & 5–10 Minute Video Recording Script**
   - **Rubric / Requirement Traceability:** PDF Page 1, Page 2, Page 4 (Demonstration Video: 5–10 minutes, formal attire).
   - **Mandated Video Agenda:**
-    1. Application Start-up (Launcher, backend terminal, Web NOC, Tkinter companion)
+    1. Application Start-up (Launcher, backend terminal, Next.js Web NOC)
     2. Program Features (Discovery, Ping, Stats, Port Scan, Wireshark Dissector, Security Rules)
     3. Testing Results (QoS latency, packet loss, pytest execution, self-test)
     4. Final Output (PDF report download, CSV export, email outbox review)
@@ -188,29 +188,15 @@ Each item below represents a verified gap, missing component, or inconsistency. 
 
 ---
 
-- [ ] **2.4 Enhance Tkinter Companion GUI Security Evaluation Feedback & Status Notifications**
-  - **Rubric / Requirement Traceability:** Bonus Feature 1: GUI using Tkinter (5 Points Innovation Rubric).
-  - **Current Project Status:** In `backend/tkinter_gui.py`, clicking "🛡️ Evaluate Security Rules" calls `_refresh_tables()`, but does not provide visual confirmation or summary dialog indicating how many rules triggered and the resulting security score.
-  - **Inconsistency / Gap:** User lacks immediate feedback that an active evaluation occurred.
-  - **Actionable Fix / Execution Guide:**
-    1. In `backend/tkinter_gui.py`, update `_run_security_eval()` to compute security rules, update a status banner:
-       `"Security Posture Evaluated: Score XX/100 (Grade X) | N Recommendations Generated"`,
-       and display an informational status toast or message box.
-  - **Verification:** Run `python backend/tkinter_gui.py`, click "Evaluate Security Rules", and verify the status message updates with score and alert count.
-
----
-
 ### Phase 3: UI, Theme Consistency & Cross-Navigation Polish
 
 - [ ] **3.1 Harmonize Theme Architecture Documentation (`02-UI-THEME-AND-TEMPLATE-GUIDE.md`)**
   - **Rubric / Requirement Traceability:** User Interface and Design (10 Points Rubric).
-  - **Current Project Status:** `02-UI-THEME-AND-TEMPLATE-GUIDE.md` describes an all-dark Cyber-NOC Obsidian palette (`#090D16`). The native Tkinter GUI (`backend/tkinter_gui.py`) and embedded terminal widgets follow this dark palette. However, the Next.js Web NOC (`src/app/`) implements a high-legibility enterprise NOC style (`#F3F6FB` background, crisp white KPI cards, dark telemetry charts, and high-contrast monospace tables).
-  - **Inconsistency / Gap:** The documentation guide should explicitly articulate the **Dual-Surface Theme Architecture**:
-    - *Surface A (Desktop Tkinter):* Classic Cyber-Dark Console (`#090D16` / Consolas).
-    - *Surface B (Web NOC):* Enterprise Operations Center Light Canvas (`#F3F6FB`) with dark telemetry chart embeddings and dark terminal stream consoles.
+  - **Current Project Status:** `02-UI-THEME-AND-TEMPLATE-GUIDE.md` describes an all-dark Cyber-NOC Obsidian palette (`#090D16`), while the Next.js Web NOC (`src/app/`) implements a high-legibility enterprise NOC style (`#F3F6FB` background, crisp white KPI cards, dark telemetry charts, and high-contrast monospace tables).
+  - **Inconsistency / Gap:** The documentation guide should explicitly articulate the Next.js Web NOC light/dark contrast design philosophy.
   - **Actionable Fix / Execution Guide:**
-    1. Update `implementation-plan/02-UI-THEME-AND-TEMPLATE-GUIDE.md` to document the dual-surface design philosophy, ensuring grading instructors understand the deliberate contrast between the native desktop console and the web dashboard.
-  - **Verification:** Inspect `implementation-plan/02-UI-THEME-AND-TEMPLATE-GUIDE.md` for dual-surface documentation.
+    1. Update `implementation-plan/02-UI-THEME-AND-TEMPLATE-GUIDE.md` to document the Next.js Web NOC enterprise canvas and embedded dark telemetry consoles.
+  - **Verification:** Inspect `implementation-plan/02-UI-THEME-AND-TEMPLATE-GUIDE.md` for theme documentation alignment.
 
 ---
 
@@ -254,7 +240,7 @@ When you are ready to apply these fixes, proceed in the following order:
 ```mermaid
 flowchart TD
     Step1["Step 1: Create README.txt (Submission Requirement)"] --> Step2["Step 2: Create backend/pytest.ini (Clean Test Logs)"]
-    Step2 --> Step3["Step 3: Refine ReportLab UTF-8 BOM & Tkinter UX"]
+    Step2 --> Step3["Step 3: Refine ReportLab UTF-8 BOM"]
     Step3 --> Step4["Step 4: Scaffold /Documentation & 5-Chapter Report"]
     Step4 --> Step5["Step 5: Scaffold /Presentation (10-15 Slides Deck)"]
     Step5 --> Step6["Step 6: Scaffold /VideoDemo (5-10 Min Script)"]

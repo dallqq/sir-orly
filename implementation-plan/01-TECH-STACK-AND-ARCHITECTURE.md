@@ -1,25 +1,23 @@
 # 01 — Technology Stack & System Architecture
 
-## 1. Architectural Decision: Python FastAPI + Next.js 16 NOC + Native Tkinter Companion
+## 1. Architectural Decision: Python FastAPI + Next.js 16 NOC Web Dashboard
 
-The CCS 234 syllabus explicitly evaluates **Python Network Programming**, **Socket Programming**, **OSI/TCP-IP Protocol Implementation**, and **Wireshark Traffic Analysis** (20 points Technical Implementation + 30 points Functionality), while also grading **User Interface and Design** (10 points) and **Innovation & Creativity** (5 points, listing *"GUI using Tkinter"*, *"Dashboard Charts"*, *"Export to PDF"*, *"Email Notification"*, *"Port Scanner"*, *"Wireshark Packet Integration"*, *"Real-time Monitoring"*, and *"Cloud Database Storage"*).
+The CCS 234 syllabus explicitly evaluates **Python Network Programming**, **Socket Programming**, **OSI/TCP-IP Protocol Implementation**, and **Wireshark Traffic Analysis** (20 points Technical Implementation + 30 points Functionality), while also grading **User Interface and Design** (10 points) and **Innovation & Creativity** (5 points, listing *"Dashboard Charts"*, *"Export to PDF"*, *"Email Notification"*, *"Port Scanner"*, *"Wireshark Packet Integration"*, *"Real-time Monitoring"*, and *"Cloud Database Storage"*).
 
 To ensure **zero compromises** and **100% rubric compliance**:
 1. **Backend (`backend/app/`)**: 100% **Python 3.11+** powered by **FastAPI**, raw/stream `socket`, `scapy`, `icmplib`, `psutil`, and `SQLModel`. Every networking operation (ARP discovery, ICMP/TCP ping, socket port scanning, packet sniffing, `.pcap` parsing/generation, security rule evaluation, PDF generation, and SMTP alerts) is written in clean, well-commented Python.
 2. **Primary Web NOC Frontend (`src/`)**: **Next.js 16.4 (App Router, TypeScript)** using **Tailwind CSS v4**, **shadcn/ui**, **Tremor / Recharts**, and **React Flow (`@xyflow/react`)** to deliver an enterprise **NOC (Network Operations Center) / SOC (Security Operations Center)** real-time web dashboard.
-3. **Native Python Tkinter Companion GUI (`backend/tkinter_gui.py`)**: A dark-themed Python **Tkinter (`ttk`)** desktop application that shares the exact same `backend/app/services/` Python modules. It allows the user or professor to run Network Discovery, Ping Tests, Port Scans, and PDF Report exports directly in a native Tkinter window OR launch/monitor the Next.js Web NOC Dashboard with one click!
 
 ---
 
 ## 2. Complete Industry-Standard Technology Stack
 
-### 2.1 Backend & Native GUI Stack (Python Network & Telemetry Engine)
+### 2.1 Backend Stack (Python Network & Telemetry Engine)
 
 | Category | Technology / Library | Purpose in NetPulse NOC |
 | :--- | :--- | :--- |
 | **Runtime & Package Manager** | **Python 3.11+** + **`venv` / `pip`** | Reproducible Python environment management (`backend/.venv`) |
 | **API & WebSocket Server** | **FastAPI** + **Uvicorn (`standard`)** | High-performance async REST API + bidirectional WebSockets (`/ws/monitor`) |
-| **Native Desktop GUI (Bonus)** | **Python `tkinter` & `tkinter.ttk` (Stdlib)** | Native Cyber-NOC dark-themed Tkinter desktop GUI & launcher (`backend/tkinter_gui.py`) |
 | **Layer 2/3/4 Packet Engine** | **Scapy (`scapy`)** (+ **Npcap** when available) | ARP broadcast host discovery, live packet sniffing, BPF filtering, and reading/writing Wireshark `.pcap` files |
 | **Socket & DNS Programming** | **Python `socket` & `asyncio` (Stdlib)** | Raw/stream TCP & UDP port scanning, service banner grabbing, reverse DNS hostname lookup (`gethostbyaddr`), local IP detection |
 | **Subnet & CIDR Calculation** | **Python `ipaddress` (Stdlib)** | IPv4Network subnet mask calculation, usable host enumeration, `/24` safety slicing on large networks |
@@ -53,7 +51,7 @@ To ensure **zero compromises** and **100% rubric compliance**:
 
 ```mermaid
 flowchart TB
-    subgraph Clients["Dual User Interfaces (Web NOC + Native Tkinter)"]
+    subgraph Clients["Web NOC User Interface"]
         subgraph WebUI["Next.js 16 NOC Dashboard (Port 3000)"]
             UI_Dash["Overview & Real-Time Telemetry"]
             UI_Disc["Subnet Discovery & Topology Map (@xyflow/react)"]
@@ -62,7 +60,6 @@ flowchart TB
             UI_Sec["Security Advisor & Email Alert Center"]
             UI_Rep["Diagnostic Report Center & PDF Export"]
         end
-        TkGUI["Native Python Tkinter Companion GUI\n(backend/tkinter_gui.py — Bonus Feature 1)"]
     end
 
     subgraph API["Python FastAPI Backend Engine (Port 8000)"]
@@ -93,7 +90,6 @@ flowchart TB
 
     WebUI <-->|"HTTP JSON REST"| REST
     WebUI <-->|"Live 2s Telemetry Stream"| WS
-    TkGUI <-->|"Direct Service Calls / HTTP"| REST
     REST --> CoreModules
     WS --> CoreModules
     CoreModules --> DB_Local
@@ -238,7 +234,7 @@ sir-orly/
 │   ├── 02-UI-THEME-AND-TEMPLATE-GUIDE.md
 │   ├── 03-STEP-BY-STEP-IMPLEMENTATION-CHECKLIST.md
 │   └── 04-AGENTIC-SKILLS-WORKFLOW.md
-├── backend/                                   # Python FastAPI Networking Engine + Tkinter GUI
+├── backend/                                   # Python FastAPI Networking Engine
 │   ├── app/
 │   │   ├── __init__.py
 │   │   ├── main.py                            # FastAPI entry point, CORS, /ws/monitor mount
@@ -269,7 +265,6 @@ sir-orly/
 │   │       ├── packets.py
 │   │       ├── security.py
 │   │       └── reports.py
-│   ├── tkinter_gui.py                         # Bonus Feature 1: Native Python Tkinter Control Center GUI
 │   ├── captures/                              # Saved .pcap files + bundled demo_lan_traffic.pcap
 │   ├── reports/                               # Generated PDF diagnostic reports
 │   ├── tests/                                 # Automated Pytest suite for all networking modules
@@ -295,6 +290,6 @@ sir-orly/
 │   ├── hooks/                                 # useTelemetrySocket, useNetworkData
 │   ├── lib/                                   # Typed API client, formatters, constants
 │   └── store/                                 # Zustand live telemetry store
-├── start-netpulse.ps1                         # One-click Windows launcher (Backend + Web UI + Tkinter)
+├── start-netpulse.ps1                         # One-click Windows launcher (Backend + Web UI)
 └── package.json
 ```

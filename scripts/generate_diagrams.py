@@ -216,9 +216,9 @@ def generate_network_architecture_diagram():
     t1_y0 = 155
     t1_y1 = 480
     draw_rounded_rect(draw, [main_x0, t1_y0, main_x1, t1_y1], radius=16, fill=(16, 23, 38, 255), outline=BORDER_CYAN, width=2)
-    draw_badge(draw, (main_x0 + 25, t1_y0 + 16), "TIER 1: DUAL PRESENTATION LAYER (USER CLIENTS)", get_font(17, "bold"), (14, 165, 233, 40), TEXT_CYAN, outline=BORDER_CYAN)
+    draw_badge(draw, (main_x0 + 25, t1_y0 + 16), "TIER 1: WEB PRESENTATION LAYER (NEXT.JS 16 NOC CLIENT)", get_font(17, "bold"), (14, 165, 233, 40), TEXT_CYAN, outline=BORDER_CYAN)
     
-    # Box 1A: Next.js 16 Web Dashboard
+    # Box 1A: Next.js 16 Web Dashboard (Core Telemetry Views)
     b1_w = (main_w - 50) // 2
     b1_x0, b1_y0, b1_x1, b1_y1 = main_x0 + 20, t1_y0 + 60, main_x0 + 20 + b1_w, t1_y1 - 20
     draw_rounded_rect(draw, [b1_x0, b1_y0, b1_x1, b1_y1], radius=12, fill=BG_CARD, outline=BORDER_SUBTLE, width=2)
@@ -239,24 +239,24 @@ def generate_network_architecture_diagram():
         draw.text((b1_x0 + 245, cur_y), desc, font=get_font(14, "regular"), fill=TEXT_MUTED)
         cur_y += 35
         
-    # Box 1B: Native Python Tkinter Desktop Companion GUI
+    # Box 1B: Next.js Interactive Modules & Real-Time State
     b2_x0, b2_y0, b2_x1, b2_y1 = b1_x1 + 15, t1_y0 + 60, main_x1 - 20, t1_y1 - 20
     draw_rounded_rect(draw, [b2_x0, b2_y0, b2_x1, b2_y1], radius=12, fill=BG_CARD, outline=BORDER_SUBTLE, width=2)
     draw.rectangle([b2_x0, b2_y0, b2_x1, b2_y0 + 44], fill=BG_CARD_LIGHT)
-    draw.text((b2_x0 + 18, b2_y0 + 10), "Native Python Tkinter Desktop Companion (backend/tkinter_gui.py)", font=get_font(18, "bold"), fill=TEXT_MAIN)
-    draw_badge(draw, (b2_x1 - 170, b2_y0 + 8), "ZERO-NODE.JS", get_font(12, "bold"), (16, 185, 129, 50), TEXT_GREEN)
+    draw.text((b2_x0 + 18, b2_y0 + 10), "Next.js 16 App Router Views & Live Telemetry Store", font=get_font(18, "bold"), fill=TEXT_MAIN)
+    draw_badge(draw, (b2_x1 - 170, b2_y0 + 8), "APP ROUTER", get_font(12, "bold"), (16, 185, 129, 50), TEXT_GREEN)
     
-    items_tk = [
-        ("• Zero-Node Standalone Mode:", "Runs instantly on any lab workstation with pure standard library & Python"),
-        ("• Tab 1: Subnet Discovery:", "Active physical adapter scoring, ARP cache parser, and live host table"),
-        ("• Tab 2: Precision Ping:", "4-packet multi-sequence ping, <1ms normalization, loss and jitter counters"),
-        ("• Tab 3: Port Audit Scanner:", "Asynchronous TCP/UDP port audit with service banner identification"),
-        ("• Tab 4: Security Advisor:", "Rule-based security evaluation with automated terminal remediation scripts")
+    items_views = [
+        ("• /discovery Route:", "Active physical adapter scoring, ARP cache parser, and live host table"),
+        ("• /connectivity Route:", "4-packet multi-sequence ping, <1ms normalization, loss and jitter counters"),
+        ("• Port Audit Module:", "Asynchronous TCP/UDP port audit with service banner identification"),
+        ("• /security Route:", "Rule-based security evaluation with automated terminal remediation scripts"),
+        ("• /reports Route:", "Interactive diagnostic report previewer with PDF, CSV, and JSON downloads")
     ]
     cur_y = b2_y0 + 55
-    for label, desc in items_tk:
+    for label, desc in items_views:
         draw.text((b2_x0 + 18, cur_y), label, font=get_font(15, "semibold"), fill=TEXT_GREEN)
-        draw.text((b2_x0 + 265, cur_y), desc, font=get_font(14, "regular"), fill=TEXT_MUTED)
+        draw.text((b2_x0 + 245, cur_y), desc, font=get_font(14, "regular"), fill=TEXT_MUTED)
         cur_y += 35
 
     # Communication Protocol Bus
@@ -266,7 +266,7 @@ def generate_network_architecture_diagram():
     draw.text((main_x0 + 60, comm_y0 + 18), "COMMUNICATION PROTOCOL BUS:", font=get_font(16, "bold"), fill=TEXT_PURPLE)
     draw_badge(draw, (main_x0 + 390, comm_y0 + 13), "HTTP REST APIs (JSON / Port 8000)", get_font(14, "semibold"), (14, 165, 233, 40), TEXT_CYAN)
     draw_badge(draw, (main_x0 + 740, comm_y0 + 13), "WebSocket Stream ws://host:8000/ws/monitor (2s Telemetry)", get_font(14, "semibold"), (16, 185, 129, 40), TEXT_GREEN)
-    draw_badge(draw, (main_x0 + 1350, comm_y0 + 13), "In-Process Async Python Engine Integration (Tkinter)", get_font(14, "semibold"), (251, 191, 36, 40), TEXT_AMBER)
+    draw_badge(draw, (main_x0 + 1350, comm_y0 + 13), "Typed Fetch Client & Reactive Telemetry Store", get_font(14, "semibold"), (251, 191, 36, 40), TEXT_AMBER)
     
     # Connecting Arrows
     draw_bi_arrow(draw, (b1_x0 + b1_w // 2, t1_y1), (b1_x0 + b1_w // 2, comm_y0), fill=BORDER_CYAN, width=3)
@@ -725,8 +725,8 @@ def generate_use_case_diagram():
         },
         {
             "id": "UC-07",
-            "title": "UC-07: Launch Native Tkinter Companion GUI",
-            "desc": "Zero-dependency emergency standalone console",
+            "title": "UC-07: Live WebSocket Telemetry Dashboard",
+            "desc": "Real-time Next.js NOC metrics & bandwidth stream",
             "x": sys_x0 + 60, "y": sys_y0 + 925, "w": 450, "h": 90,
             "color": BORDER_GREEN,
             "connected_actors": ["admin", "eval"]
@@ -892,7 +892,7 @@ def generate_vector_svgs():
   
   <!-- Tier 1 -->
   <rect x="335" y="155" width="2175" height="325" class="tier1" />
-  <text x="360" y="190" class="cyan" font-size="18" font-weight="bold">TIER 1: DUAL PRESENTATION LAYER (USER CLIENTS)</text>
+  <text x="360" y="190" class="cyan" font-size="18" font-weight="bold">TIER 1: WEB PRESENTATION LAYER (NEXT.JS 16 NOC CLIENT)</text>
   <rect x="355" y="215" width="1060" height="245" class="card" />
   <text x="380" y="255" class="title" font-size="18">Next.js 16 Cyber-NOC Web Dashboard (Port 3000)</text>
   <text x="380" y="295" class="text">• Telemetry Visualizations: Real-time Recharts latency spectrum, Area charts &amp; throughput gauges</text>
@@ -901,15 +901,15 @@ def generate_vector_svgs():
   <text x="380" y="400" class="text">• Security Remediation Hub: Vulnerability advisory cards &amp; copy-paste firewall commands</text>
 
   <rect x="1435" y="215" width="1055" height="245" class="card" />
-  <text x="1460" y="255" class="title" font-size="18">Native Python Tkinter Desktop Companion (backend/tkinter_gui.py)</text>
-  <text x="1460" y="295" class="green">• Zero-Node Standalone Mode: Runs instantly on any lab workstation with pure standard library</text>
-  <text x="1460" y="330" class="text">• Tab 1 (Subnet Discovery): Active NIC scoring, ARP cache parser, and live host table</text>
-  <text x="1460" y="365" class="text">• Tab 2 (Precision Ping): 4-packet multi-sequence ping, &lt;1ms normalization, loss and jitter</text>
-  <text x="1460" y="400" class="text">• Tab 3 &amp; 4 (Port Audit &amp; Security): Asynchronous TCP/UDP audit &amp; automated firewall scripts</text>
+  <text x="1460" y="255" class="title" font-size="18">Next.js 16 App Router Views &amp; Live Telemetry Store</text>
+  <text x="1460" y="295" class="green">• /discovery Route: Active NIC scoring, ARP cache parser, and live host inventory table</text>
+  <text x="1460" y="330" class="text">• /connectivity Route: 4-packet multi-sequence ping, &lt;1ms normalization, loss and jitter</text>
+  <text x="1460" y="365" class="text">• /security Route: Asynchronous TCP/UDP port audit &amp; automated firewall scripts</text>
+  <text x="1460" y="400" class="text">• /reports Route: Interactive diagnostic previewer with PDF, CSV, and JSON downloads</text>
 
   <!-- Comm Bus -->
   <rect x="375" y="505" width="2095" height="60" fill="#1a263e" stroke="#a78bfa" stroke-width="2" rx="10" />
-  <text x="400" y="540" class="purple" font-size="16" font-weight="bold">COMMUNICATION PROTOCOL BUS: HTTP REST APIs (Port 8000) • WebSocket Stream ws://host:8000/ws/monitor • In-Process Python Callbacks</text>
+  <text x="400" y="540" class="purple" font-size="16" font-weight="bold">COMMUNICATION PROTOCOL BUS: HTTP REST APIs (Port 8000) • WebSocket Stream ws://host:8000/ws/monitor • Typed Fetch Client</text>
 
   <!-- Tier 2 -->
   <rect x="335" y="590" width="2175" height="540" class="tier2" />

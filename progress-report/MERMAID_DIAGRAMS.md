@@ -11,7 +11,6 @@ flowchart TD
     %% Presentation Tier
     subgraph TIER1["Tier 1: Presentation Layer"]
         WEB["<b>Next.js 16 Web Dashboard</b><br/>Port 3000 • Recharts & React Flow"]
-        TK["<b>Native Python Tkinter GUI</b><br/>backend/tkinter_gui.py • Standalone Console"]
     end
 
     %% Communication Bus
@@ -50,7 +49,7 @@ flowchart TD
     end
 
     %% Flow Connections
-    WEB & TK <-->|"HTTP & WebSocket"| API & WS
+    WEB <-->|"HTTP & WebSocket"| API & WS
     API & WS <--> TIER2
     TIER2 <-->|"SQLModel ORM"| DB
     TIER2 <-->|"Raw Sockets / Probes"| NIC
@@ -69,7 +68,7 @@ flowchart TD
 
 ### Figure 1: NetPulse NOC 3-Tier Distributed System Architecture and OSI Protocol Mapping
 **Explanation:**  
-Figure 1 illustrates the decoupled three-tier distributed client-server architecture of NetPulse NOC and its operational protocol mapping across the 7-Layer OSI model. **Tier 1 (Presentation Layer)** provides dual user access through a modern Next.js 16 Cyber-NOC Web Dashboard featuring Recharts telemetry and React Flow subnet graphs, alongside a standalone native Python Tkinter companion GUI designed for zero-dependency emergency deployment in campus laboratories. **Tier 2 (Application Core)** houses the high-performance Python FastAPI backend, which orchestrates the six modular network engines: physical NIC scoring, Scapy Layer 2 ARP broadcast discovery, 3-tier precision ping QoS math, asynchronous TCP/UDP socket scanning, Wireshark 3-pane packet dissection, and the deterministic security advisor. Communication between Tier 1 and Tier 2 flows across an asynchronous HTTP REST API and a real-time full-duplex WebSocket stream (`/ws/monitor`), while **Tier 3 (Persistence Layer)** utilizes SQLModel ORM to manage local SQLite Write-Ahead Logging (`netpulse.db` WAL mode) with hot-swappable PostgreSQL cloud database pooling, interfacing directly with the physical network adapter and campus LAN endpoints.
+Figure 1 illustrates the decoupled three-tier distributed client-server architecture of NetPulse NOC and its operational protocol mapping across the 7-Layer OSI model. **Tier 1 (Presentation Layer)** provides user access through a modern Next.js 16 Cyber-NOC Web Dashboard featuring Recharts telemetry, React Flow subnet graphs, and a Wireshark 3-pane packet inspector. **Tier 2 (Application Core)** houses the high-performance Python FastAPI backend, which orchestrates the six modular network engines: physical NIC scoring, Scapy Layer 2 ARP broadcast discovery, 3-tier precision ping QoS math, asynchronous TCP/UDP socket scanning, Wireshark 3-pane packet dissection, and the deterministic security advisor. Communication between Tier 1 and Tier 2 flows across an asynchronous HTTP REST API and a real-time full-duplex WebSocket stream (`/ws/monitor`), while **Tier 3 (Persistence Layer)** utilizes SQLModel ORM to manage local SQLite Write-Ahead Logging (`netpulse.db` WAL mode) with hot-swappable PostgreSQL cloud database pooling, interfacing directly with the physical network adapter and campus LAN endpoints.
 
 ---
 
@@ -159,15 +158,14 @@ flowchart LR
         UC7(["UC-07: Security Advisor & Firewall Rules"])
         UC8(["UC-08: Multi-Format Report Export (PDF/CSV)"])
         UC9(["UC-09: Live WebSocket Telemetry Stream"])
-        UC10(["UC-10: Standalone Python Tkinter GUI"])
-        UC11(["UC-11: Campus Lab Simulation Defense"])
+        UC10(["UC-10: Campus Lab Simulation Defense"])
     end
 
     %% Administrator Associations
-    ADMIN --- UC1 & UC2 & UC4 & UC5 & UC6 & UC7 & UC8 & UC9 & UC10
+    ADMIN --- UC1 & UC2 & UC4 & UC5 & UC6 & UC7 & UC8 & UC9
 
     %% Instructor / Evaluator Associations
-    EVAL --- UC4 & UC7 & UC8 & UC10 & UC11
+    EVAL --- UC4 & UC7 & UC8 & UC10
 
     %% Host OS Kernel Associations
     UC1 & UC2 & UC6 & UC7 --- OS

@@ -44,7 +44,7 @@ The project strictly fulfills all five (5) core functional requirements outlined
 4. **Feature 4 (Network Report Generator):** Pure-Python multi-format diagnostic report compilation into styled vector PDF documents (ReportLab Platypus), RFC 4180 CSV spreadsheets, and structured JSON feeds.
 5. **Feature 5 (Security Recommendations):** A deterministic 4-category rule engine flagging weak connectivity links, unreachable hosts, exposed high-risk TCP/UDP ports with ready-to-execute Windows Defender and Linux `iptables` remediation rules, and password hygiene warnings, capped by a 0–100 Network Security Health Index.
 
-Additionally, the system incorporates all eight (8) innovation bonus features: a native Python Tkinter Companion GUI, real-time WebSocket telemetry charts, vector PDF export, an asynchronous email notification engine with a built-in Local Outbox preview, an asynchronous TCP/UDP socket port scanner, a Wireshark 3-pane packet dissector with `.pcap` export, real-time continuous monitoring, and a hybrid SQLite/PostgreSQL cloud database architecture.
+Additionally, the system incorporates seven (7) innovation bonus features: real-time WebSocket telemetry charts, vector PDF export, an asynchronous email notification engine with a built-in Local Outbox preview, an asynchronous TCP/UDP socket port scanner, a Wireshark 3-pane packet dissector with `.pcap` export, real-time continuous monitoring, and a hybrid SQLite/PostgreSQL cloud database architecture.
 
 ---
 
@@ -58,14 +58,13 @@ The system employs a decoupled, three-tier client-server architecture designed f
 
 ```
 ┌────────────────────────────────────────────────────────────────────────────────────────┐
-│                        TIER 1: DUAL USER INTERFACE PRESENTATION                        │
-├───────────────────────────────────────────┬────────────────────────────────────────────┤
-│   Next.js 16 Cyber-NOC Web Dashboard      │   Native Python Tkinter Desktop Companion  │
-│   (Port 3000 — Dark Obsidian Theme,       │   (backend/tkinter_gui.py — Standalone     │
-│   Recharts Visualizations, React Flow)    │   Zero-Node.js Emergency Diagnostic Tool)   │
-└─────────────────────▲─────────────────────┴─────────────────────▲──────────────────────┘
-                      │ HTTP REST / WebSocket Stream              │ In-Process Python API
-┌─────────────────────┴───────────────────────────────────────────┴──────────────────────┐
+│                        TIER 1: WEB USER INTERFACE PRESENTATION                         │
+├────────────────────────────────────────────────────────────────────────────────────────┤
+│   Next.js 16 Cyber-NOC Web Dashboard (Port 3000)                                       │
+│   Dark Obsidian Theme · Recharts Visualizations · React Flow Topology · 3-Pane PCAP   │
+└───────────────────────────────────────────▲────────────────────────────────────────────┘
+                                            │ HTTP REST / WebSocket Stream
+┌───────────────────────────────────────────┴────────────────────────────────────────────┐
 │                  TIER 2: PYTHON FASTAPI HIGH-PERFORMANCE BACKEND (Port 8000)          │
 ├────────────────────────────────────────────────────────────────────────────────────────┤
 │ • Discovery Engine: Smart NIC Scorer, L2 ARP Broadcast, L3/4 Sweeper, IEEE OUI Resolver│
@@ -157,10 +156,10 @@ As of Week 15, all core requirements, technical protocols, and innovation bonus 
 | **Core Feature 3** | Hostname, IP, Avg/Max/Min Latency, Loss | Mathematically rigorous QoS calculator computing Min, Average, Max Latency, sample standard deviation Jitter, and Packet Loss %. Real-time persistence in SQLModel. | **100% COMPLETE** |
 | **Core Feature 4** | Diagnostic Report Generator | Full multi-format exporter: pure-Python ReportLab vector PDF with executive tables, RFC 4180 CSV spreadsheet, and hierarchical JSON telemetry export. | **100% COMPLETE** |
 | **Core Feature 5** | Security Recommendations | Rule-based security advisor covering all 4 syllabus categories: weak connectivity, unreachable hosts, high-risk port firewall hardening, password hygiene, and a 0–100 Security Index. | **100% COMPLETE** |
-| **Bonus 1 & 2** | Tkinter GUI & Dashboard Charts | Standalone native Python Tkinter GUI (`backend/tkinter_gui.py`) + Next.js 16 Web Dashboard with Recharts latency area charts and React Flow subnet topology. | **100% COMPLETE** |
-| **Bonus 3 & 4** | PDF Export & Email Notifications | Server-side vector PDF generation + asynchronous SMTP alert dispatcher (`aiosmtplib`) paired with an offline Local Outbox preview database. | **100% COMPLETE** |
-| **Bonus 5 & 6** | Port Scanner & Wireshark PCAP | Async TCP/UDP socket port scanner with banner grabbing + Wireshark 3-pane packet dissector, 16-byte hex dump inspector, and `.pcap` import/export. | **100% COMPLETE** |
-| **Bonus 7 & 8** | Real-Time Monitor & Cloud Database | High-frequency FastAPI WebSocket (`/ws/monitor`) streaming TX/RX bandwidth every 2s + hybrid SQLModel ORM supporting SQLite WAL and Cloud PostgreSQL. | **100% COMPLETE** |
+| **Bonus 1** | Dashboard Charts & Topology | Next.js 16 Cyber-NOC Web Dashboard with Recharts latency area charts and interactive React Flow subnet topology. | **100% COMPLETE** |
+| **Bonus 2 & 3** | PDF Export & Email Notifications | Server-side vector PDF generation + asynchronous SMTP alert dispatcher (`aiosmtplib`) paired with an offline Local Outbox preview database. | **100% COMPLETE** |
+| **Bonus 4 & 5** | Port Scanner & Wireshark PCAP | Async TCP/UDP socket port scanner with banner grabbing + Wireshark 3-pane packet dissector, 16-byte hex dump inspector, and `.pcap` import/export. | **100% COMPLETE** |
+| **Bonus 6 & 7** | Real-Time Monitor & Cloud Database | High-frequency FastAPI WebSocket (`/ws/monitor`) streaming TX/RX bandwidth every 2s + hybrid SQLModel ORM supporting SQLite WAL and Cloud PostgreSQL. | **100% COMPLETE** |
 
 ---
 
@@ -266,7 +265,7 @@ async def scan_single_port(ip: str, port: int, sem: asyncio.Semaphore, timeout_s
 
 ## 5. Visual Verification & User Interface Screenshots
 
-The NetPulse NOC platform features a synchronized dual-interface ecosystem: a high-density Web NOC Dashboard (Next.js 16) and a native standalone Python Tkinter Companion GUI:
+The NetPulse NOC platform delivers a high-density Next.js 16 Cyber-NOC Web Dashboard:
 
 ---
 
@@ -323,24 +322,21 @@ The NetPulse NOC platform features a synchronized dual-interface ecosystem: a hi
 
 ---
 
-### Figure 7: Security Advisor Remediation & Native Tkinter Companion GUI
+### Figure 7: Security Advisor Remediation & Local Email Outbox
 ```
 +----------------------------------------------------------------------------------------------------+
 | SECURITY ADVISOR (Score: 18/100 - Grade F) | [ Download Official PDF ] [ Send Instructor Email ]   |
 | [CRITICAL] Insecure Telnet Port 23 Open on 192.168.254.1 -> Remediation: Enforce SSHv2            |
 | [HIGH]     SMB Port 445 Exposed on 192.168.254.25        -> Remediation: netsh advfirewall add...  |
 +----------------------------------------------------------------------------------------------------+
-| TKINTER COMPANION GUI (backend/tkinter_gui.py) | Verified: Active NIC=Wi-Fi | Self-Test Passed [OK] |
-| [Tab 1: Subnet Scan]  [Tab 2: Precision Ping]  [Tab 3: Port Audit]  [Tab 4: Security Advisor]      |
-+----------------------------------------------------------------------------------------------------+
 ```
-*Caption:* **Figure 7.** Automated security advisory report displaying severity-ranked vulnerability cards, automated copy-paste firewall remediation rules, and the standalone native Python Tkinter companion application.
+*Caption:* **Figure 7.** Automated security advisory report displaying severity-ranked vulnerability cards, automated copy-paste firewall remediation rules, and email alert dispatch inside the Next.js Web NOC Dashboard.
 
 ---
 
 ## 6. Testing, Evaluation & Experimental Results
 
-The platform was subjected to extensive testing utilizing an automated pytest suite, Tkinter CLI verification, and simulated campus network fault injection:
+The platform was subjected to extensive testing utilizing an automated pytest suite, Next.js build verification, and simulated campus network fault injection:
 * **Automated Unit & Integration Test Suite:** 12 comprehensive pytest suites covering interface detection, 3-tier ping fallbacks, QoS standard deviation math, ReportLab PDF rendering, and port scanning passed with **100% success rate (zero failures)**.
 * **Non-Admin & Missing Npcap Resilience:** When executed without administrative elevation or WinPcap/Npcap drivers, the system gracefully fell back across all tiers (Scapy L2 -> L3 ICMP -> L4 TCP connect -> OS `arp -a` cache) without crashing.
 * **Sub-Millisecond Ping Accuracy:** Verified against loopback (`127.0.0.1`) and high-speed LAN switches; precision regex successfully parsed `time<1ms` Windows responses and normalized them to `0.5ms`, eliminating zero-division runtime errors.

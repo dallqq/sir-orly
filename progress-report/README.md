@@ -32,13 +32,11 @@ This folder contains the complete academic milestone submission package, includi
 The Network Architecture diagram establishes the system's decoupled 3-tier client-server structure and maps its components directly to the 7-Layer OSI model:
 
 ### Key Architectural Components:
-1. **Tier 1: Dual Presentation Layer**
+1. **Tier 1: Web Presentation Layer**
    - **Next.js 16 Cyber-NOC Web Dashboard (Port 3000):** React 19, TypeScript, Tailwind CSS, dark Obsidian theme, Recharts live latency area spectrum, interactive React Flow subnet topology canvas, Wireshark 3-pane packet dissector, and one-click export portals.
-   - **Native Python Tkinter Desktop Companion GUI (`backend/tkinter_gui.py`):** Standalone zero-dependency emergency diagnostic console designed to run out-of-the-box on standard lab workstations without Node.js or npm.
 2. **Communication Protocol Bus:**
    - Asynchronous HTTP/REST APIs (Port 8000: `/api/discovery`, `/api/ping`, `/api/ports`, `/api/security`, `/api/reports`, `/api/wireshark`).
    - High-Frequency WebSocket Stream (`ws://localhost:8000/ws/monitor`) broadcasting live `psutil` network adapter throughput (`TX/RX kbps`) and real-time QoS telemetry every 2 seconds.
-   - Direct In-Process Python Callbacks for the Tkinter Companion GUI.
 3. **Tier 2: Python FastAPI High-Performance Backend Core (Port 8000)**
    - **Discovery Engine:** Smart NIC scorer, Scapy Layer 2 ARP broadcast (`Ether(dst="ff:ff:ff:ff:ff:ff")/ARP(pdst=subnet)`), `/24` subnet safety slicer, offline IEEE OUI vendor database (50,000+ entries), and reverse DNS resolution.
    - **Precision Ping & QoS Engine:** 3-tier ping ladder (Raw ICMP sockets -> Subprocess regex with `<1ms` normalization to `0.5ms` -> TCP-Ping handshake on ports 80/443/445/135/22).
@@ -92,7 +90,7 @@ The System Operational Flowchart charts the deterministic execution lifecycle of
    │ • Evaluate deterministic heuristic rules (Latency >100ms, Loss >5%, 100% Unreachable, Risky Ports)
    │ • Synthesize copy-paste Windows 'netsh advfirewall' and Linux 'iptables' firewall rules
    │ • Calculate 0–100 Network Security Health Index and assign letter grade (A–F)
-   │ • Stream telemetry via WebSocket to Next.js Web Dashboard & Tkinter GUI
+   │ • Stream telemetry via WebSocket to the Next.js Web Dashboard
    │ • Compile ReportLab vector PDF, RFC 4180 CSV, JSON feeds, and async SMTP alert
    │ • Loop continuous 2-second telemetry polling OR terminate session
 ```

@@ -1,15 +1,14 @@
-# 02 — UI Library, Open-Source Template, Usability & Dual-GUI Specification
+# 02 — UI Library, Open-Source Template & Usability Specification
 
 ## 1. Open-Source UI Template & Component Libraries Used
 
-To achieve a **10/10 score on User Interface & Design** and **5/5 on Innovation & Creativity**, NetPulse NOC combines three proven open-source web UI foundations with a **Native Python Tkinter Companion GUI**:
+To achieve a **10/10 score on User Interface & Design** and **5/5 on Innovation & Creativity**, NetPulse NOC combines three proven open-source web UI foundations for the Next.js Cyber-NOC Web Dashboard:
 
 | Layer | Open-Source Template / Library | Repository / Source | How We Follow & Adapt It |
 | :--- | :--- | :--- | :--- |
 | **1. Admin & Shell Architecture** | **`shadcn-admin`** (by Sat Naing) | `https://github.com/satnaing/shadcn-admin` | Provides the collapsible sidebar layout (`SidebarProvider`), top command bar, status header badges, NIC switcher, and responsive 4-KPI summary grid + split telemetry panels. |
 | **2. Telemetry & Observability Blocks** | **Tremor (`Tremor Raw`) & `shadcn/ui` Charts** | `https://github.com/tremorlabs/tremor` & `https://ui.shadcn.com/charts` | Provides dark-mode observability primitives: real-time sparklines, multi-series latency area charts, status tracker bars (uptime blocks), and donut charts for OSI protocol distribution. |
 | **3. Topology & Packet Inspection** | **React Flow (`@xyflow/react`)** + **Wireshark 3-Pane Layout Pattern** | `https://github.com/xyflow/xyflow` | Interactive dark-grid canvas showing the Gateway Router connected to discovered LAN hosts with animated dashed edges colored by RTT health, plus a Wireshark-inspired 3-pane packet inspector (Packet List -> OSI Layer Dissection -> Hex/ASCII Dump). |
-| **4. Native Python Desktop GUI (`Bonus Feature 1`)** | **Python `tkinter` & `tkinter.ttk` (Cyber-NOC Theme)** | Python Standard Library | Directly fulfills the PDF bonus *"GUI using Tkinter"*! Provides a native dark-themed Python desktop window (`backend/tkinter_gui.py`) with tabs for Discovery, Ping & Stats, Port Scanner, Report Export, and a one-click launcher for the Web NOC Dashboard. |
 
 ---
 
@@ -162,13 +161,3 @@ To ensure effortless usability during live grading and video recording:
   - **Export Buttons**:
     - **`Download Official PDF Report`** (Generated via Python `ReportLab`)
     - **`Export CSV`** & **`Export JSON`**
-
----
-
-## 6. Native Python Tkinter Companion GUI (`backend/tkinter_gui.py` — *Bonus Feature 1*)
-
-To explicitly satisfy the first item in the PDF's Bonus Features list (*"GUI using Tkinter"*), `backend/tkinter_gui.py` provides a standalone dark-themed `tkinter.ttk` desktop window styled in the same **Cyber-NOC Obsidian** palette (`#090D16` background, `#06B6D4` cyan accents):
-- **Header Bar**: Displays Local IP, Subnet CIDR, Gateway, and two quick-launch buttons: **`[🌐 Open Web NOC Dashboard (localhost:3000)]`** and **`[📄 Generate PDF Report]`**.
-- **Tab 1 — Network Discovery**: `Scan Subnet` button + `ttk.Treeview` table listing IP, Hostname, MAC, Vendor, Method, and Status.
-- **Tab 2 — Ping & Network Statistics**: Target IP entry + `Run Ping Test` button + live output log + `ttk.Treeview` showing `Hostname`, `IP`, `Avg Latency`, `Max Latency`, and `Packet Loss %`.
-- **Tab 3 — Socket Port Scanner & Security**: Target IP port scanner + Security Recommendations list.

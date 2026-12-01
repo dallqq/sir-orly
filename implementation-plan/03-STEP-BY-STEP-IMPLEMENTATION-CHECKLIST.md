@@ -12,11 +12,11 @@
 - [x] **0.2** Create `implementation-plan/` architecture and step-by-step documentation suite.
 - [x] **0.3** Scaffold `.agents/skills/` workspace skills for agentic development across all modules.
 - [x] **0.4** Configure root `.gitignore` to exclude Python virtual environments (`backend/.venv/`), SQLite runtime databases (`*.db`, `*.db-wal`, `*.db-shm`), and temporary packet captures while keeping `backend/captures/demo_lan_traffic.pcap`.
-- [x] **0.5** Create root launcher scripts (`start-netpulse.ps1` and `README.txt` per PDF Section 4/6 submission requirements) to launch the Python FastAPI server (`port 8000`), Next.js Web NOC frontend (`port 3000`), and optional Native Python Tkinter GUI (`backend/tkinter_gui.py`).
+- [x] **0.5** Create root launcher scripts (`start-netpulse.ps1` and `README.md` per PDF Section 4/6 submission requirements) to launch the Python FastAPI server (`port 8000`) and the Next.js Web NOC frontend (`port 3000`).
 
 ---
 
-## Phase 1: Python FastAPI Backend Core, Hybrid Database & Tkinter Companion
+## Phase 1: Python FastAPI Backend Core & Hybrid Database
 **Assigned Skill:** [`.agents/skills/netpulse-backend-core/SKILL.md`](../.agents/skills/netpulse-backend-core/SKILL.md)
 
 ### 1.1 Python Environment & Dependencies (`backend/`)
@@ -128,9 +128,6 @@
 - [x] **5.3.1** Implement async SMTP dispatcher (`aiosmtplib`) for real email delivery when SMTP credentials are provided, AND automatically record every alert email in `EmailAlertLog` (Local Outbox Preview) so email notifications can be inspected and verified live offline.
 - [x] **5.3.2** Expose `POST /api/v1/security/evaluate`, `GET /api/v1/security/recommendations`, `POST /api/v1/security/alerts/email`, and `GET /api/v1/security/alerts/outbox`.
 
-### 5.4 Bonus Feature 1: Native Python Tkinter Companion GUI (`backend/tkinter_gui.py`)
-- [x] **5.4.1** Implement `backend/tkinter_gui.py` using Python's built-in `tkinter` and `ttk` styled in the Cyber-NOC dark theme (`#090D16` / `#0F172A` / `#06B6D4`), allowing standalone or API-synced execution of Network Discovery, Ping & Statistics, Port Scanning, PDF Report generation, and a 1-click button to open the Next.js Web NOC Dashboard (`http://localhost:3000`).
-
 ---
 
 ## Phase 6: Next.js 16 NOC Dashboard Shell & Real-Time Telemetry Store
@@ -185,6 +182,5 @@
   - `.pcap` generation, upload parsing, and OSI Layer 2–7 dissection (`test_packet_analyzer.py`).
   - Security Recommendation rule triggers across all 4 required PDF categories + Email Outbox (`test_security_advisor.py`).
   - Full diagnostic report generation and valid `%PDF-1.` byte output (`test_report_generator.py`).
-- [x] **8.2** Implement `python backend/tkinter_gui.py --self-test`.
-- [x] **8.3** Run Frontend TypeScript & Next.js production build check (`npm run build`).
-- [x] **8.4** Verify `start-netpulse.ps1` and all CCS 234 Grading Rubric items.
+- [x] **8.2** Run Frontend TypeScript & Next.js production build check (`npm run build`).
+- [x] **8.3** Verify `start-netpulse.ps1` and all CCS 234 Grading Rubric items.

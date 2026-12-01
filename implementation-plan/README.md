@@ -3,7 +3,7 @@
 
 > **Course:** CCS 234 — Communications and Networking (West Visayas State University - CICT)  
 > **Project Title:** Network Monitoring and Performance Analysis System (*Codename: NetPulse NOC*)  
-> **Scope of this Plan:** Full-Stack Application Architecture, Tech Stack, Native Tkinter Control Center + Web NOC UI/UX System, Real-World Edge-Case Resilience, Agentic Development Skills, and Step-by-Step Implementation Checklist (Presentation, Documentation, and Video excluded per instructions).
+> **Scope of this Plan:** Full-Stack Application Architecture, Tech Stack, Next.js Web NOC UI/UX System, Real-World Edge-Case Resilience, Agentic Development Skills, and Step-by-Step Implementation Checklist (Presentation, Documentation, and Video excluded per instructions).
 
 ---
 
@@ -11,10 +11,9 @@
 
 **NetPulse NOC** is an industry-standard, full-stack **Network Monitoring, Traffic Analysis, and Security Diagnostic Platform** engineered specifically to fulfill and exceed every functional, technical, and bonus requirement of the **CCS 234 Final Project**.
 
-To guarantee maximum points across every rubric category (**100/100**) and ensure zero points can ever be deducted for interpretation of the requirements, this architecture pairs three synchronized layers:
+To guarantee maximum points across every rubric category (**100/100**) and ensure zero points can ever be deducted for interpretation of the requirements, this architecture pairs two synchronized layers:
 1. **A Pure Python Network Systems Backend (`FastAPI` + `Socket` + `Scapy` + `Psutil` + `SQLModel`)**: Directly satisfies the syllabus requirement for **Python Network Programming**, **Socket Programming**, **OSI & TCP/IP Protocol Analysis**, and **Wireshark (`.pcap`) Traffic Analysis**.
 2. **A Modern Real-Time NOC/SOC Web Dashboard (`Next.js 16` + `TypeScript` + `Tailwind CSS v4` + `shadcn/ui` + `Tremor` + `React Flow`)**: Built on top of the open-source **`shadcn-admin`** dashboard architecture and styled after **Cloudflare Radar / Grafana Dark NOC Telemetry** interfaces, connected to the Python backend via **REST APIs and bidirectional WebSockets**.
-3. **A Native Python `Tkinter` Companion GUI & System Launcher (`backend/tkinter_gui.py`)**: Directly satisfies the literal PDF bonus bullet *"GUI using Tkinter"*! Provides a native dark-themed Python Tkinter desktop window that can run standalone (executing scans, pings, port scans, and PDF reports directly via the Python engine) OR launch/sync with the Next.js Web NOC Dashboard.
 
 ---
 
@@ -32,18 +31,17 @@ Every feature in this implementation plan maps directly to the grading rubric (*
 | **Feature 4: Network Report Generator** | Generate a report containing:<br>• Date and time<br>• Devices detected<br>• Ping results<br>• Network performance summary | • One-click generation of structured diagnostic reports<br>• Includes session metadata (ISO timestamp, interface, CIDR), discovered device inventory, per-host ping & latency tables, and executive network performance summary<br>• Exportable as **Official PDF**, **CSV**, and **JSON** | • Network Diagnostics & SLA Auditing<br>• Automated Technical Reporting | `security-advisor-and-reports` |
 | **Feature 5: Security Recommendations** | Examples:<br>• Weak connectivity alerts<br>• Unreachable hosts<br>• Basic firewall recommendations<br>• Password security reminders | • Deterministic Rule Engine evaluating scan results, latency anomalies, and open ports<br>• Always evaluates all 4 required categories: Weak Connectivity (high packet loss/latency/jitter), Unreachable Hosts (offline nodes), Firewall Recommendations (exposed risky ports like `21/FTP`, `23/Telnet`, `445/SMB`, `3389/RDP` + baseline firewall rules), and Password Security Reminders (gateway/admin credential hygiene) with severity badges (`CRITICAL`, `HIGH`, `MEDIUM`, `LOW`) | • Network Security Concepts<br>• Attack Surface & Port Exposure Analysis<br>• Hardening & Firewall Policies | `security-advisor-and-reports` |
 
-### 2.2 Bonus & Innovation Features (All 8 Explicitly Included)
+### 2.2 Bonus & Innovation Features (Included)
 
 | # | PDF Bonus Feature | Implementation Strategy in NetPulse NOC | Agentic Skill Mapped |
 | :- | :--- | :--- | :--- |
-| **1** | **GUI using Tkinter** | **Dual-GUI Architecture**: Includes a sleek, dark-themed **Native Python `Tkinter` Control Center & Companion GUI** (`backend/tkinter_gui.py`) with tabs for Quick Subnet Scan, Ping Tester, Port Scanner, Backend Server Status, and a *"Launch Web NOC Dashboard"* button — alongside the **Next.js 16 NOC Web GUI**! | `netpulse-backend-core` & `noc-dashboard-ui` |
-| **2** | **Dashboard Charts** | Real-time RTT Latency Area Charts, Packet Loss Radial Gauges, Bandwidth Throughput (`TX/RX kbps`) Charts, Protocol Breakdown Donut Charts, and Interactive Subnet Topology Map (`Recharts` + `@xyflow/react`) | `noc-dashboard-ui` |
-| **3** | **Export to PDF** | Pure-Python server-side styled Diagnostic PDF Report generator (`ReportLab` Platypus engine) producing multi-page executive & technical tables without external binary dependencies | `security-advisor-and-reports` |
-| **4** | **Email Notification** | Configurable SMTP / App-Password Alert service (`aiosmtplib`) + **Built-in Local Outbox / Preview Mailbox** in the UI & DB so email alerts can be triggered, inspected, and demonstrated live even without classroom internet | `security-advisor-and-reports` |
-| **5** | **Port Scanner** | Async Python `socket` TCP Connect & UDP probe scanner (`asyncio` semaphore pool) scanning common/custom port ranges (`20–1024`, top 25 ports) with Service Banner Grabbing & OSI Layer 4/7 protocol mapping | `connectivity-and-stats-engine` |
-| **6** | **Wireshark Packet Integration** | 1. Live packet capture sniffer (`scapy.sniff`) with BPF filter validation (`tcp`, `udp`, `icmp`, `arp`, `port 80`) + Live Socket Packet Synthesizer fallback if Npcap is missing<br>2. `.pcap` / `.pcapng` upload parser & protocol analyzer<br>3. **Export captured packets to `.pcap`** + **"Launch in Wireshark Desktop"** button (`C:\Program Files\Wireshark\Wireshark.exe`) | `wireshark-pcap-analyzer` |
-| **7** | **Real-time Monitoring** | FastAPI WebSocket (`/ws/monitor`) pushing live ping RTTs, bandwidth throughput counters (`psutil.net_io_counters`), scan progress bars, and host up/down events every 2 seconds | `netpulse-backend-core` |
-| **8** | **Cloud Database Storage** | Dual-mode SQLModel ORM: runs locally on **SQLite WAL** (`netpulse.db`) for zero-internet reliability, AND includes a live **Cloud Database Sync / Connection Manager** supporting **PostgreSQL (Supabase / Neon)** via `DATABASE_URL` or runtime configuration | `netpulse-backend-core` |
+| **1** | **Dashboard Charts** | Real-time RTT Latency Area Charts, Packet Loss Radial Gauges, Bandwidth Throughput (`TX/RX kbps`) Charts, Protocol Breakdown Donut Charts, and Interactive Subnet Topology Map (`Recharts` + `@xyflow/react`) | `noc-dashboard-ui` |
+| **2** | **Export to PDF** | Pure-Python server-side styled Diagnostic PDF Report generator (`ReportLab` Platypus engine) producing multi-page executive & technical tables without external binary dependencies | `security-advisor-and-reports` |
+| **3** | **Email Notification** | Configurable SMTP / App-Password Alert service (`aiosmtplib`) + **Built-in Local Outbox / Preview Mailbox** in the UI & DB so email alerts can be triggered, inspected, and demonstrated live even without classroom internet | `security-advisor-and-reports` |
+| **4** | **Port Scanner** | Async Python `socket` TCP Connect & UDP probe scanner (`asyncio` semaphore pool) scanning common/custom port ranges (`20–1024`, top 25 ports) with Service Banner Grabbing & OSI Layer 4/7 protocol mapping | `connectivity-and-stats-engine` |
+| **5** | **Wireshark Packet Integration** | 1. Live packet capture sniffer (`scapy.sniff`) with BPF filter validation (`tcp`, `udp`, `icmp`, `arp`, `port 80`) + Live Socket Packet Synthesizer fallback if Npcap is missing<br>2. `.pcap` / `.pcapng` upload parser & protocol analyzer<br>3. **Export captured packets to `.pcap`** + **"Launch in Wireshark Desktop"** button (`C:\Program Files\Wireshark\Wireshark.exe`) | `wireshark-pcap-analyzer` |
+| **6** | **Real-time Monitoring** | FastAPI WebSocket (`/ws/monitor`) pushing live ping RTTs, bandwidth throughput counters (`psutil.net_io_counters`), scan progress bars, and host up/down events every 2 seconds | `netpulse-backend-core` |
+| **7** | **Cloud Database Storage** | Dual-mode SQLModel ORM: runs locally on **SQLite WAL** (`netpulse.db`) for zero-internet reliability, AND includes a live **Cloud Database Sync / Connection Manager** supporting **PostgreSQL (Supabase / Neon)** via `DATABASE_URL` or runtime configuration | `netpulse-backend-core` |
 
 ---
 
@@ -67,9 +65,9 @@ To guarantee the application works flawlessly in **every real-world scenario** (
 Read and execute the files in this folder in the following order:
 
 1. [**`01-TECH-STACK-AND-ARCHITECTURE.md`**](./01-TECH-STACK-AND-ARCHITECTURE.md)  
-   Complete specification of the Python + Next.js + Tkinter stack, unified SQLModel database schemas, REST API & WebSocket contracts, and edge-case architecture.
+   Complete specification of the Python + Next.js stack, unified SQLModel database schemas, REST API & WebSocket contracts, and edge-case architecture.
 2. [**`02-UI-THEME-AND-TEMPLATE-GUIDE.md`**](./02-UI-THEME-AND-TEMPLATE-GUIDE.md)  
-   Open-source UI template specification (`shadcn-admin` + `Tremor` NOC Dark Theme), usability enhancements, screen-by-screen blueprints, and the Native Tkinter Companion GUI layout.
+   Open-source UI template specification (`shadcn-admin` + `Tremor` NOC Dark Theme), usability enhancements, and screen-by-screen blueprints for the Next.js Web NOC Dashboard.
 3. [**`03-STEP-BY-STEP-IMPLEMENTATION-CHECKLIST.md`**](./03-STEP-BY-STEP-IMPLEMENTATION-CHECKLIST.md)  
    The master actionable checklist (`- [ ]`) broken down into **9 sequential phases** from project initialization to final verification and submission packaging.
 4. [**`04-AGENTIC-SKILLS-WORKFLOW.md`**](./04-AGENTIC-SKILLS-WORKFLOW.md)  
@@ -81,4 +79,4 @@ Read and execute the files in this folder in the following order:
 7. [**`07-MOBILE-APK-TAURI2-CHAQUOPY-SQLITE.md`**](./07-MOBILE-APK-TAURI2-CHAQUOPY-SQLITE.md)  
    Complete packaging guide for Mobile Android APK distribution using Tauri 2, Next.js 16 static export, embedded CPython runtime via Chaquopy, unprivileged Android networking engine, and private sandbox SQLite.
 8. [**`08-FEATURE-VERIFICATION-AND-AUDIT-REPORT.md`**](./08-FEATURE-VERIFICATION-AND-AUDIT-REPORT.md)  
-   Comprehensive live verification audit report covering all 5 core features, all 8 innovation bonus features, 15 REST API endpoints, Next.js 16 prerendered routes, and native Tkinter GUI self-test.
+   Comprehensive live verification audit report covering all 5 core features, innovation bonus features, 15 REST API endpoints, and Next.js 16 prerendered routes.

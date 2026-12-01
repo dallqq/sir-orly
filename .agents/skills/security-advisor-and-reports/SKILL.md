@@ -4,13 +4,13 @@ description: >-
   Use this skill when implementing Feature 4 (Network Report Generator),
   Feature 5 (Security Recommendations: weak connectivity alerts, unreachable
   hosts, firewall recommendations, password security reminders), Bonus PDF
-  Report Export (ReportLab), Bonus Email Notification Alerts, and Bonus Tkinter GUI (Phase 5).
+  Report Export (ReportLab), and Bonus Email Notification Alerts (Phase 5).
 ---
 
-# Security Advisor, PDF Report Generator, Email Alerts & Tkinter GUI Skill (`Phase 5 — Features 4, 5 & Bonus`)
+# Security Advisor, PDF Report Generator & Email Alerts Skill (`Phase 5 — Features 4, 5 & Bonus`)
 
 ## Overview
-Implements **Feature 4 (Network Report Generator)**, **Feature 5 (Security Recommendations)**, **Bonus PDF Export (`ReportLab`)**, **Bonus Email Notifications (`aiosmtplib` + Local Outbox)**, and **Bonus Native Tkinter Companion GUI (`backend/tkinter_gui.py`)**.
+Implements **Feature 4 (Network Report Generator)**, **Feature 5 (Security Recommendations)**, **Bonus PDF Export (`ReportLab`)**, and **Bonus Email Notifications (`aiosmtplib` + Local Outbox)**.
 
 ## Implementation Rules
 1. **Feature 5 — 4-Category Security Recommendation Engine (`backend/app/services/security_advisor.py`)**:
@@ -37,9 +37,6 @@ Implements **Feature 4 (Network Report Generator)**, **Feature 5 (Security Recom
    - Use **`reportlab`** (`SimpleDocTemplate`, `Table`, `TableStyle`, `Paragraph`) to generate clean, multi-page PDF files saved to `backend/reports/NetPulse_Report_<id>.pdf` and served via `GET /api/v1/reports/{id}/pdf`.
 3. **Bonus — Email Notification Service & Local Outbox (`backend/app/services/email_notifier.py`)**:
    - Use `aiosmtplib` to send formatted HTML alert emails when SMTP credentials are configured, AND always persist the email into `EmailAlertLog` (exposed via `GET /api/v1/security/alerts/outbox`) so the user and professor can view the exact rendered email alert inside the UI even on an offline classroom network.
-4. **Bonus — Native Python Tkinter Companion GUI (`backend/tkinter_gui.py`)**:
-   - Build a dark-themed `tkinter.ttk` desktop window (`#090D16` background, `#06B6D4` accents) with tabs for Network Discovery, Ping & Statistics, Port Scanner & Security, PDF Report generation, and a 1-click button to launch `http://localhost:3000`. Support `--self-test` CLI flag for automated testing.
 
 ## Verification Steps
 1. Run `pytest backend/tests/test_security_advisor.py` and `test_report_generator.py`.
-2. Run `backend\.venv\Scripts\python backend/tkinter_gui.py --self-test` to verify the Tkinter GUI initializes cleanly.

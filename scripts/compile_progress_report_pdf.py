@@ -167,7 +167,7 @@ def compile_pdf():
 
     story.append(Paragraph("2. System Design & Architectural Foundation", style_h1))
     story.append(Paragraph(
-        "The system adheres to a decoupled 3-tier client-server architecture. Tier 1 provides dual presentation via a Next.js 16 Cyber-NOC Web Dashboard (Port 3000) and a standalone native Python Tkinter Companion GUI (backend/tkinter_gui.py). Tier 2 comprises the Python FastAPI backend core (Port 8000) orchestrating Scapy L2 ARP sweeps, 3-tier ping sockets, asyncio port auditing, and ReportLab PDF compiling. Tier 3 leverages SQLModel ORM with primary SQLite WAL local storage and hot-swappable PostgreSQL cloud pooling.",
+        "The system adheres to a decoupled 3-tier client-server architecture. Tier 1 provides user presentation via a Next.js 16 Cyber-NOC Web Dashboard (Port 3000) featuring Recharts telemetry, React Flow subnet topology, and a Wireshark 3-pane packet dissector. Tier 2 comprises the Python FastAPI backend core (Port 8000) orchestrating Scapy L2 ARP sweeps, 3-tier ping sockets, asyncio port auditing, and ReportLab PDF compiling. Tier 3 leverages SQLModel ORM with primary SQLite WAL local storage and hot-swappable PostgreSQL cloud pooling.",
         style_body
     ))
 
@@ -215,7 +215,7 @@ def compile_pdf():
     # PAGE 3: DELIVERABLES TRACEABILITY, TESTING & ROADMAP
     # =========================================================================
     story.append(Paragraph("3. Traceability Matrix of Completed Deliverables (Week 15 Status)", style_h1))
-    story.append(Paragraph("As of Week 15, all five (5) core requirements and eight (8) innovation bonus features are <b>100% completed, verified, and operational</b> in the codebase:", style_body))
+    story.append(Paragraph("As of Week 15, all five (5) core requirements and seven (7) innovation bonus features are <b>100% completed, verified, and operational</b> in the codebase:", style_body))
 
     status_data = [
         [
@@ -255,25 +255,25 @@ def compile_pdf():
             Paragraph("<font color='#059669'><b>100% [OK]</b></font>", style_table_cell),
         ],
         [
-            Paragraph("<b>Bonus 1 &amp; 2</b>", style_table_cell),
-            Paragraph("Native Tkinter GUI &amp; Dashboard", style_table_cell),
-            Paragraph("Native Python Tkinter Companion GUI (zero Node.js) + Next.js 16 Web Dashboard with Recharts telemetry area charts.", style_table_cell),
+            Paragraph("<b>Bonus 1</b>", style_table_cell),
+            Paragraph("Dashboard Charts &amp; Topology", style_table_cell),
+            Paragraph("Next.js 16 Cyber-NOC Web Dashboard with Recharts telemetry area charts and interactive React Flow subnet topology.", style_table_cell),
             Paragraph("<font color='#059669'><b>100% [OK]</b></font>", style_table_cell),
         ],
         [
-            Paragraph("<b>Bonus 3 &amp; 4</b>", style_table_cell),
+            Paragraph("<b>Bonus 2 &amp; 3</b>", style_table_cell),
             Paragraph("PDF Export &amp; Email Alerts", style_table_cell),
             Paragraph("Pure-Python vector PDF generation + async SMTP alert dispatcher (aiosmtplib) paired with an offline Local Outbox database.", style_table_cell),
             Paragraph("<font color='#059669'><b>100% [OK]</b></font>", style_table_cell),
         ],
         [
-            Paragraph("<b>Bonus 5 &amp; 6</b>", style_table_cell),
+            Paragraph("<b>Bonus 4 &amp; 5</b>", style_table_cell),
             Paragraph("Port Scanner &amp; Wireshark PCAP", style_table_cell),
             Paragraph("Async TCP/UDP socket port scanner + Wireshark 3-pane packet dissector, 16-byte hex inspector, and .pcap import/export.", style_table_cell),
             Paragraph("<font color='#059669'><b>100% [OK]</b></font>", style_table_cell),
         ],
         [
-            Paragraph("<b>Bonus 7 &amp; 8</b>", style_table_cell),
+            Paragraph("<b>Bonus 6 &amp; 7</b>", style_table_cell),
             Paragraph("Real-Time Monitor &amp; Cloud DB", style_table_cell),
             Paragraph("FastAPI WebSocket (/ws/monitor) streaming TX/RX bandwidth every 2s + hybrid SQLModel supporting SQLite WAL and PostgreSQL.", style_table_cell),
             Paragraph("<font color='#059669'><b>100% [OK]</b></font>", style_table_cell),
@@ -320,7 +320,7 @@ def compile_pdf():
     story.append(Spacer(1, 8))
 
     story.append(Paragraph(
-        "<b>Student Developer Certification:</b> I hereby certify that the technical details and architecture presented in this progress report accurately reflect the current operational state of the NetPulse NOC project. All five core modules and eight bonus features are fully functional on physical hardware.",
+        "<b>Student Developer Certification:</b> I hereby certify that the technical details and architecture presented in this progress report accurately reflect the current operational state of the NetPulse NOC project. All five core modules and seven bonus features are fully functional on physical hardware.",
         style_caption
     ))
 

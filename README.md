@@ -2,26 +2,24 @@
 
 > **Course:** CCS 234 — Communications and Networking (West Visayas State University — CICT)  
 > **Final Project Codename:** `NetPulse NOC` (`sir-orly`)  
-> **Architecture:** Pure Python Network Engine (`FastAPI` + `Sockets` + `Scapy`) + Next.js 16 Cyber-NOC Web Dashboard + Native Python Tkinter Desktop GUI
+> **Architecture:** Pure Python Network Engine (`FastAPI` + `Sockets` + `Scapy`) + Next.js 16 Cyber-NOC Web Dashboard
 
 ---
 
 ## Executive Overview
 
-**NetPulse NOC** is an industry-grade, full-stack **Network Monitoring, Traffic Inspection, and Security Diagnostic Platform** engineered to satisfy 100% of the **CCS 234 Final Project** specifications and all 8 innovation bonus features.
+**NetPulse NOC** is an industry-grade, full-stack **Network Monitoring, Traffic Inspection, and Security Diagnostic Platform** engineered to satisfy 100% of the **CCS 234 Final Project** specifications and innovation bonus features.
 
 Designed with an **offline-first and multi-environment architecture**, NetPulse NOC works out-of-the-box across varied conditions: home Wi-Fi networks, university computer laboratories with AP client isolation, mobile hotspots, and air-gapped offline environments without administrative privileges.
 
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
-│                   Dual User Interface Ecosystem                        │
-├───────────────────────────────────────┬────────────────────────────────┤
-│   Next.js 16 Cyber-NOC Web GUI       │   Native Python Tkinter GUI    │
-│   (Port 3000 — Dark NOC Telemetry)    │   (backend/tkinter_gui.py)     │
-└───────────────────▲───────────────────┴────────────────▲───────────────┘
-                    │ REST / WebSockets                  │ In-Process
-┌───────────────────┴────────────────────────────────────┴───────────────┐
-│              Python FastAPI Networking Engine (Port 8000)               │
+│              Next.js 16 Cyber-NOC Web Dashboard                        │
+│              (Port 3000 — Dark NOC Telemetry UI)                       │
+└──────────────────────────────────▲─────────────────────────────────────┘
+                                   │ REST / WebSockets
+┌──────────────────────────────────┴─────────────────────────────────────┐
+│              Python FastAPI Networking Engine (Port 8000)              │
 ├────────────────────────────────────────────────────────────────────────┤
 │ • Layer 2 ARP Broadcast Sweep (Scapy) & Layer 3/4 Fallback Probing     │
 │ • 3-Tier Multi-Protocol Ping Engine (Raw ICMP · OS Ping · TCP-Ping)    │
@@ -50,18 +48,17 @@ Every feature is fully implemented and mapped to the CCS 234 syllabus and gradin
 | **Feature 4: Network Report Generator** | Generate a report containing:<br>• Date and time<br>• Devices detected<br>• Ping results<br>• Network performance summary | **Diagnostic Report Generator:**<br>Exports structured audit sessions containing timestamps, active interface details, subnet CIDR, discovered device inventory, ping QoS tables, and executive health summaries in three formats:<br>• **Official Styled PDF** via pure-Python `ReportLab Platypus`<br>• **CSV Spreadsheet** for Excel/Google Sheets<br>• **JSON Payload** for automated parsing |
 | **Feature 5: Security Recommendations** | Evaluates all 4 required categories:<br>• Weak connectivity alerts<br>• Unreachable hosts<br>• Basic firewall recommendations<br>• Password security reminders | **Rule-Based Security Advisor:**<br>• *Weak Connectivity:* Flags packet loss >5%, latency >100ms, or jitter >25ms.<br>• *Unreachable Hosts:* Alerts on offline nodes or dropped hosts.<br>• *Firewall Rules:* Identifies exposed high-risk ports (`21/FTP`, `23/Telnet`, `135/RPC`, `139/445/SMB`, `3306/MySQL`, `3389/RDP`, `5900/VNC`, `6379/Redis`) and provides actionable Windows/Linux firewall commands.<br>• *Password Security:* Flags default gateway credential hygiene, unhardened router admin portals, and default SNMP strings.<br>• *Scoring Engine:* Computes a Network Security Health Index (0–100) and letter grade (A to F). |
 
-### All 8 Innovation & Bonus Features Included
+### Innovation & Bonus Features Included
 
 | # | Bonus Feature | Implementation in NetPulse NOC |
 | :- | :--- | :--- |
-| **1** | **GUI using Tkinter** | **Native Dark-Themed Desktop Companion GUI (`backend/tkinter_gui.py`):** Standalone Python Tkinter (`ttk`) application sharing identical networking engines and database models as the web app. Features Discovery, Ping, Port Scanner, Security Advisor tabs, and a `--self-test` mode. |
-| **2** | **Dashboard Charts** | Real-time RTT latency area charts, packet loss gauges, bandwidth throughput (`TX/RX kbps`) charts, OSI protocol breakdown donut charts, and an interactive Subnet Topology Map connecting Gateway -> Discovered Hosts. |
-| **3** | **Export to PDF** | Pure-Python multi-page diagnostic and security audit report compilation using `ReportLab Platypus` (no headless browser or external OS binaries required). |
-| **4** | **Email Notification** | Asynchronous SMTP alert notifications (`aiosmtplib`) with a built-in **Local Outbox Preview** ensuring alert emails can be triggered, viewed, and graded even without live internet access. |
-| **5** | **Port Scanner** | Async Python TCP/UDP socket scanner with concurrency pools (`asyncio.Semaphore`), non-intrusive service banner grabbing, and OSI Layer 4/7 risk mapping. |
-| **6** | **Wireshark Packet Integration** | **Wireshark 3-Pane Packet Inspector:** Live sniffing (`scapy.sniff` / Socket Synthesizer), BPF filtering, OSI Layers 2–7 dissection, 16-byte hex + ASCII dumps, `.pcap` upload/export, and a *"Launch in Wireshark Desktop"* button. |
-| **7** | **Real-Time Monitoring** | High-performance FastAPI WebSocket (`/ws/monitor`) broadcasting bandwidth throughput (`psutil.net_io_counters`), scan progress, and live ping streams every 2 seconds. |
-| **8** | **Cloud Database Storage** | Dual-mode SQLModel ORM: runs on local **SQLite WAL** (`netpulse.db`) by default for zero-setup offline reliability, with live hot-switching to **Cloud PostgreSQL (Supabase / Neon)**. |
+| **1** | **Dashboard Charts** | Real-time RTT latency area charts, packet loss gauges, bandwidth throughput (`TX/RX kbps`) charts, OSI protocol breakdown donut charts, and an interactive Subnet Topology Map connecting Gateway -> Discovered Hosts. |
+| **2** | **Export to PDF** | Pure-Python multi-page diagnostic and security audit report compilation using `ReportLab Platypus` (no headless browser or external OS binaries required). |
+| **3** | **Email Notification** | Asynchronous SMTP alert notifications (`aiosmtplib`) with a built-in **Local Outbox Preview** ensuring alert emails can be triggered, viewed, and graded even without live internet access. |
+| **4** | **Port Scanner** | Async Python TCP/UDP socket scanner with concurrency pools (`asyncio.Semaphore`), non-intrusive service banner grabbing, and OSI Layer 4/7 risk mapping. |
+| **5** | **Wireshark Packet Integration** | **Wireshark 3-Pane Packet Inspector:** Live sniffing (`scapy.sniff` / Socket Synthesizer), BPF filtering, OSI Layers 2–7 dissection, 16-byte hex + ASCII dumps, `.pcap` upload/export, and a *"Launch in Wireshark Desktop"* button. |
+| **6** | **Real-Time Monitoring** | High-performance FastAPI WebSocket (`/ws/monitor`) broadcasting bandwidth throughput (`psutil.net_io_counters`), scan progress, and live ping streams every 2 seconds. |
+| **7** | **Cloud Database Storage** | Dual-mode SQLModel ORM: runs on local **SQLite WAL** (`netpulse.db`) by default for zero-setup offline reliability, with live hot-switching to **Cloud PostgreSQL (Supabase / Neon)**. |
 
 ---
 
@@ -69,7 +66,6 @@ Every feature is fully implemented and mapped to the CCS 234 syllabus and gradin
 
 ### Backend & Network Systems (Python 3.11+)
 - **Web & WebSocket Framework:** [FastAPI](https://fastapi.tiangolo.com/) + [Uvicorn](https://www.uvicorn.org/) (ASGI high-concurrency server)
-- **Desktop Companion GUI:** Python Standard Library `tkinter` & `ttk`
 - **Packet Sniffing & Synthesis:** [Scapy](https://scapy.net/) (Layer 2 ARP broadcast & packet inspection)
 - **Low-Level Socket Programming:** Python `socket` & `asyncio` (TCP/UDP port scanning, banner grabbing, reverse DNS)
 - **ICMP Ping Engine:** [icmplib](https://github.com/ValentinBELYN/icmplib) + Native OS Subprocess + TCP-Ping Handshake fallback
@@ -118,8 +114,7 @@ sir-orly/
 │   ├── captures/              # Saved & uploaded Wireshark .pcap capture files
 │   ├── reports/               # Compiled PDF diagnostic reports
 │   ├── tests/                 # Automated pytest test suites
-│   ├── requirements.txt       # Python dependencies
-│   └── tkinter_gui.py         # Native Python Tkinter Desktop Companion GUI
+│   └── requirements.txt       # Python dependencies
 ├── implementation-plan/       # Traceability matrix, architecture blueprints & specs
 ├── public/                    # Static assets & demo PCAP captures
 ├── src/
@@ -164,10 +159,7 @@ Run the included PowerShell script from the project root:
 # Launch Backend (Port 8000) and Web Dashboard (Port 3000)
 .\start-netpulse.ps1
 
-# Launch Backend, Web Dashboard, and Native Python Tkinter GUI simultaneously
-.\start-netpulse.ps1 -IncludeTkinter
-
-# Run headless system verification and Tkinter self-test
+# Run headless backend verification test suite
 .\start-netpulse.ps1 -CheckOnly
 ```
 
@@ -209,12 +201,6 @@ npm install
 npm run dev
 ```
 
-#### 3. (Optional) Run the Native Python Tkinter Companion GUI
-Open another terminal:
-```bash
-backend\.venv\Scripts\python backend\tkinter_gui.py
-```
-
 ---
 
 ## 🧪 Testing & Verification
@@ -227,9 +213,6 @@ NetPulse NOC includes an automated test suite verifying each networking subsyste
 
 # Run backend test suite
 pytest backend/tests -v
-
-# Run Tkinter headless verification
-python backend/tkinter_gui.py --self-test
 
 # Verify Next.js production build
 npm run build

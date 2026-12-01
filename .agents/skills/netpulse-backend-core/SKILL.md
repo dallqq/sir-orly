@@ -2,14 +2,14 @@
 name: netpulse-backend-core
 description: >-
   Use this skill when scaffolding or modifying the Python FastAPI backend core,
-  SQLModel database schemas (SQLite/PostgreSQL), the real-time WebSocket
-  telemetry broadcast hub, or the Native Tkinter Companion GUI for NetPulse NOC (Phase 1 & 5).
+  SQLModel database schemas (SQLite/PostgreSQL), or the real-time WebSocket
+  telemetry broadcast hub for NetPulse NOC (Phase 1).
 ---
 
 # NetPulse Backend Core Skill (`Phase 1`)
 
 ## Overview
-This skill governs the foundational Python backend located in `backend/`. It sets up the FastAPI server, hybrid SQLite WAL / Cloud PostgreSQL database (`SQLModel`), the unified real-time WebSocket manager (`/ws/monitor`), and the Native Python `Tkinter` Companion GUI (`backend/tkinter_gui.py`).
+This skill governs the foundational Python backend located in `backend/`. It sets up the FastAPI server, hybrid SQLite WAL / Cloud PostgreSQL database (`SQLModel`), and the unified real-time WebSocket manager (`/ws/monitor`).
 
 ## Implementation Rules
 1. **Directory Structure**: All backend API code resides in `backend/app/`.
