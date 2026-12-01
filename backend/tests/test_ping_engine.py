@@ -1,7 +1,68 @@
 """Tests for Features 2 & 3: 3-Tier Ping Engine & QoS Statistics Calculation."""
 import pytest
-from sqlmodel import Session
-from app.services.ping_engine import calculate_qos_metrics, ping_host
+from sqlmodel import Session, select
+from app.models.telemetry import HostQoSStats
+from app.services import ping_engine
+from app.services.ping_engine import (
+    build_os_ping_args,
+    calculate_qos_metrics,
+    parse_ping_rtt_ms,
+    ping_host,
+)
+
+
+def test_parse_ping_rtt_and_cross_platform_args() -> None:
+    assert parse_ping_rtt_ms("Reply from 127.0.0.1: bytes=32 time<1ms TTL=128") == 0.5
+    assert parse_ping_rtt_ms("Reply from 192.168.1.1: bytes=32 time=14ms TTL=64") == 14.0
+    assert parse_ping_rtt_ms("64 bytes from 8.8.8.8: icmp_seq=1 ttl=57 time=12.4 ms") == 12.4
+    assert parse_ping_rtt_ms("Request timed out.") is None
+
+    win_args = build_os_ping_args("192.168.1.1", packet_size=64, timeout_ms=1200, platform_name="win32")
+    assert win_args == ["ping", "-n", "1", "-l", "64", "-w", "1200", "192.168.1.1"]
+
+    linux_args = build_os_ping_args("192.168.1.1", packet_size=64, timeout_ms=1200, platform_name="linux")
+    assert linux_args == ["ping", "-c", "1", "-s", "64", "-W", "2", "192.168.1.1"]
+
+    mac_args = build_os_ping_args("192.168.1.1", packet_size=64, timeout_ms=1200, platform_name="darwin")
+    assert mac_args == ["ping", "-c", "1", "-s", "64", "-W", "1200", "192.168.1.1"]
+
+
+@pytest.mark.asyncio
+async def test_repeated_ping_keeps_sent_recv_consistent_with_loss(
+    db_session: Session,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Run 1: 1 dropped out of 2 (50% loss)
+    run1_replies = iter([(10.0, 64), (None, None)])
+
+    async def fake_icmp_run1(_ip: str, _size: int, _timeout: float):
+        return next(run1_replies)
+
+    async def fake_none(*_args, **_kwargs):
+        return None, None
+
+    monkeypatch.setattr(ping_engine, "_single_icmplib_ping", fake_icmp_run1)
+    monkeypatch.setattr(ping_engine, "_single_os_ping", fake_none)
+    monkeypatch.setattr(ping_engine, "_single_tcp_ping", fake_none)
+
+    await ping_host(session=db_session, target_ip="10.0.0.5", count=2, protocol="icmp")
+    row1 = db_session.exec(select(HostQoSStats).where(HostQoSStats.ip_address == "10.0.0.5")).first()
+    assert row1 is not None
+    assert row1.packets_sent == 2
+    assert row1.packets_received == 1
+    assert row1.packet_loss_pct == 50.0
+
+    # Run 2: 2/2 succeeded (0% loss) — Sent/Recv must match latest run (2/2, 0.0%)
+    async def fake_icmp_run2(_ip: str, _size: int, _timeout: float):
+        return 8.0, 64
+
+    monkeypatch.setattr(ping_engine, "_single_icmplib_ping", fake_icmp_run2)
+    await ping_host(session=db_session, target_ip="10.0.0.5", count=2, protocol="icmp")
+    row2 = db_session.exec(select(HostQoSStats).where(HostQoSStats.ip_address == "10.0.0.5")).first()
+    assert row2 is not None
+    assert row2.packets_sent == 2
+    assert row2.packets_received == 2
+    assert row2.packet_loss_pct == 0.0
 
 
 def test_calculate_qos_metrics_normal_and_total_loss() -> None:

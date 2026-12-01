@@ -61,6 +61,12 @@ HIGH_RISK_PORTS: dict[int, tuple[str, str, str, str]] = {
         "Redis listener TCP 6379 is reachable on the LAN and often runs without authentication by default.",
         "Enable `protected-mode yes`, set `requirepass`, and bind Redis to 127.0.0.1.",
     ),
+    161: (
+        "HIGH",
+        "SNMP Network Management Service Exposed (UDP Port 161)",
+        "SNMPv1/v2c over UDP 161 transmits community strings (such as 'public') in cleartext, allowing device enumeration and topology leakage.",
+        "Upgrade to SNMPv3 with authentication and encryption, rotate community strings, and restrict UDP 161 to management hosts.",
+    ),
     80: (
         "MEDIUM",
         "Unencrypted HTTP Web Service Active (Port 80)",
@@ -82,6 +88,57 @@ def compute_grade(score: int) -> str:
     return "F"
 
 
+def _compute_score_from_alerts(alerts: list[SecurityAlert]) -> int:
+    """Compute deterministic 0–100 security score from unresolved SecurityAlert rows."""
+    score = 100
+    for a in alerts:
+        if a.is_resolved:
+            continue
+        if a.category == "CONNECTIVITY":
+            if a.severity == "HIGH":
+                score -= 8
+            elif a.severity == "MEDIUM":
+                score -= 4
+        elif a.category == "AVAILABILITY":
+            if a.severity == "HIGH":
+                score -= 7
+        elif a.category == "FIREWALL" and a.target_ip != "Subnet-Wide":
+            if a.severity == "CRITICAL":
+                score -= 12
+            elif a.severity == "HIGH":
+                score -= 7
+            elif a.severity == "MEDIUM":
+                score -= 3
+    return max(0, min(100, score))
+
+
+def _format_security_summary(alerts: list[SecurityAlert], evaluated_at: datetime) -> dict[str, Any]:
+    """Assemble standardized Security Advisor response payload from SecurityAlert rows."""
+    final_score = _compute_score_from_alerts(alerts)
+    grade = compute_grade(final_score)
+
+    by_category: dict[str, int] = {
+        "CONNECTIVITY": 0,
+        "AVAILABILITY": 0,
+        "FIREWALL": 0,
+        "AUTHENTICATION": 0,
+    }
+    by_severity: dict[str, int] = {"CRITICAL": 0, "HIGH": 0, "MEDIUM": 0, "LOW": 0}
+    for a in alerts:
+        by_category[a.category] = by_category.get(a.category, 0) + 1
+        by_severity[a.severity] = by_severity.get(a.severity, 0) + 1
+
+    return {
+        "security_score": final_score,
+        "security_grade": grade,
+        "evaluated_at": evaluated_at.isoformat(),
+        "total_alerts": len(alerts),
+        "category_counts": by_category,
+        "severity_counts": by_severity,
+        "recommendations": [a.model_dump() for a in alerts],
+    }
+
+
 def evaluate_network_security(session: Session) -> dict[str, Any]:
     """Run deterministic rules across all 4 required PDF categories and persist `SecurityAlert` rows."""
     devices = session.exec(select(DiscoveredDevice)).all()
@@ -98,7 +155,6 @@ def evaluate_network_security(session: Session) -> dict[str, Any]:
 
     new_alerts: list[SecurityAlert] = []
     now = datetime.now(timezone.utc)
-    score = 100
 
     # =========================================================================
     # CATEGORY 1: CONNECTIVITY ("Weak connectivity alerts")
@@ -110,7 +166,6 @@ def evaluate_network_security(session: Session) -> dict[str, Any]:
         if q.packet_loss_pct > 0.0 or q.avg_latency_ms > 80.0 or q.jitter_ms > 25.0:
             connectivity_findings += 1
             sev = "HIGH" if (q.packet_loss_pct >= 10.0 or q.avg_latency_ms > 150.0) else "MEDIUM"
-            score -= 8 if sev == "HIGH" else 4
             new_alerts.append(
                 SecurityAlert(
                     category="CONNECTIVITY",
@@ -162,7 +217,6 @@ def evaluate_network_security(session: Session) -> dict[str, Any]:
         q = qos_by_ip.get(d.ip_address)
         if not d.is_online or (q and q.packet_loss_pct >= 100.0):
             unreachable_ips.add(d.ip_address)
-            score -= 7
             new_alerts.append(
                 SecurityAlert(
                     category="AVAILABILITY",
@@ -187,7 +241,6 @@ def evaluate_network_security(session: Session) -> dict[str, Any]:
     for q in qos_list:
         if q.packet_loss_pct >= 100.0 and q.ip_address not in unreachable_ips:
             unreachable_ips.add(q.ip_address)
-            score -= 7
             new_alerts.append(
                 SecurityAlert(
                     category="AVAILABILITY",
@@ -233,7 +286,8 @@ def evaluate_network_security(session: Session) -> dict[str, Any]:
         if p.port in HIGH_RISK_PORTS:
             firewall_findings += 1
             sev, title_prefix, desc, rec = HIGH_RISK_PORTS[p.port]
-            score -= 12 if sev == "CRITICAL" else (7 if sev == "HIGH" else 3)
+            proto = (p.protocol or "TCP").upper()
+            proto_lower = proto.lower()
             host_obj = dev_by_ip.get(p.ip_address)
             h_name = host_obj.hostname if host_obj else p.ip_address
             new_alerts.append(
@@ -246,8 +300,8 @@ def evaluate_network_security(session: Session) -> dict[str, Any]:
                     description=f"{desc} (Banner: '{p.banner}')",
                     recommendation=rec,
                     remediation_command=(
-                        f'netsh advfirewall firewall add rule name="Block_TCP_{p.port}" '
-                        f"dir=in action=block protocol=TCP localport={p.port}  # Or Linux: sudo ufw deny {p.port}/tcp"
+                        f'netsh advfirewall firewall add rule name="Block_{proto}_{p.port}" '
+                        f"dir=in action=block protocol={proto} localport={p.port}  # Or Linux: sudo ufw deny {p.port}/{proto_lower}"
                     ),
                     is_resolved=False,
                     created_at=now,
@@ -263,7 +317,7 @@ def evaluate_network_security(session: Session) -> dict[str, Any]:
             hostname="All Subnet Endpoints",
             title="Baseline Host Firewall Policy & Least-Privilege Port Hardening",
             description=(
-                f"Evaluated {len(open_ports)} open TCP service port(s) across the subnet "
+                f"Evaluated {len(open_ports)} open TCP/UDP service port(s) across the subnet "
                 f"({firewall_findings} high/medium exposure port(s) flagged)."
             ),
             recommendation=(
@@ -336,33 +390,21 @@ def evaluate_network_security(session: Session) -> dict[str, Any]:
             )
         )
 
-    final_score = max(18, min(100, score))
-    grade = compute_grade(final_score)
-
     for alert in new_alerts:
         session.add(alert)
     session.commit()
     for alert in new_alerts:
         session.refresh(alert)
 
-    by_category: dict[str, int] = {
-        "CONNECTIVITY": 0,
-        "AVAILABILITY": 0,
-        "FIREWALL": 0,
-        "AUTHENTICATION": 0,
-    }
-    by_severity: dict[str, int] = {"CRITICAL": 0, "HIGH": 0, "MEDIUM": 0, "LOW": 0}
-    for a in new_alerts:
-        by_category[a.category] = by_category.get(a.category, 0) + 1
-        by_severity[a.severity] = by_severity.get(a.severity, 0) + 1
+    return _format_security_summary(new_alerts, evaluated_at=now)
 
-    return {
-        "security_score": final_score,
-        "security_grade": grade,
-        "evaluated_at": now.isoformat(),
-        "total_alerts": len(new_alerts),
-        "category_counts": by_category,
-        "severity_counts": by_severity,
-        "recommendations": [a.model_dump() for a in new_alerts],
-    }
+
+def get_persisted_security_recommendations(session: Session) -> dict[str, Any]:
+    """Read persisted SecurityAlert rows without mutating the DB (auto-evaluating only if empty)."""
+    alerts = list(session.exec(select(SecurityAlert).order_by(SecurityAlert.id)).all())
+    if not alerts:
+        return evaluate_network_security(session)
+
+    latest_ts = max((a.created_at for a in alerts if a.created_at), default=datetime.now(timezone.utc))
+    return _format_security_summary(alerts, evaluated_at=latest_ts)
 

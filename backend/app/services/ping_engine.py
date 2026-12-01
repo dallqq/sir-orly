@@ -1,8 +1,10 @@
 """Features 2 & 3: 3-Tier Multi-Protocol Ping Engine & QoS Statistics Aggregator."""
 import asyncio
 from datetime import datetime, timezone
+import math
 import re
 import socket
+import sys
 import time
 from typing import Any
 from sqlmodel import Session, select
@@ -11,6 +13,38 @@ from app.models.telemetry import HostQoSStats, PingSample
 from app.services.ws_manager import ws_manager
 
 TCP_PING_PORTS = (80, 443, 445, 135, 22, 8000, 3000)
+
+_SUB_MS_RE = re.compile(r"(?:time|zeit|tiempo|temps)\s*<\s*1\s*ms", re.IGNORECASE)
+_RTT_MS_RE = re.compile(r"(?:time|zeit|tiempo|temps)\s*=\s*(\d+(?:\.\d+)?)\s*ms", re.IGNORECASE)
+
+
+def build_os_ping_args(
+    ip_str: str,
+    packet_size: int = 32,
+    timeout_ms: int = 1200,
+    platform_name: str | None = None,
+) -> list[str]:
+    """Build cross-platform single-packet ping CLI arguments for Windows, macOS, and Linux."""
+    plat = (platform_name or sys.platform).lower()
+    size = max(16, min(int(packet_size), 1400))
+    safe_timeout_ms = max(250, int(timeout_ms))
+
+    if plat.startswith("win"):
+        return ["ping", "-n", "1", "-l", str(size), "-w", str(safe_timeout_ms), ip_str]
+    if plat == "darwin":
+        return ["ping", "-c", "1", "-s", str(size), "-W", str(safe_timeout_ms), ip_str]
+    timeout_sec = max(1, math.ceil(safe_timeout_ms / 1000.0))
+    return ["ping", "-c", "1", "-s", str(size), "-W", str(timeout_sec), ip_str]
+
+
+def parse_ping_rtt_ms(output: str) -> float | None:
+    """Parse RTT (ms) from Windows/POSIX ping output, normalizing sub-millisecond `time<1ms` to 0.5ms."""
+    if _SUB_MS_RE.search(output):
+        return 0.5
+    m_time = _RTT_MS_RE.search(output)
+    if not m_time:
+        return None
+    return round(float(m_time.group(1)), 2)
 
 
 async def _single_tcp_ping(ip_str: str, timeout_s: float) -> tuple[float | None, int | None]:
@@ -38,15 +72,9 @@ async def _single_tcp_ping(ip_str: str, timeout_s: float) -> tuple[float | None,
 async def _single_os_ping(ip_str: str, packet_size: int, timeout_ms: int) -> tuple[float | None, int | None]:
     """Tier 2: Native Windows/POSIX `ping` subprocess parser handling both `time=12ms` and `time<1ms`."""
     try:
+        args = build_os_ping_args(ip_str, packet_size=packet_size, timeout_ms=timeout_ms)
         proc = await asyncio.create_subprocess_exec(
-            "ping",
-            "-n",
-            "1",
-            "-l",
-            str(max(16, min(packet_size, 1400))),
-            "-w",
-            str(max(250, timeout_ms)),
-            ip_str,
+            *args,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
         )
@@ -60,10 +88,9 @@ async def _single_os_ping(ip_str: str, packet_size: int, timeout_ms: int) -> tup
         if "ttl=" not in lower_out and "time=" not in lower_out and "time<" not in lower_out:
             return None, None
 
-        m_time = re.search(r"time[=<]\s*(\d+(?:\.\d+)?)\s*ms", output, re.IGNORECASE)
-        if not m_time:
+        rtt = parse_ping_rtt_ms(output)
+        if rtt is None:
             return None, None
-        rtt = round(float(m_time.group(1)), 2)
 
         m_ttl = re.search(r"ttl=(\d+)", output, re.IGNORECASE)
         ttl = int(m_ttl.group(1)) if m_ttl else None
@@ -217,8 +244,8 @@ async def ping_host(
     qos = session.exec(select(HostQoSStats).where(HostQoSStats.ip_address == clean_ip)).first()
     if qos:
         qos.hostname = hostname
-        qos.packets_sent += count
-        qos.packets_received += len(rtts)
+        qos.packets_sent = count
+        qos.packets_received = len(rtts)
         qos.packet_loss_pct = metrics["packet_loss_pct"]
         qos.min_latency_ms = metrics["min_latency_ms"]
         qos.avg_latency_ms = metrics["avg_latency_ms"]

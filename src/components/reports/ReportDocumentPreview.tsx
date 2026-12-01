@@ -6,6 +6,7 @@ import type {
   DiagnosticReportMeta,
   DiscoveredDevice,
   HostQoSStats,
+  PortScanResult,
   SecurityAlert,
 } from "@/types/netpulse";
 import { motion } from "motion/react";
@@ -27,6 +28,7 @@ export interface ReportPayload {
   };
   devices_detected?: DiscoveredDevice[];
   ping_results?: HostQoSStats[];
+  open_ports?: PortScanResult[];
   security_recommendations?: SecurityAlert[];
 }
 
@@ -39,6 +41,7 @@ export function ReportDocumentPreview({
 }) {
   const detectedDevices = payload?.devices_detected || [];
   const pingResults = payload?.ping_results || [];
+  const openPorts = payload?.open_ports || [];
   const secRecs = payload?.security_recommendations || [];
 
   return (
@@ -353,18 +356,88 @@ export function ReportDocumentPreview({
 
       {/* 5. Open Ports & Security Recommendations Summary */}
       <div className="space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="px-3 py-1 rounded-full text-xs font-typewriter font-semibold bg-blue-50 text-blue-700 uppercase tracking-wider">
               Section 4
             </span>
             <h3 className="text-sm font-heading font-semibold text-slate-900">
-              Open Ports &amp; Security Recommendations
+              Open TCP/UDP Ports &amp; Security Recommendations
             </h3>
           </div>
-          <span className="px-3 py-1 rounded-full text-xs font-typewriter font-medium bg-slate-100 text-slate-600">
-            {secRecs.length} Advisories Logged
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="px-3 py-1 rounded-full text-xs font-typewriter font-medium bg-blue-50 text-blue-700">
+              {openPorts.length} Open Ports
+            </span>
+            <span className="px-3 py-1 rounded-full text-xs font-typewriter font-medium bg-slate-100 text-slate-600">
+              {secRecs.length} Advisories Logged
+            </span>
+          </div>
+        </div>
+
+        {/* Open TCP/UDP Ports Inventory Table */}
+        <div className="rounded-2xl border border-slate-200/80 overflow-hidden bg-white shadow-2xs">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs font-typewriter">
+              <thead>
+                <tr className="bg-slate-50/90 border-b border-slate-100 text-slate-500 font-heading font-semibold uppercase text-[11px] tracking-wider">
+                  <th className="py-3 px-3.5">Host IP</th>
+                  <th className="py-3 px-3.5">Port / Proto</th>
+                  <th className="py-3 px-3.5">Service</th>
+                  <th className="py-3 px-3.5">Banner</th>
+                  <th className="py-3 px-3.5">OSI Layer</th>
+                  <th className="py-3 px-3.5">Risk</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {openPorts.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="py-6 text-center text-slate-400 font-sans">
+                      No open TCP/UDP ports recorded in this snapshot. Run a Socket Port Scan to populate findings.
+                    </td>
+                  </tr>
+                ) : (
+                  openPorts.map((p, idx) => (
+                    <tr
+                      key={`${p.ip_address}-${p.port}-${p.protocol}-${idx}`}
+                      className="hover:bg-blue-50/20 transition-colors"
+                    >
+                      <td className="py-3 px-3.5 text-blue-600 font-semibold">
+                        {p.ip_address || "--"}
+                      </td>
+                      <td className="py-3 px-3.5 text-slate-900 font-semibold">
+                        {p.port} / {p.protocol || "TCP"}
+                      </td>
+                      <td className="py-3 px-3.5 text-slate-800 font-heading font-medium">
+                        {p.service_name || "--"}
+                      </td>
+                      <td className="py-3 px-3.5 text-slate-500 max-w-xs truncate" title={p.banner || ""}>
+                        {p.banner || "--"}
+                      </td>
+                      <td className="py-3 px-3.5 text-blue-700 font-sans text-[11px]">
+                        {p.osi_layer || "--"}
+                      </td>
+                      <td className="py-3 px-3.5">
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-typewriter font-bold uppercase tracking-wider ${
+                            p.risk_level === "CRITICAL"
+                              ? "bg-rose-50 text-rose-700"
+                              : p.risk_level === "HIGH"
+                              ? "bg-amber-50 text-amber-700"
+                              : p.risk_level === "MEDIUM"
+                              ? "bg-blue-50 text-blue-700"
+                              : "bg-slate-100 text-slate-700"
+                          }`}
+                        >
+                          {p.risk_level || "LOW"}
+                        </span>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
 
         {secRecs.length === 0 ? (

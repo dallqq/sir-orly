@@ -131,7 +131,7 @@ function ConnectivityWorkspace() {
         postStatusNotice(
           "success",
           "Socket Port Scan Completed",
-          `Found ${res.results.length} open TCP ports on ${ipToScan}.`
+          `Found ${res.results.length} open TCP/UDP ports on ${ipToScan} (${res.ports_scanned} probed).`
         );
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : "Failed to complete port scan.";
@@ -652,9 +652,10 @@ function ConnectivityWorkspace() {
                     onChange={(e) => setPortPreset(e.target.value)}
                     className="w-full bg-[#F8FAFC] border border-slate-200 rounded-2xl px-4 py-2.5 text-xs font-heading font-medium text-slate-800"
                   >
-                    <option value="quick">Quick Top 25 Enterprise Ports</option>
-                    <option value="standard">Standard Well-Known Ports (20–1024)</option>
-                    <option value="custom">Custom Port List / Range</option>
+                    <option value="quick">Quick Top 25 TCP + Core UDP Ports</option>
+                    <option value="standard">Standard Well-Known TCP (20–1024) + Core UDP</option>
+                    <option value="udp">Core UDP Services (DNS, DHCP, NTP, SNMP, mDNS)</option>
+                    <option value="custom">Custom TCP Port List / Range</option>
                   </select>
                 </div>
 
@@ -704,7 +705,7 @@ function ConnectivityWorkspace() {
                 className="px-6 py-3 rounded-full hyper-hero-gradient hover:brightness-105 disabled:opacity-50 text-white font-heading font-semibold text-xs cursor-pointer shrink-0 shadow-xs shadow-blue-500/20"
               >
                 {isScanningPorts
-                  ? "Scanning TCP Sockets..."
+                  ? "Scanning TCP/UDP Sockets..."
                   : "Launch Socket Port Scan"}
               </motion.button>
             </div>

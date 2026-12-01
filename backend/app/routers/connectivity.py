@@ -21,9 +21,11 @@ class PingRequest(BaseModel):
 
 class PortScanRequest(BaseModel):
     target_ip: str
-    preset: str = "quick"  # "quick" | "standard" | "custom"
+    preset: str = "quick"  # "quick" | "standard" | "udp" | "custom"
     ports: Optional[Union[str, list[int]]] = None
     timeout_s: float = 0.65
+    include_udp: Optional[bool] = None
+    udp_ports: Optional[list[int]] = None
 
 
 @router.post("/ping")
@@ -77,7 +79,7 @@ async def run_socket_port_scan(
     payload: PortScanRequest,
     session: Session = Depends(get_session),
 ) -> dict[str, Any]:
-    """Execute async TCP socket port scan with service banner grabbing and OSI Layer 4/7 mapping."""
+    """Execute async TCP/UDP socket port scan with service banner grabbing and OSI Layer 4/7 mapping."""
     if not payload.target_ip.strip():
         raise HTTPException(status_code=400, detail="target_ip is required.")
     return await scan_host_ports(
@@ -86,6 +88,8 @@ async def run_socket_port_scan(
         preset=payload.preset,
         ports=payload.ports,
         timeout_s=payload.timeout_s,
+        include_udp=payload.include_udp,
+        udp_ports=payload.udp_ports,
     )
 
 

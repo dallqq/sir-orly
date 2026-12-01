@@ -39,11 +39,15 @@ export const connectivityApi = {
     preset?: string;
     ports?: string | number[];
     timeout_s?: number;
+    include_udp?: boolean;
+    udp_ports?: number[];
   }) =>
     apiFetch<{
       target_ip: string;
       hostname: string;
       ports_scanned: number;
+      tcp_ports_scanned?: number;
+      udp_ports_scanned?: number;
       open_ports_count: number;
       scanned_at: string;
       results: PortScanResult[];
@@ -53,7 +57,7 @@ export const connectivityApi = {
         method: "POST",
         body: JSON.stringify(params),
       },
-      25000
+      45000
     ),
 
   getHostPorts: (ip: string) =>

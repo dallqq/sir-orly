@@ -195,8 +195,49 @@ def _generate_pdf_file(report_row: DiagnosticReport, payload: dict[str, Any], ou
     story.append(ping_table)
     story.append(Spacer(1, 8))
 
-    # 5. Security Recommendations Summary (Feature 5)
-    story.append(Paragraph("4. Security & Connectivity Recommendations", section_style))
+    # 5. Open TCP/UDP Ports & Service Banners Table (Bonus Port Scanner)
+    story.append(Paragraph("4. Open TCP/UDP Ports & Service Banners", section_style))
+    cell_style = ParagraphStyle("PortCell", parent=styles["Normal"], fontSize=7.5, leading=9.5)
+    port_rows: list[list[Any]] = [
+        ["Host IP", "Port / Proto", "Service", "Banner", "OSI Layer Mapping", "Risk"]
+    ]
+    for p in payload.get("open_ports", []):
+        port_rows.append(
+            [
+                str(p.get("ip_address", "")),
+                f"{p.get('port', '')}/{p.get('protocol', 'TCP')}",
+                str(p.get("service_name", ""))[:20],
+                Paragraph(str(p.get("banner") or "--")[:120], cell_style),
+                Paragraph(str(p.get("osi_layer") or "--")[:120], cell_style),
+                str(p.get("risk_level", "LOW")),
+            ]
+        )
+    if len(port_rows) == 1:
+        port_rows.append(["No open ports scanned", "-", "-", "-", "-", "-"])
+
+    port_table = Table(
+        port_rows,
+        colWidths=[1.05 * inch, 0.8 * inch, 1.05 * inch, 1.65 * inch, 1.95 * inch, 0.8 * inch],
+    )
+    port_table.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0284C7")),
+                ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+                ("FONTSIZE", (0, 0), (-1, -1), 8),
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F8FAFC")]),
+                ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#CBD5E1")),
+                ("PADDING", (0, 0), (-1, -1), 4),
+            ]
+        )
+    )
+    story.append(port_table)
+    story.append(Spacer(1, 8))
+
+    # 6. Security Recommendations Summary (Feature 5)
+    story.append(Paragraph("5. Security & Connectivity Recommendations", section_style))
     sec_rows = [["Category", "Severity", "Target", "Finding & Actionable Recommendation"]]
     for a in payload.get("security_recommendations", []):
         cell_p = Paragraph(
@@ -237,12 +278,13 @@ def generate_diagnostic_report(session: Session, title: str | None = None) -> di
     now = datetime.now(timezone.utc)
     nic_info = get_network_interfaces()["active_interface"]
 
+    # Ensure Security Recommendations are freshly evaluated BEFORE querying ORM rows
+    # (evaluate_network_security commits, which would otherwise expire previously loaded SQLModel rows)
+    sec_eval = evaluate_network_security(session)
+
     devices = session.exec(select(DiscoveredDevice)).all()
     qos_stats = session.exec(select(HostQoSStats)).all()
     open_ports = session.exec(select(PortScanResult).where(PortScanResult.state == "OPEN")).all()
-
-    # Ensure Security Recommendations are freshly evaluated
-    sec_eval = evaluate_network_security(session)
     alerts = session.exec(select(SecurityAlert)).all()
 
     total_devs = len(devices)
@@ -386,6 +428,23 @@ def export_report_csv(report_row: DiagnosticReport) -> str:
                 a.get("title"),
                 a.get("recommendation"),
                 a.get("remediation_command"),
+            ]
+        )
+    writer.writerow([])
+
+    writer.writerow(["[SECTION 4: OPEN TCP/UDP PORTS]"])
+    writer.writerow(["Host IP", "Port", "Protocol", "State", "Service Name", "Banner", "OSI Layer", "Risk Level"])
+    for p in payload.get("open_ports", []):
+        writer.writerow(
+            [
+                p.get("ip_address"),
+                p.get("port"),
+                p.get("protocol"),
+                p.get("state"),
+                p.get("service_name"),
+                p.get("banner"),
+                p.get("osi_layer"),
+                p.get("risk_level"),
             ]
         )
 

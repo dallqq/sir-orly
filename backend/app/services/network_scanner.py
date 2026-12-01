@@ -14,6 +14,7 @@ from app.models.security import SecurityAlert
 from app.models.telemetry import HostQoSStats, PortScanResult
 from app.services.interface_detector import get_network_interfaces
 from app.services.oui_lookup import lookup_mac_vendor, normalize_mac
+from app.services.ping_engine import build_os_ping_args, parse_ping_rtt_ms
 from app.services.ws_manager import ws_manager
 
 QUICK_PROBE_PORTS = (80, 443, 135, 445, 22)
@@ -89,23 +90,18 @@ async def _probe_single_host_l3_l4(ip_str: str, sem: asyncio.Semaphore) -> dict[
             except Exception:  # noqa: BLE001
                 continue
 
-        # Step B: Quick 1-packet OS ICMP ping
+        # Step B: Quick 1-packet OS ICMP ping (cross-platform flags & <1ms normalization)
         try:
+            ping_args = build_os_ping_args(ip_str, packet_size=32, timeout_ms=280)
             proc = await asyncio.create_subprocess_exec(
-                "ping",
-                "-n",
-                "1",
-                "-w",
-                "280",
-                ip_str,
+                *ping_args,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
             )
             stdout_bytes, _ = await asyncio.wait_for(proc.communicate(), timeout=0.8)
             out = stdout_bytes.decode("utf-8", errors="ignore")
             if "ttl=" in out.lower():
-                m = re.search(r"time[=<]\s*(\d+(?:\.\d+)?)\s*ms", out, re.IGNORECASE)
-                rtt = float(m.group(1)) if m else None
+                rtt = parse_ping_rtt_ms(out)
                 return {"ip": ip_str, "rtt_ms": rtt, "method": "ICMP_L3", "open_port": None}
         except Exception:  # noqa: BLE001
             pass
