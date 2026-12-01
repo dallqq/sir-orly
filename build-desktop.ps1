@@ -2,10 +2,10 @@
 .SYNOPSIS
     NetPulse NOC - Desktop Application Build & Packaging Pipeline
 .DESCRIPTION
-    Builds the standalone Tauri v2 + Next.js 16 + Flask WSGI + SQLite desktop distribution.
+    Builds the standalone Tauri v2 + Next.js 16 + FastAPI + SQLite desktop distribution.
     Executes:
       1. Next.js 16 static HTML export into out/
-      2. PyInstaller freeze of backend/flask_main.py into src-tauri/bin/backend-x86_64-pc-windows-msvc.exe
+      2. PyInstaller freeze of backend/sidecar_main.py into src-tauri/bin/backend-x86_64-pc-windows-msvc.exe
       3. Tauri desktop binary & installer compilation (NSIS/MSI)
 #>
 param(
@@ -21,7 +21,7 @@ $BackendDir = Join-Path $RootDir "backend"
 $VenvPython = Join-Path $BackendDir ".venv\Scripts\python.exe"
 
 Write-Host "==========================================================================" -ForegroundColor Cyan
-Write-Host "  NetPulse NOC - Desktop Build Pipeline (Tauri v2 + Next.js 16 + Flask)  " -ForegroundColor Cyan
+Write-Host "  NetPulse NOC - Desktop Build Pipeline (Tauri v2 + Next.js 16 + FastAPI) " -ForegroundColor Cyan
 Write-Host "==========================================================================" -ForegroundColor Cyan
 
 # Step 1: Export Next.js 16 static assets
@@ -44,7 +44,7 @@ if (-not $SkipExport) {
     Write-Host "[Step 1/3] Skipping Next.js export (-SkipExport specified)." -ForegroundColor Yellow
 }
 
-# Step 2: Compile Flask WSGI Sidecar with PyInstaller
+# Step 2: Compile FastAPI Sidecar with PyInstaller
 $SidecarPath = "$RootDir\src-tauri\bin\backend-x86_64-pc-windows-msvc.exe"
 if (-not $SkipSidecar) {
     if ((Test-Path $SidecarPath) -and (-not $RebuildSidecar)) {
@@ -52,7 +52,7 @@ if (-not $SkipSidecar) {
         Write-Host "`n[Step 2/3] Using existing frozen sidecar: $SidecarPath ($sidecarSizeMb MB)" -ForegroundColor Green
         Write-Host "          (Pass -RebuildSidecar to trigger full PyInstaller recompilation)" -ForegroundColor Gray
     } else {
-        Write-Host "`n[Step 2/3] Freezing Flask WSGI sidecar into src-tauri/bin/ via PyInstaller..." -ForegroundColor Green
+        Write-Host "`n[Step 2/3] Freezing FastAPI sidecar into src-tauri/bin/ via PyInstaller..." -ForegroundColor Green
         if (-not (Test-Path $VenvPython)) {
             throw "Python virtual environment not found at $VenvPython."
         }

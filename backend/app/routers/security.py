@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlmodel import Session, select
 from app.database import get_session
-from app.models.security import EmailAlertLog, SecurityAlert
+from app.models.security import EmailAlertLog
 from app.services.email_notifier import dispatch_alert_email
 from app.services.security_advisor import evaluate_network_security
 
@@ -29,10 +29,7 @@ def run_security_evaluation(session: Session = Depends(get_session)) -> dict[str
 
 @router.get("/recommendations")
 def get_security_recommendations(session: Session = Depends(get_session)) -> dict[str, Any]:
-    """Return current security recommendations (auto-evaluating if table is empty)."""
-    existing = session.exec(select(SecurityAlert)).all()
-    if not existing:
-        return evaluate_network_security(session)
+    """Evaluate and return current security recommendations across all 4 required categories."""
     return evaluate_network_security(session)
 
 

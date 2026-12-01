@@ -1,0 +1,65 @@
+import type {
+  HostQoSStats,
+  PingSequenceReply,
+  PortScanResult,
+} from "@/types/netpulse";
+import { apiFetch } from "./client";
+
+export const connectivityApi = {
+  runPing: (params: {
+    targets: string[] | string;
+    count?: number;
+    packet_size?: number;
+    timeout_ms?: number;
+    protocol?: string;
+  }) =>
+    apiFetch<{
+      tested_hosts: number;
+      results: (HostQoSStats & { samples: PingSequenceReply[] })[];
+    }>(
+      "/connectivity/ping",
+      {
+        method: "POST",
+        body: JSON.stringify(params),
+      },
+      25000
+    ),
+
+  getNetworkStats: () =>
+    apiFetch<{
+      total_hosts: number;
+      subnet_avg_latency_ms: number;
+      subnet_max_latency_ms: number;
+      subnet_avg_packet_loss_pct: number;
+      stats: HostQoSStats[];
+    }>("/connectivity/stats"),
+
+  scanPorts: (params: {
+    target_ip: string;
+    preset?: string;
+    ports?: string | number[];
+    timeout_s?: number;
+  }) =>
+    apiFetch<{
+      target_ip: string;
+      hostname: string;
+      ports_scanned: number;
+      open_ports_count: number;
+      scanned_at: string;
+      results: PortScanResult[];
+    }>(
+      "/connectivity/ports/scan",
+      {
+        method: "POST",
+        body: JSON.stringify(params),
+      },
+      25000
+    ),
+
+  getHostPorts: (ip: string) =>
+    apiFetch<{
+      target_ip: string;
+      count: number;
+      results: PortScanResult[];
+    }>(`/connectivity/ports/${encodeURIComponent(ip)}`),
+};

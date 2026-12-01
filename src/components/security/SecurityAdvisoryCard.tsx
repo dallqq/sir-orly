@@ -1,0 +1,150 @@
+"use client";
+
+import type { SecurityAlert } from "@/types/netpulse";
+import React from "react";
+import { CATEGORY_LABEL, getSeverityBadge } from "./securityMeta";
+
+export function SecurityAdvisoryCard({
+  alert,
+  isExpanded,
+  isCopied,
+  onToggleExpand,
+  onCopyCommand,
+}: {
+  alert: SecurityAlert;
+  isExpanded: boolean;
+  isCopied: boolean;
+  onToggleExpand: () => void;
+  onCopyCommand: (command: string) => void;
+}) {
+  const sev = getSeverityBadge(alert.severity);
+  const targetLabel =
+    alert.hostname && alert.hostname !== alert.target_ip
+      ? `${alert.target_ip} · ${alert.hostname}`
+      : alert.target_ip || "--";
+
+  return (
+    <article className="bg-white border border-slate-200/90 hover:border-slate-300 rounded-3xl p-6 flex flex-col justify-between transition-colors duration-200">
+      <div>
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 min-w-0">
+            <span
+              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-heading font-semibold ${sev.pill}`}
+            >
+              <span className={`w-1.5 h-1.5 rounded-full ${sev.dot}`} />
+              {sev.label}
+            </span>
+            <span className="text-[11px] font-heading font-medium text-slate-400 truncate">
+              {CATEGORY_LABEL[alert.category] || alert.category}
+            </span>
+          </div>
+
+          <span
+            title={targetLabel}
+            className="text-xs font-typewriter text-slate-500 truncate max-w-[180px]"
+          >
+            {alert.target_ip || "--"}
+          </span>
+        </div>
+
+        <h3 className="text-base font-heading font-semibold text-slate-900 leading-snug mt-4">
+          {alert.title || "--"}
+        </h3>
+
+        {!isExpanded && (
+          <p className="text-xs text-slate-500 leading-relaxed line-clamp-2 mt-2">
+            {alert.recommendation || alert.description || "--"}
+          </p>
+        )}
+
+        {isExpanded && (
+          <div className="mt-4 pt-4 border-t border-slate-100 space-y-4 text-xs">
+            {alert.hostname && alert.hostname !== alert.target_ip && (
+              <div className="flex items-center justify-between text-[11px] font-typewriter text-slate-500">
+                <span className="text-slate-400 font-heading">Host</span>
+                <span className="text-slate-700 truncate ml-2">{alert.hostname}</span>
+              </div>
+            )}
+
+            <div className="space-y-1">
+              <div className="text-[11px] font-heading font-semibold text-slate-400 uppercase tracking-wider">
+                Finding
+              </div>
+              <p className="text-slate-600 leading-relaxed">
+                {alert.description || "--"}
+              </p>
+            </div>
+
+            <div className="space-y-1">
+              <div className="text-[11px] font-heading font-semibold text-emerald-600 uppercase tracking-wider">
+                Remediation
+              </div>
+              <p className="text-slate-700 leading-relaxed whitespace-pre-line">
+                {alert.recommendation || "--"}
+              </p>
+            </div>
+
+            {alert.remediation_command && (
+              <div className="space-y-1">
+                <div className="text-[11px] font-heading font-semibold text-slate-400 uppercase tracking-wider">
+                  Command
+                </div>
+                <code className="block text-[11px] font-mono text-slate-800 bg-[#F8FAFC] px-3.5 py-2.5 rounded-2xl border border-slate-200/80 break-all">
+                  {alert.remediation_command}
+                </code>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={onToggleExpand}
+          className="inline-flex items-center gap-1.5 text-xs font-heading font-medium text-slate-500 hover:text-slate-900 transition-colors cursor-pointer"
+        >
+          <span>{isExpanded ? "Hide details" : "Details"}</span>
+          <svg
+            className={`w-3.5 h-3.5 transition-transform duration-200 ${
+              isExpanded ? "rotate-180" : ""
+            }`}
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </button>
+
+        {alert.remediation_command && (
+          <button
+            type="button"
+            onClick={() => onCopyCommand(alert.remediation_command)}
+            className="px-3.5 py-1.5 rounded-full bg-slate-100 hover:bg-slate-800 text-slate-700 hover:text-white text-xs font-heading font-medium shrink-0 cursor-pointer inline-flex items-center gap-1.5 transition-colors duration-200"
+          >
+            {isCopied ? (
+              <>
+                <svg
+                  className="w-3.5 h-3.5 text-emerald-500"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                >
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+                <span>Copied</span>
+              </>
+            ) : (
+              <span>Copy CLI</span>
+            )}
+          </button>
+        )}
+      </div>
+    </article>
+  );
+}

@@ -1,11 +1,93 @@
 "use client";
 
-import { ConnectionEdgeCaseBanner } from "@/components/ui/HyperComponents";
-import { useNetPulseStore } from "@/store/useNetPulseStore";
+import { ConnectionEdgeCaseBanner } from "@/components/layout/ConnectionEdgeCaseBanner";
+import {
+  netpulseActions,
+  useNetPulseShallow,
+} from "@/store/useNetPulseStore";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import React from "react";
 import { NAV_ITEMS, ROUTE_INFO } from "./Sidebar";
+
+function LiveTelemetryPill() {
+  const { apiOnline, wsConnected, txKbps, rxKbps } = useNetPulseShallow((s) => ({
+    apiOnline: s.apiOnline,
+    wsConnected: s.wsConnected,
+    txKbps: s.txKbps,
+    rxKbps: s.rxKbps,
+  }));
+
+  return (
+    <div className="hidden sm:flex items-center gap-2.5 px-3 rounded-full bg-slate-50/90 border border-slate-200/90 text-xs font-mono h-9 shadow-2xs">
+      <div className="flex items-center gap-1.5">
+        <span className="relative flex h-2 w-2">
+          {wsConnected && (
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+          )}
+          <span
+            className={`relative inline-flex rounded-full h-2 w-2 ${
+              wsConnected
+                ? "bg-emerald-500"
+                : apiOnline
+                ? "bg-blue-500"
+                : "bg-slate-400"
+            }`}
+          />
+        </span>
+        <span className="font-semibold text-[11px] text-slate-700 tracking-tight">
+          {wsConnected ? "LIVE 2s" : apiOnline ? "API ONLINE" : "OFFLINE"}
+        </span>
+      </div>
+
+      <span className="h-3 w-px bg-slate-200" />
+
+      <div className="flex items-center gap-2 text-[11px]">
+        <span
+          className="text-blue-600 font-medium flex items-center gap-0.5"
+          title="Inbound Rx Throughput"
+        >
+          <svg
+            className="w-3 h-3 shrink-0"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+          >
+            <path
+              d="M12 5v14M19 12l-7 7-7-7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+          <span>{rxKbps > 0 ? rxKbps.toLocaleString() : "--"}</span>
+          <span className="text-[9px] text-slate-400 font-normal">kbps</span>
+        </span>
+        <span
+          className="text-slate-500 font-medium flex items-center gap-0.5"
+          title="Outbound Tx Throughput"
+        >
+          <svg
+            className="w-3 h-3 shrink-0"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+          >
+            <path
+              d="M12 19V5M5 12l7-7 7 7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+          <span>{txKbps > 0 ? txKbps.toLocaleString() : "--"}</span>
+          <span className="text-[9px] text-slate-400 font-normal">kbps</span>
+        </span>
+      </div>
+    </div>
+  );
+}
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -19,13 +101,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     scanProgressPct,
     activeInterface,
     interfaces,
-    txKbps,
-    rxKbps,
-    selectInterface,
-    triggerScan,
-    refreshAllNetworkData,
-    dismissNotice,
-  } = useNetPulseStore();
+  } = useNetPulseShallow((s) => ({
+    apiOnline: s.apiOnline,
+    wsConnected: s.wsConnected,
+    internetReachable: s.internetReachable,
+    connectionState: s.connectionState,
+    statusNotice: s.statusNotice,
+    isScanning: s.isScanning,
+    scanProgressPct: s.scanProgressPct,
+    activeInterface: s.activeInterface,
+    interfaces: s.interfaces,
+  }));
+  const { selectInterface, triggerScan, refreshAllNetworkData, dismissNotice } =
+    netpulseActions;
 
   const currentRoute =
     ROUTE_INFO[pathname] ||
@@ -65,20 +153,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="noc-container h-full flex items-center justify-between gap-4">
           {/* Left: Brand Identity */}
           <div className="flex items-center gap-3 shrink-0">
-            <Link href="/" className="flex items-center gap-3 group select-none">
-              <div className="w-9 h-9 rounded-xl bg-black flex items-center justify-center text-white shrink-0 shadow-xs group-hover:scale-105 transition-all duration-200">
-                <svg
-                  className="w-5 h-5 text-white"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M2 12h3l2-4 3 8 3-6 2 3h4l2-2 3 3" />
-                </svg>
-              </div>
+            <Link href="/" className="flex items-center gap-2.5 group select-none">
+              <Image
+                src="/logo.svg"
+                alt="NetPulse Logo"
+                width={53}
+                height={28}
+                priority
+                className="h-7 w-[53px] object-contain shrink-0 group-hover:scale-105 transition-transform duration-200"
+              />
               <div className="flex flex-col justify-center">
                 <span className="font-heading font-bold tracking-tight text-slate-900 text-sm sm:text-base leading-none">
                   NetPulse
@@ -170,50 +253,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           {/* Right: Live Telemetry Hub + Circular Refresh + Quick Scan CTA */}
           <div className="flex items-center gap-2 shrink-0">
-            {/* Live Telemetry Pill */}
-            <div className="hidden sm:flex items-center gap-2.5 px-3 rounded-full bg-slate-50/90 border border-slate-200/90 text-xs font-mono h-9 shadow-2xs">
-              <div className="flex items-center gap-1.5">
-                <span className="relative flex h-2 w-2">
-                  {wsConnected && (
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                  )}
-                  <span
-                    className={`relative inline-flex rounded-full h-2 w-2 ${wsConnected
-                      ? "bg-emerald-500"
-                      : apiOnline
-                        ? "bg-blue-500"
-                        : "bg-slate-400"
-                      }`}
-                  />
-                </span>
-                <span className="font-semibold text-[11px] text-slate-700 tracking-tight">
-                  {wsConnected
-                    ? "LIVE 2s"
-                    : apiOnline
-                      ? "API ONLINE"
-                      : "OFFLINE"}
-                </span>
-              </div>
-
-              <span className="h-3 w-px bg-slate-200" />
-
-              <div className="flex items-center gap-2 text-[11px]">
-                <span className="text-blue-600 font-medium flex items-center gap-0.5" title="Inbound Rx Throughput">
-                  <svg className="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                    <path d="M12 5v14M19 12l-7 7-7-7" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                  <span>{rxKbps > 0 ? rxKbps.toLocaleString() : "--"}</span>
-                  <span className="text-[9px] text-slate-400 font-normal">kbps</span>
-                </span>
-                <span className="text-slate-500 font-medium flex items-center gap-0.5" title="Outbound Tx Throughput">
-                  <svg className="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                    <path d="M12 19V5M5 12l7-7 7 7" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                  <span>{txKbps > 0 ? txKbps.toLocaleString() : "--"}</span>
-                  <span className="text-[9px] text-slate-400 font-normal">kbps</span>
-                </span>
-              </div>
-            </div>
+            <LiveTelemetryPill />
 
             {/* Circular Refresh Button with Smooth Click Rotation */}
             <button

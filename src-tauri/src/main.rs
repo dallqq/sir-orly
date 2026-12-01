@@ -16,13 +16,13 @@ fn wait_for_backend_health() {
     for _ in 0..30 {
         if let Ok(resp) = client.get(health_url).send() {
             if resp.status().is_success() {
-                println!("[+] Python Flask sidecar is healthy and accepting traffic!");
+                println!("[+] Python FastAPI sidecar is healthy and accepting traffic!");
                 return;
             }
         }
         thread::sleep(Duration::from_millis(200));
     }
-    eprintln!("[!] Warning: Python Flask sidecar health check timed out.");
+    eprintln!("[!] Warning: Python FastAPI sidecar health check timed out.");
 }
 
 fn main() {
@@ -32,7 +32,7 @@ fn main() {
         .setup(|app| {
             let handle = app.handle().clone();
 
-            // Spawn the frozen Flask sidecar binary
+            // Spawn the frozen FastAPI sidecar binary
             match handle.shell().sidecar("backend") {
                 Ok(sidecar_command) => {
                     match sidecar_command.spawn() {

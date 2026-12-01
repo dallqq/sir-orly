@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import React from "react";
 
@@ -174,13 +175,26 @@ export function Sidebar({
           {/* Header Row */}
           <div className="flex items-center justify-between px-2 py-1 mb-0.5">
             {!sidebarCollapsed ? (
-              <span className="text-[10px] font-heading font-medium uppercase tracking-wider text-slate-400">
-                Diagnostic Modules
-              </span>
+              <div className="flex items-center gap-2 min-w-0">
+                <Image
+                  src="/logo.svg"
+                  alt="NetPulse Logo"
+                  width={30}
+                  height={16}
+                  className="h-4 w-[30px] object-contain shrink-0"
+                />
+                <span className="text-[10px] font-heading font-medium uppercase tracking-wider text-slate-400 truncate">
+                  Diagnostic Modules
+                </span>
+              </div>
             ) : (
-              <span className="w-full text-center text-[10px] font-typewriter font-medium text-slate-400">
-                NOC
-              </span>
+              <Image
+                src="/logo.svg"
+                alt="NetPulse"
+                width={30}
+                height={16}
+                className="h-4 w-[30px] mx-auto object-contain shrink-0"
+              />
             )}
             <button
               type="button"

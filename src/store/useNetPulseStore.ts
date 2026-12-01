@@ -1,54 +1,26 @@
 "use client";
 
-import {
+import { WS_MONITOR_URL, netpulseApi } from "@/lib/api";
+import type {
+  ConnectionStateMode,
   DiscoveredDevice,
   HostQoSStats,
   NetworkInterfaceInfo,
   PingSequenceReply,
-  PortScanResult,
   SecurityAlert,
+  SpeedBenchmarkState,
+  StatusNotice,
   SystemHealthResponse,
-  WS_MONITOR_URL,
-  netpulseApi,
-} from "@/lib/api";
-import { useCallback, useEffect, useState } from "react";
+  TelemetryPoint,
+} from "@/types/netpulse";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 
-export interface TelemetryPoint {
-  time: string;
-  avg_rtt_ms: number;
-  max_rtt_ms: number;
-  jitter_ms: number;
-  tx_kbps: number;
-  rx_kbps: number;
-}
-
-export interface StatusNotice {
-  id: string;
-  type: "info" | "success" | "warning" | "error";
-  title: string;
-  message: string;
-  timestamp: string;
-}
-
-export interface SpeedBenchmarkState {
-  isRunning: boolean;
-  phase: "IDLE" | "PING" | "DOWNLOAD" | "UPLOAD" | "COMPLETE";
-  progressPct: number;
-  gaugeValue: number;
-  downloadMbps: number;
-  uploadMbps: number;
-  pingMs: number;
-  jitterMs: number;
-  serverName: string;
-  locationLabel: string;
-}
-
-export type ConnectionStateMode =
-  | "FULL_ONLINE"
-  | "LAN_ONLY"
-  | "BACKEND_OFFLINE"
-  | "NETWORK_OFFLINE"
-  | "RECONNECTING";
+export type {
+  ConnectionStateMode,
+  SpeedBenchmarkState,
+  StatusNotice,
+  TelemetryPoint,
+} from "@/types/netpulse";
 
 const DEFAULT_NIC: NetworkInterfaceInfo = {
   interface_name: "--",
@@ -70,9 +42,7 @@ const DEFAULT_NIC: NetworkInterfaceInfo = {
   score: 0,
 };
 
-let globalListeners: Array<() => void> = [];
-
-interface GlobalStoreState {
+export interface GlobalStoreState {
   browserOnline: boolean;
   apiOnline: boolean;
   isCheckingApi: boolean;
@@ -102,7 +72,7 @@ interface GlobalStoreState {
   speedBenchmark: SpeedBenchmarkState;
 }
 
-let state: GlobalStoreState = {
+const INITIAL_STATE: GlobalStoreState = {
   browserOnline: true,
   apiOnline: false,
   isCheckingApi: true,
@@ -143,6 +113,9 @@ let state: GlobalStoreState = {
   },
 };
 
+let state: GlobalStoreState = INITIAL_STATE;
+const listeners = new Set<() => void>();
+
 function computeConnectionState(
   browserOnline: boolean,
   apiOnline: boolean,
@@ -165,7 +138,22 @@ function setState(partial: Partial<GlobalStoreState>) {
     next.isCheckingApi
   );
   state = next;
-  globalListeners.forEach((l) => l());
+  listeners.forEach((listener) => listener());
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+function getSnapshot(): GlobalStoreState {
+  return state;
+}
+
+function getServerSnapshot(): GlobalStoreState {
+  return INITIAL_STATE;
 }
 
 export function postStatusNotice(
@@ -192,18 +180,22 @@ let wsInstance: WebSocket | null = null;
 let initialized = false;
 let benchmarkTimer: ReturnType<typeof setInterval> | null = null;
 
-export async function refreshAllNetworkData(preferredNic?: string, showToastOnSuccess = false) {
+export async function refreshAllNetworkData(
+  preferredNic?: string,
+  showToastOnSuccess = false
+) {
   setState({ isCheckingApi: true });
   try {
-    const [healthRes, ifaceRes, devRes, statsRes, secRes, pktSessionsRes, bwRes] = await Promise.all([
-      netpulseApi.getHealth(),
-      netpulseApi.getInterfaces(preferredNic),
-      netpulseApi.getDevices(),
-      netpulseApi.getNetworkStats(),
-      netpulseApi.getSecurityRecommendations(),
-      netpulseApi.getPacketSessions().catch(() => null),
-      netpulseApi.getBandwidth().catch(() => null),
-    ]);
+    const [healthRes, ifaceRes, devRes, statsRes, secRes, pktSessionsRes, bwRes] =
+      await Promise.all([
+        netpulseApi.getHealth(),
+        netpulseApi.getInterfaces(preferredNic),
+        netpulseApi.getDevices(),
+        netpulseApi.getNetworkStats(),
+        netpulseApi.getSecurityRecommendations(),
+        netpulseApi.getPacketSessions().catch(() => null),
+        netpulseApi.getBandwidth().catch(() => null),
+      ]);
 
     let latestProtocolBreakdown: Record<string, number> = {};
     if (pktSessionsRes && pktSessionsRes.sessions.length > 0) {
@@ -358,7 +350,6 @@ function connectTelemetryWebSocket() {
             rx_kbps: bw.rx_kbps ?? 0,
           };
 
-          // Calculate live throughput in Mbps directly from real bandwidth readings
           const liveRxMbps = Number(((bw.rx_kbps || 0) / 1000).toFixed(2));
           const liveTxMbps = Number(((bw.tx_kbps || 0) / 1000).toFixed(2));
 
@@ -416,259 +407,338 @@ function connectTelemetryWebSocket() {
   }
 }
 
-export function useNetPulseStore() {
-  const [, setTick] = useState(0);
+function ensureStoreInitialized() {
+  if (initialized || typeof window === "undefined") return;
+  initialized = true;
+  setState({ browserOnline: window.navigator.onLine });
 
-  useEffect(() => {
-    const listener = () => setTick((t) => t + 1);
-    globalListeners.push(listener);
+  const handleOnline = () => {
+    setState({ browserOnline: true });
+    postStatusNotice(
+      "success",
+      "Network Adapter Online",
+      "Browser detected active network connectivity. Synchronizing telemetry..."
+    );
+    refreshAllNetworkData();
+  };
 
-    if (!initialized && typeof window !== "undefined") {
-      initialized = true;
-      setState({ browserOnline: window.navigator.onLine });
+  const handleOffline = () => {
+    setState({ browserOnline: false, internetReachable: false });
+    postStatusNotice(
+      "warning",
+      "Internet / Network Disconnected",
+      "Your device appears offline. Local LAN diagnostics and cached NOC telemetry remain available."
+    );
+  };
 
-      const handleOnline = () => {
-        setState({ browserOnline: true });
-        postStatusNotice(
-          "success",
-          "Network Adapter Online",
-          "Browser detected active network connectivity. Synchronizing telemetry..."
-        );
-        refreshAllNetworkData();
-      };
+  window.addEventListener("online", handleOnline);
+  window.addEventListener("offline", handleOffline);
 
-      const handleOffline = () => {
-        setState({ browserOnline: false, internetReachable: false });
-        postStatusNotice(
-          "warning",
-          "Internet / Network Disconnected",
-          "Your device appears offline. Local LAN diagnostics and cached NOC telemetry remain available."
-        );
-      };
+  refreshAllNetworkData();
+  connectTelemetryWebSocket();
+}
 
-      window.addEventListener("online", handleOnline);
-      window.addEventListener("offline", handleOffline);
+export async function selectInterface(ifaceName: string) {
+  await refreshAllNetworkData(ifaceName, true);
+}
 
-      refreshAllNetworkData();
-      connectTelemetryWebSocket();
-    }
+export async function triggerScan(
+  scanMode: string = "auto",
+  customCidr?: string
+) {
+  const targetCidr = customCidr || state.activeInterface.subnet_cidr;
+  setState({ isScanning: true, scanProgressPct: 18, scanStage: "ARP_L2_SWEEP" });
+  try {
+    await netpulseApi.scanSubnet({
+      cidr: targetCidr,
+      interface_name: state.activeInterface.interface_name,
+      scan_mode: scanMode,
+    });
+    await refreshAllNetworkData(state.activeInterface.interface_name);
+    postStatusNotice(
+      "success",
+      "Subnet Discovery Completed",
+      `Scanned ${targetCidr} (${scanMode.toUpperCase()}) on ${state.activeInterface.interface_name}.`
+    );
+  } catch {
+    postStatusNotice(
+      "error",
+      "Subnet Discovery Failed",
+      `Unable to complete scan on ${targetCidr}. Ensure backend is active and reachable.`
+    );
+  } finally {
+    setState({ isScanning: false, scanProgressPct: 100, scanStage: "COMPLETED" });
+  }
+}
 
-    return () => {
-      globalListeners = globalListeners.filter((l) => l !== listener);
-    };
-  }, []);
+export async function runSpeedBenchmark() {
+  if (benchmarkTimer) {
+    clearInterval(benchmarkTimer);
+    benchmarkTimer = null;
+  }
 
-  const selectInterface = useCallback(async (ifaceName: string) => {
-    await refreshAllNetworkData(ifaceName, true);
-  }, []);
-
-  const triggerScan = useCallback(
-    async (scanMode: string = "auto", customCidr?: string) => {
-      const targetCidr = customCidr || state.activeInterface.subnet_cidr;
-      setState({ isScanning: true, scanProgressPct: 18, scanStage: "ARP_L2_SWEEP" });
-      try {
-        await netpulseApi.scanSubnet({
-          cidr: targetCidr,
-          interface_name: state.activeInterface.interface_name,
-          scan_mode: scanMode,
-        });
-        await refreshAllNetworkData(state.activeInterface.interface_name);
-        postStatusNotice(
-          "success",
-          "Subnet Discovery Completed",
-          `Scanned ${targetCidr} (${scanMode.toUpperCase()}) on ${state.activeInterface.interface_name}.`
-        );
-      } catch {
-        postStatusNotice(
-          "error",
-          "Subnet Discovery Failed",
-          `Unable to complete scan on ${targetCidr}. Ensure backend is active and reachable.`
-        );
-      } finally {
-        setState({ isScanning: false, scanProgressPct: 100, scanStage: "COMPLETED" });
-      }
+  setState({
+    speedBenchmark: {
+      ...state.speedBenchmark,
+      isRunning: true,
+      phase: "PING",
+      progressPct: 10,
+      gaugeValue: 0,
     },
-    []
-  );
+  });
 
-  const runSpeedBenchmark = useCallback(async () => {
-    if (benchmarkTimer) {
-      clearInterval(benchmarkTimer);
-      benchmarkTimer = null;
-    }
+  const targetHost =
+    state.activeInterface.gateway_ip && state.activeInterface.gateway_ip !== "--"
+      ? state.activeInterface.gateway_ip
+      : state.activeInterface.local_ip && state.activeInterface.local_ip !== "--"
+      ? state.activeInterface.local_ip
+      : "127.0.0.1";
 
-    setState({
-      speedBenchmark: {
-        ...state.speedBenchmark,
-        isRunning: true,
-        phase: "PING",
-        progressPct: 10,
-        gaugeValue: 0,
-      },
+  let pingMsVal = 0;
+  let jitterMsVal = 0;
+  try {
+    const res = await netpulseApi.runPing({
+      targets: targetHost,
+      count: 4,
+      packet_size: 64,
+      protocol: "auto",
     });
+    const first = res.results?.[0];
+    if (first && first.avg_latency_ms > 0) {
+      pingMsVal = Math.round(first.avg_latency_ms);
+      jitterMsVal = Math.round(first.jitter_ms || 0);
+    }
+  } catch {
+    // Keep real 0 or previous
+  }
 
-    const targetHost =
-      state.activeInterface.gateway_ip && state.activeInterface.gateway_ip !== "--"
-        ? state.activeInterface.gateway_ip
-        : state.activeInterface.local_ip && state.activeInterface.local_ip !== "--"
-        ? state.activeInterface.local_ip
-        : "127.0.0.1";
+  let tick = 0;
+  let maxDl = 0;
+  let maxUl = 0;
 
-    let pingMsVal = 0;
-    let jitterMsVal = 0;
-    try {
-      const res = await netpulseApi.runPing({
-        targets: targetHost,
-        count: 4,
-        packet_size: 64,
-        protocol: "auto",
+  benchmarkTimer = setInterval(() => {
+    tick += 1;
+    const pct = Math.min(100, tick * 10);
+    if (!state.wsConnected) {
+      netpulseApi
+        .getBandwidth()
+        .then((bw) => {
+          setState({
+            txKbps: bw.tx_kbps ?? state.txKbps,
+            rxKbps: bw.rx_kbps ?? state.rxKbps,
+            totalMbSent: bw.total_mb_sent ?? state.totalMbSent,
+            totalMbRecv: bw.total_mb_recv ?? state.totalMbRecv,
+          });
+        })
+        .catch(() => {});
+    }
+    const currentRxMbps = Number(((state.rxKbps || 0) / 1000).toFixed(2));
+    const currentTxMbps = Number(((state.txKbps || 0) / 1000).toFixed(2));
+    maxDl = Math.max(maxDl, currentRxMbps);
+    maxUl = Math.max(maxUl, currentTxMbps);
+
+    if (pct <= 30) {
+      setState({
+        speedBenchmark: {
+          ...state.speedBenchmark,
+          isRunning: true,
+          phase: "PING",
+          progressPct: pct,
+          gaugeValue: pingMsVal,
+          pingMs: pingMsVal,
+          jitterMs: jitterMsVal,
+        },
       });
-      const first = res.results?.[0];
-      if (first && first.avg_latency_ms > 0) {
-        pingMsVal = Math.round(first.avg_latency_ms);
-        jitterMsVal = Math.round(first.jitter_ms || 0);
+    } else if (pct <= 70) {
+      setState({
+        speedBenchmark: {
+          ...state.speedBenchmark,
+          isRunning: true,
+          phase: "DOWNLOAD",
+          progressPct: pct,
+          gaugeValue: currentRxMbps,
+          downloadMbps: maxDl,
+        },
+      });
+    } else if (pct < 100) {
+      setState({
+        speedBenchmark: {
+          ...state.speedBenchmark,
+          isRunning: true,
+          phase: "UPLOAD",
+          progressPct: pct,
+          gaugeValue: currentTxMbps,
+          uploadMbps: maxUl,
+        },
+      });
+    } else {
+      if (benchmarkTimer) {
+        clearInterval(benchmarkTimer);
+        benchmarkTimer = null;
       }
-    } catch {
-      // Keep real 0 or previous
-    }
-
-    let tick = 0;
-    let maxDl = 0;
-    let maxUl = 0;
-
-    benchmarkTimer = setInterval(() => {
-      tick += 1;
-      const pct = Math.min(100, tick * 10);
-      if (!state.wsConnected) {
-        netpulseApi
-          .getBandwidth()
-          .then((bw) => {
-            setState({
-              txKbps: bw.tx_kbps ?? state.txKbps,
-              rxKbps: bw.rx_kbps ?? state.rxKbps,
-              totalMbSent: bw.total_mb_sent ?? state.totalMbSent,
-              totalMbRecv: bw.total_mb_recv ?? state.totalMbRecv,
-            });
-          })
-          .catch(() => {});
-      }
-      const currentRxMbps = Number(((state.rxKbps || 0) / 1000).toFixed(2));
-      const currentTxMbps = Number(((state.txKbps || 0) / 1000).toFixed(2));
-      maxDl = Math.max(maxDl, currentRxMbps);
-      maxUl = Math.max(maxUl, currentTxMbps);
-
-      if (pct <= 30) {
-        setState({
-          speedBenchmark: {
-            ...state.speedBenchmark,
-            isRunning: true,
-            phase: "PING",
-            progressPct: pct,
-            gaugeValue: pingMsVal,
-            pingMs: pingMsVal,
-            jitterMs: jitterMsVal,
-          },
-        });
-      } else if (pct <= 70) {
-        setState({
-          speedBenchmark: {
-            ...state.speedBenchmark,
-            isRunning: true,
-            phase: "DOWNLOAD",
-            progressPct: pct,
-            gaugeValue: currentRxMbps,
-            downloadMbps: maxDl,
-          },
-        });
-      } else if (pct < 100) {
-        setState({
-          speedBenchmark: {
-            ...state.speedBenchmark,
-            isRunning: true,
-            phase: "UPLOAD",
-            progressPct: pct,
-            gaugeValue: currentTxMbps,
-            uploadMbps: maxUl,
-          },
-        });
-      } else {
-        if (benchmarkTimer) {
-          clearInterval(benchmarkTimer);
-          benchmarkTimer = null;
-        }
-        setState({
-          speedBenchmark: {
-            ...state.speedBenchmark,
-            isRunning: false,
-            phase: "COMPLETE",
-            progressPct: 100,
-            gaugeValue: maxDl,
-            downloadMbps: maxDl,
-            uploadMbps: maxUl,
-            pingMs: pingMsVal,
-            jitterMs: jitterMsVal,
-          },
-        });
-        postStatusNotice(
-          "success",
-          "Speed & QoS Benchmark Complete",
-          `Throughput: ${maxDl} Mbps down / ${maxUl} Mbps up · Ping: ${pingMsVal} ms`
-        );
-      }
-    }, 200);
-  }, []);
-
-  const stopSpeedBenchmark = useCallback(() => {
-    if (benchmarkTimer) {
-      clearInterval(benchmarkTimer);
-      benchmarkTimer = null;
-    }
-    setState({
-      speedBenchmark: {
-        ...state.speedBenchmark,
-        isRunning: false,
-        phase: "IDLE",
-        progressPct: 0,
-      },
-    });
-  }, []);
-
-  const clearPingStream = useCallback(() => {
-    setState({ pingStream: [] });
-  }, []);
-
-  const clearDiscoveredDevices = useCallback(async (onlySimulated = false) => {
-    try {
-      const res = await netpulseApi.clearDevices(onlySimulated);
-      await refreshAllNetworkData(state.activeInterface.interface_name);
+      setState({
+        speedBenchmark: {
+          ...state.speedBenchmark,
+          isRunning: false,
+          phase: "COMPLETE",
+          progressPct: 100,
+          gaugeValue: maxDl,
+          downloadMbps: maxDl,
+          uploadMbps: maxUl,
+          pingMs: pingMsVal,
+          jitterMs: jitterMsVal,
+        },
+      });
       postStatusNotice(
         "success",
-        "Devices Purged",
-        `Removed ${res.deleted_count} ${onlySimulated ? "simulated " : ""}device(s) from database.`
-      );
-    } catch {
-      postStatusNotice(
-        "error",
-        "Failed to Clear Devices",
-        "Unable to clear devices from local database."
+        "Speed & QoS Benchmark Complete",
+        `Throughput: ${maxDl} Mbps down / ${maxUl} Mbps up · Ping: ${pingMsVal} ms`
       );
     }
+  }, 200);
+}
+
+export function stopSpeedBenchmark() {
+  if (benchmarkTimer) {
+    clearInterval(benchmarkTimer);
+    benchmarkTimer = null;
+  }
+  setState({
+    speedBenchmark: {
+      ...state.speedBenchmark,
+      isRunning: false,
+      phase: "IDLE",
+      progressPct: 0,
+    },
+  });
+}
+
+export function clearPingStream() {
+  setState({ pingStream: [] });
+}
+
+export async function clearDiscoveredDevices(onlySimulated = false) {
+  try {
+    const res = await netpulseApi.clearDevices(onlySimulated);
+    await refreshAllNetworkData(state.activeInterface.interface_name);
+    postStatusNotice(
+      "success",
+      "Devices Purged",
+      `Removed ${res.deleted_count} ${onlySimulated ? "simulated " : ""}device(s) from database.`
+    );
+  } catch {
+    postStatusNotice(
+      "error",
+      "Failed to Clear Devices",
+      "Unable to clear devices from local database."
+    );
+  }
+}
+
+export function dismissNotice() {
+  setState({ statusNotice: null });
+}
+
+/** Stable, non-reactive actions object for components that only trigger updates. */
+export const netpulseActions = {
+  refreshAllNetworkData,
+  selectInterface,
+  triggerScan,
+  clearDiscoveredDevices,
+  runSpeedBenchmark,
+  stopSpeedBenchmark,
+  clearPingStream,
+  dismissNotice,
+  postStatusNotice,
+};
+
+function shallowEqual<T extends Record<string, unknown>>(a: T, b: T): boolean {
+  if (Object.is(a, b)) return true;
+  const keysA = Object.keys(a);
+  const keysB = Object.keys(b);
+  if (keysA.length !== keysB.length) return false;
+  for (const key of keysA) {
+    if (!Object.is(a[key], b[key])) return false;
+  }
+  return true;
+}
+
+/**
+ * Fine-grained selector subscription backed by React 19 `useSyncExternalStore`.
+ * Components only re-render when the selected value changes (`Object.is`),
+ * preventing 2-second WebSocket telemetry ticks from re-rendering unrelated views.
+ */
+export function useNetPulseSelector<T>(selector: (s: GlobalStoreState) => T): T {
+  useEffect(() => {
+    ensureStoreInitialized();
   }, []);
 
-  const dismissNotice = useCallback(() => {
-    setState({ statusNotice: null });
+  const serverSnapshotRef = useRef<{ initialized: boolean; value: T }>({
+    initialized: false,
+    value: undefined as T,
+  });
+
+  return useSyncExternalStore(
+    subscribe,
+    () => selector(getSnapshot()),
+    () => {
+      if (!serverSnapshotRef.current.initialized) {
+        serverSnapshotRef.current = {
+          initialized: true,
+          value: selector(getServerSnapshot()),
+        };
+      }
+      return serverSnapshotRef.current.value;
+    }
+  );
+}
+
+/**
+ * Shallow-equality object selector for subscribing to multiple slices without
+ * triggering re-renders when unrelated store keys update.
+ */
+export function useNetPulseShallow<T extends Record<string, unknown>>(
+  selector: (s: GlobalStoreState) => T
+): T {
+  useEffect(() => {
+    ensureStoreInitialized();
   }, []);
+
+  const clientCacheRef = useRef<T | null>(null);
+  const serverCacheRef = useRef<T | null>(null);
+
+  return useSyncExternalStore(
+    subscribe,
+    () => {
+      const next = selector(getSnapshot());
+      if (clientCacheRef.current && shallowEqual(clientCacheRef.current, next)) {
+        return clientCacheRef.current;
+      }
+      clientCacheRef.current = next;
+      return next;
+    },
+    () => {
+      if (serverCacheRef.current === null) {
+        serverCacheRef.current = selector(getServerSnapshot());
+      }
+      return serverCacheRef.current;
+    }
+  );
+}
+
+/**
+ * Full store hook (kept for backwards compatibility; prefer `useNetPulseSelector`
+ * or `useNetPulseShallow` in high-churn components).
+ */
+export function useNetPulseStore() {
+  useEffect(() => {
+    ensureStoreInitialized();
+  }, []);
+
+  const snapshot = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
   return {
-    ...state,
-    refreshAllNetworkData,
-    selectInterface,
-    triggerScan,
-    clearDiscoveredDevices,
-    runSpeedBenchmark,
-    stopSpeedBenchmark,
-    clearPingStream,
-    dismissNotice,
-    postStatusNotice,
+    ...snapshot,
+    ...netpulseActions,
   };
 }

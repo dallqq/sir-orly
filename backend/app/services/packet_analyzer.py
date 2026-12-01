@@ -303,13 +303,10 @@ def load_pcap_session(session: Session, session_id: int) -> dict[str, Any]:
 
 
 def launch_in_wireshark_desktop(file_path: str) -> dict[str, Any]:
-    """Launch desktop Wireshark.exe with the specified `.pcap` file if installed on Windows."""
-    candidates = [
-        shutil.which("wireshark"),
-        r"C:\Program Files\Wireshark\Wireshark.exe",
-        r"C:\Program Files (x86)\Wireshark\Wireshark.exe",
-    ]
-    exe = next((c for c in candidates if c and Path(c).exists()), None)
+    """Launch desktop Wireshark with the specified `.pcap` file if installed."""
+    from app.services.platform_utils import find_wireshark_executable
+
+    exe = find_wireshark_executable()
     if not exe:
         return {
             "launched": False,

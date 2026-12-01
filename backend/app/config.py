@@ -1,10 +1,12 @@
 """Application configuration settings for NetPulse NOC."""
 from pathlib import Path
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from app.services.platform_utils import get_storage_dir
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-CAPTURES_DIR = BASE_DIR / "captures"
-REPORTS_DIR = BASE_DIR / "reports"
+STORAGE_DIR = get_storage_dir(dev_default=BASE_DIR)
+CAPTURES_DIR = STORAGE_DIR / "captures"
+REPORTS_DIR = STORAGE_DIR / "reports"
 
 CAPTURES_DIR.mkdir(parents=True, exist_ok=True)
 REPORTS_DIR.mkdir(parents=True, exist_ok=True)
@@ -17,8 +19,17 @@ class Settings(BaseSettings):
     app_version: str = "1.0.0"
     api_prefix: str = "/api/v1"
 
+    # Restricted local/desktop CORS origins (override via CORS_ORIGINS env var if needed)
+    cors_origins: list[str] = [
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "tauri://localhost",
+        "http://tauri.localhost",
+        "https://tauri.localhost",
+    ]
+
     # Database Configuration (Local SQLite WAL default + Optional Cloud PostgreSQL)
-    database_url: str = f"sqlite:///{(BASE_DIR / 'netpulse.db').as_posix()}"
+    database_url: str = f"sqlite:///{(STORAGE_DIR / 'netpulse.db').as_posix()}"
     cloud_database_url: str = ""
     active_db_mode: str = "SQLITE_LOCAL"  # "SQLITE_LOCAL" or "CLOUD_POSTGRESQL"
 
@@ -50,4 +61,3 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
-

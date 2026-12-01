@@ -1,9 +1,12 @@
 """Hybrid SQLModel Database Engine (Local SQLite WAL + Cloud PostgreSQL)."""
 from collections.abc import Generator
+import threading
 from typing import Any
 from sqlalchemy import event, text
 from sqlmodel import Session, SQLModel, create_engine
 from app.config import settings
+
+_db_lock = threading.RLock()
 
 
 def _build_sqlite_engine(url: str):
@@ -31,25 +34,33 @@ _current_db_mode: str = "SQLITE_LOCAL"
 
 def get_engine():
     """Return current active SQLAlchemy/SQLModel engine."""
-    return engine
+    with _db_lock:
+        return engine
 
 
 def init_db() -> None:
     """Create all canonical SQLModel tables if they do not exist."""
     from app.models import device, packet, security, telemetry  # noqa: F401
 
-    SQLModel.metadata.create_all(engine)
+    with _db_lock:
+        SQLModel.metadata.create_all(engine)
 
 
 def get_session() -> Generator[Session, None, None]:
     """FastAPI dependency yielding a database session."""
-    with Session(engine) as session:
+    active_engine = get_engine()
+    with Session(active_engine) as session:
         yield session
 
 
 def get_database_status() -> dict[str, Any]:
     """Return active database mode and health status (Bonus Feature 8)."""
-    masked_url = _current_db_url
+    with _db_lock:
+        active_engine = engine
+        current_url = _current_db_url
+        current_mode = _current_db_mode
+
+    masked_url = current_url
     if "@" in masked_url and "://" in masked_url:
         prefix, rest = masked_url.split("://", 1)
         if "@" in rest:
@@ -59,16 +70,16 @@ def get_database_status() -> dict[str, Any]:
     is_connected = False
     error_msg = None
     try:
-        with Session(engine) as s:
+        with Session(active_engine) as s:
             s.exec(text("SELECT 1"))
             is_connected = True
     except Exception as exc:  # noqa: BLE001
         error_msg = str(exc)
 
     return {
-        "mode": _current_db_mode,
+        "mode": current_mode,
         "provider": "Cloud PostgreSQL (Supabase / Neon)"
-        if _current_db_mode == "CLOUD_POSTGRESQL"
+        if current_mode == "CLOUD_POSTGRESQL"
         else "Local SQLite WAL (netpulse.db)",
         "database_url_masked": masked_url,
         "connected": is_connected,
@@ -78,7 +89,7 @@ def get_database_status() -> dict[str, Any]:
 
 
 def switch_database_mode(mode: str, cloud_url: str | None = None) -> dict[str, Any]:
-    """Switch or test connection between Local SQLite WAL and Cloud PostgreSQL."""
+    """Thread-safely switch between Local SQLite WAL and Cloud PostgreSQL, disposing old pools."""
     global engine, _current_db_url, _current_db_mode  # noqa: PLW0603
 
     target_mode = mode.upper().strip()
@@ -99,10 +110,13 @@ def switch_database_mode(mode: str, cloud_url: str | None = None) -> dict[str, A
             test_eng = create_engine(candidate_url, pool_pre_ping=True, connect_args={"connect_timeout": 5})
             with Session(test_eng) as s:
                 s.exec(text("SELECT 1"))
-            engine = test_eng
-            _current_db_url = candidate_url
-            _current_db_mode = "CLOUD_POSTGRESQL"
-            settings.cloud_database_url = candidate_url
+            with _db_lock:
+                old_engine = engine
+                engine = test_eng
+                _current_db_url = candidate_url
+                _current_db_mode = "CLOUD_POSTGRESQL"
+                settings.cloud_database_url = candidate_url
+            old_engine.dispose()
             init_db()
             return {
                 **get_database_status(),
@@ -117,13 +131,16 @@ def switch_database_mode(mode: str, cloud_url: str | None = None) -> dict[str, A
             }
 
     # Switch back to Local SQLite WAL
-    engine = _build_sqlite_engine(settings.database_url)
-    _current_db_url = settings.database_url
-    _current_db_mode = "SQLITE_LOCAL"
+    new_engine = _build_sqlite_engine(settings.database_url)
+    with _db_lock:
+        old_engine = engine
+        engine = new_engine
+        _current_db_url = settings.database_url
+        _current_db_mode = "SQLITE_LOCAL"
+    old_engine.dispose()
     init_db()
     return {
         **get_database_status(),
         "switched": True,
         "message": "Active database set to Local SQLite WAL (netpulse.db).",
     }
-

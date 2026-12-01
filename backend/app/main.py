@@ -1,15 +1,17 @@
 """FastAPI Entry Point, CORS, System Endpoints & Unified WebSocket Hub (/ws/monitor)."""
 from contextlib import asynccontextmanager
-from pathlib import Path
+import os
+import threading
+import time
 from typing import Any, Optional
-from fastapi import Depends, FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
-from sqlmodel import Session
-from app.config import settings
-from app.database import get_database_status, get_engine, get_session, init_db, switch_database_mode
+from app.config import STORAGE_DIR, settings
+from app.database import get_database_status, init_db, switch_database_mode
 from app.routers import connectivity, discovery, packets, reports, security
 from app.services.interface_detector import get_network_interfaces
+from app.services.platform_utils import find_wireshark_executable, is_npcap_installed
 from app.services.ws_manager import ws_manager
 
 
@@ -34,10 +36,10 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=settings.cors_origins,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization", "Accept"],
 )
 
 app.include_router(discovery.router, prefix=settings.api_prefix)
@@ -56,25 +58,25 @@ class MonitoringToggleRequest(BaseModel):
     enabled: bool = True
 
 
-def _check_npcap_installed() -> bool:
-    npcap_dir = Path(r"C:\Windows\System32\Npcap")
-    return npcap_dir.exists()
-
-
 @app.get("/api/v1/health")
 def health_check() -> dict[str, Any]:
     """Return backend health, active database mode, Npcap availability, and active NIC."""
     nic_data = get_network_interfaces()
-    npcap_ok = _check_npcap_installed()
+    npcap_ok = is_npcap_installed()
     return {
         "status": "healthy",
         "service": settings.app_name,
         "version": settings.app_version,
-        "database": get_database_status(),
+        "database": {
+            **get_database_status(),
+            "storage_dir": str(STORAGE_DIR),
+        },
         "packet_engine": {
             "npcap_installed": npcap_ok,
-            "mode": "Npcap Layer 2 Promiscuous + Scapy" if npcap_ok else "Scapy (.pcap Upload / Npcap Required for Live Sniff)",
-            "wireshark_desktop_available": Path(r"C:\Program Files\Wireshark\Wireshark.exe").exists(),
+            "mode": "Npcap Layer 2 Promiscuous + Scapy"
+            if npcap_ok
+            else "Scapy (.pcap Upload / Npcap Required for Live Sniff)",
+            "wireshark_desktop_available": find_wireshark_executable() is not None,
         },
         "realtime_monitoring": {
             "enabled": settings.realtime_monitoring_enabled,
@@ -113,6 +115,18 @@ def get_live_bandwidth() -> dict[str, Any]:
     return ws_manager.get_bandwidth_snapshot()
 
 
+@app.post("/api/v1/system/shutdown")
+def shutdown_sidecar() -> dict[str, Any]:
+    """Graceful termination endpoint invoked by the Tauri desktop host on exit."""
+
+    def _delayed_exit() -> None:
+        time.sleep(0.15)
+        os._exit(0)
+
+    threading.Thread(target=_delayed_exit, daemon=True).start()
+    return {"status": "shutting_down", "message": "NetPulse backend terminating."}
+
+
 @app.websocket("/ws/monitor")
 async def websocket_monitor_endpoint(websocket: WebSocket) -> None:
     """Unified real-time telemetry WebSocket stream."""
@@ -136,4 +150,3 @@ async def websocket_monitor_endpoint(websocket: WebSocket) -> None:
         ws_manager.disconnect(websocket)
     except Exception:  # noqa: BLE001
         ws_manager.disconnect(websocket)
-

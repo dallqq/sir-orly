@@ -1,12 +1,10 @@
-"""PyInstaller Automation Script for NetPulse Desktop Tauri Sidecar."""
-import os
+"""PyInstaller Automation Script for NetPulse Desktop Tauri Sidecar (FastAPI + Uvicorn)."""
 from pathlib import Path
-import shutil
 import subprocess
 import sys
 
 
-def build():
+def build() -> None:
     backend_dir = Path(__file__).resolve().parent
     root_dir = backend_dir.parent
     bin_dir = root_dir / "src-tauri" / "bin"
@@ -16,12 +14,8 @@ def build():
     target_name = "backend-x86_64-pc-windows-msvc.exe"
     output_path = bin_dir / target_name
 
-    print(f"[*] Building frozen sidecar executable for Tauri: {target_name}")
+    print(f"[*] Building frozen FastAPI sidecar executable for Tauri: {target_name}")
     print(f"[*] Target destination: {output_path}")
-
-    dist_dir = bin_dir
-    work_dir = backend_dir / "build"
-    spec_dir = backend_dir
 
     cmd = [
         sys.executable,
@@ -33,11 +27,11 @@ def build():
         "--name",
         "backend",
         "--distpath",
-        str(dist_dir),
+        str(bin_dir),
         "--workpath",
-        str(work_dir),
+        str(backend_dir / "build"),
         "--specpath",
-        str(spec_dir),
+        str(backend_dir),
         "--paths",
         str(backend_dir),
         "--collect-all",
@@ -48,19 +42,23 @@ def build():
         "sqlmodel",
         "--collect-all",
         "mac_vendor_lookup",
-        "--hidden-import",
-        "waitress",
+        "--collect-all",
+        "uvicorn",
+        "--collect-all",
+        "websockets",
         "--hidden-import",
         "sqlite3",
         "--hidden-import",
-        "flask",
+        "fastapi",
         "--hidden-import",
-        "flask_cors",
+        "starlette",
         "--hidden-import",
         "icmplib",
         "--hidden-import",
         "psutil",
-        str(backend_dir / "flask_main.py"),
+        "--hidden-import",
+        "aiosmtplib",
+        str(backend_dir / "sidecar_main.py"),
     ]
 
     print("[*] Running PyInstaller command:")

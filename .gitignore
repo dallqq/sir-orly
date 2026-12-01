@@ -60,5 +60,7 @@ backend/reports/*.json
 
 # PyInstaller & Tauri Desktop Build Artifacts
 src-tauri/target/
+src-tauri/bin/*.exe
+src-tauri/bin/backend-*
 backend/build/
 backend/backend.spec

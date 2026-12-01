@@ -2,7 +2,7 @@
 .SYNOPSIS
     NetPulse NOC - Desktop Development Launcher
 .DESCRIPTION
-    Launches the NetPulse Desktop development environment with the Flask WSGI
+    Launches the NetPulse Desktop development environment with the FastAPI
     backend on port 8000 and Next.js on port 3000 (or Tauri dev mode if Rust is present).
 #>
 param(
@@ -17,15 +17,15 @@ Write-Host "====================================================================
 Write-Host "  NetPulse NOC - Desktop Development Environment                          " -ForegroundColor Cyan
 Write-Host "==========================================================================" -ForegroundColor Cyan
 
-# Check if sidecar binary exists, or start flask_main.py directly
+# Check if sidecar binary exists, or start sidecar_main.py directly
 $SidecarBinary = Join-Path $RootDir "src-tauri\bin\backend-x86_64-pc-windows-msvc.exe"
 
 if (Test-Path $SidecarBinary) {
     Write-Host "[1/2] Launching Frozen Sidecar Backend (Port 8000)..." -ForegroundColor Green
     $backendProc = Start-Process -FilePath $SidecarBinary -PassThru
 } else {
-    Write-Host "[1/2] Launching Python Flask WSGI Backend via venv (Port 8000)..." -ForegroundColor Green
-    $backendProc = Start-Process -FilePath $VenvPython -ArgumentList "backend\flask_main.py" -WorkingDirectory $RootDir -PassThru
+    Write-Host "[1/2] Launching Python FastAPI Backend via venv (Port 8000)..." -ForegroundColor Green
+    $backendProc = Start-Process -FilePath $VenvPython -ArgumentList "sidecar_main.py" -WorkingDirectory $BackendDir -PassThru
 }
 
 $CargoCmd = Get-Command cargo -ErrorAction SilentlyContinue
