@@ -16,6 +16,7 @@ import {
   ReportsPageSkeleton,
 } from "@/components/ui/PageSkeletons";
 import { netpulseApi } from "@/lib/api";
+import type { ReportPdfMode } from "@/lib/api/reports";
 import {
   postStatusNotice,
   useNetPulseShallow,
@@ -39,6 +40,7 @@ export default function DiagnosticReportsPage() {
   const [loadingReports, setLoadingReports] = useState<boolean>(true);
   const [loadingDetail, setLoadingDetail] = useState<boolean>(false);
   const [generating, setGenerating] = useState<boolean>(false);
+  const [reportMode, setReportMode] = useState<ReportPdfMode>("simple");
 
   const loadReportDetail = useCallback(async (id: number) => {
     setLoadingDetail(true);
@@ -147,7 +149,7 @@ export default function DiagnosticReportsPage() {
   const handleDownloadPdf = () => {
     if (!activeReport) return;
     if (apiOnline) {
-      window.open(netpulseApi.getReportPdfUrl(activeReport.id), "_blank");
+      window.open(netpulseApi.getReportPdfUrl(activeReport.id, reportMode), "_blank");
     } else if (typeof window !== "undefined") {
       window.print();
     }
@@ -179,6 +181,36 @@ export default function DiagnosticReportsPage() {
 
           {activeReport && !generating && !loadingDetail && (
             <div className="grid grid-cols-1 min-[420px]:flex min-[420px]:flex-wrap items-center gap-2 w-full lg:w-auto shrink-0">
+              <div
+                role="group"
+                aria-label="Report Audience Mode"
+                className="inline-flex items-center p-1 rounded-full bg-slate-100 border border-slate-200/80"
+              >
+                <button
+                  type="button"
+                  onClick={() => setReportMode("simple")}
+                  aria-pressed={reportMode === "simple"}
+                  className={`px-3 py-1.5 rounded-full text-xs font-heading font-semibold transition-all cursor-pointer ${
+                    reportMode === "simple"
+                      ? "bg-white text-blue-700 shadow-2xs"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  User-Friendly
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setReportMode("technical")}
+                  aria-pressed={reportMode === "technical"}
+                  className={`px-3 py-1.5 rounded-full text-xs font-heading font-semibold transition-all cursor-pointer ${
+                    reportMode === "technical"
+                      ? "bg-white text-blue-700 shadow-2xs"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  Technical
+                </button>
+              </div>
               <motion.button
                 type="button"
                 whileHover={{ y: -1 }}
@@ -192,7 +224,11 @@ export default function DiagnosticReportsPage() {
                   <polyline points="7 10 12 15 17 10" />
                   <line x1="12" y1="15" x2="12" y2="3" />
                 </svg>
-                <span>Download Official PDF</span>
+                <span>
+                  {reportMode === "simple"
+                    ? "Download User-Friendly PDF"
+                    : "Download Technical PDF"}
+                </span>
               </motion.button>
               <motion.button
                 type="button"
@@ -346,7 +382,11 @@ export default function DiagnosticReportsPage() {
             <SnapshotTelemetryCard report={activeReport} />
           </div>
 
-          <ReportDocumentPreview report={activeReport} payload={activePayload} />
+          <ReportDocumentPreview
+            report={activeReport}
+            payload={activePayload}
+            mode={reportMode}
+          />
         </>
       )}
     </div>

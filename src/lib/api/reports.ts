@@ -1,6 +1,8 @@
 import type { DiagnosticReportMeta } from "@/types/netpulse";
 import { API_BASE_URL, apiFetch } from "./client";
 
+export type ReportPdfMode = "simple" | "technical";
+
 export const reportsApi = {
   generateReport: (title?: string) =>
     apiFetch<{
@@ -23,6 +25,7 @@ export const reportsApi = {
       payload: Record<string, unknown>;
     }>(`/reports/${id}`),
 
-  getReportPdfUrl: (id: number) => `${API_BASE_URL}/reports/${id}/pdf`,
+  getReportPdfUrl: (id: number, mode: ReportPdfMode = "technical") =>
+    `${API_BASE_URL}/reports/${id}/pdf?mode=${mode}`,
   getReportCsvUrl: (id: number) => `${API_BASE_URL}/reports/${id}/csv`,
 };

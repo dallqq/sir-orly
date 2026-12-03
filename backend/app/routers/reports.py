@@ -1,14 +1,20 @@
 """Feature 4 & Bonus Feature 3 Router: Network Diagnostic Report Builder & PDF/CSV/JSON Export."""
 import json
 from pathlib import Path
-from typing import Any, Optional
-from fastapi import APIRouter, Depends, HTTPException
+from typing import Any, Literal, Optional
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
 from sqlmodel import Session, select
+from app.config import REPORTS_DIR
 from app.database import get_session
 from app.models.security import DiagnosticReport
-from app.services.report_generator import export_report_csv, generate_diagnostic_report
+from app.services.report_generator import (
+    _generate_pdf_file,
+    _generate_simple_pdf_file,
+    export_report_csv,
+    generate_diagnostic_report,
+)
 
 router = APIRouter(prefix="/reports", tags=["Feature 4 & Bonus: Diagnostic Reports & PDF Export"])
 
@@ -55,17 +61,31 @@ def get_diagnostic_report_detail(
 @router.get("/{report_id}/pdf")
 def download_diagnostic_report_pdf(
     report_id: int,
+    mode: Literal["simple", "technical"] = Query(
+        default="technical",
+        description="PDF audience mode: 'simple' for plain-English user summary or 'technical' for full audit.",
+    ),
     session: Session = Depends(get_session),
 ) -> FileResponse:
-    """Download the multi-page styled ReportLab PDF file."""
+    """Download the styled ReportLab PDF file in either technical audit or user-friendly summary mode."""
     rep = session.get(DiagnosticReport, report_id)
     if not rep:
         raise HTTPException(status_code=404, detail="Diagnostic report not found")
-    pdf_path = Path(rep.pdf_path)
+
+    if mode == "simple":
+        simple_pdf_path = REPORTS_DIR / f"NetPulse_Simple_Report_{report_id}.pdf"
+        if not simple_pdf_path.exists():
+            payload = json.loads(rep.report_payload_json or "{}")
+            _generate_simple_pdf_file(rep, payload, str(simple_pdf_path))
+        return FileResponse(
+            path=str(simple_pdf_path),
+            media_type="application/pdf",
+            filename=f"NetPulse_User_Summary_Report_{report_id}.pdf",
+        )
+
+    pdf_path = Path(rep.pdf_path) if rep.pdf_path else (REPORTS_DIR / f"NetPulse_Report_{report_id}.pdf")
     if not pdf_path.exists():
         # Rebuild PDF on the fly if missing
-        from app.services.report_generator import _generate_pdf_file
-
         payload = json.loads(rep.report_payload_json or "{}")
         _generate_pdf_file(rep, payload, str(pdf_path))
     return FileResponse(
