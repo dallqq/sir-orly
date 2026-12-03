@@ -361,21 +361,6 @@ async def run_subnet_discovery(
         session.refresh(d)
     session.refresh(scan_session)
 
-    # Evaluate Rogue Device Auto-Quarantine hook & attach admin policy badges
-    from app.services.admin_control import (
-        attach_admin_policies_to_devices,
-        evaluate_rogue_devices_post_scan,
-    )
-
-    rogue_quarantined = await evaluate_rogue_devices_post_scan(session, persisted_devices)
-    # Refresh ORM instances in case rogue guard / default admin seeding committed
-    for d in persisted_devices:
-        session.refresh(d)
-    session.refresh(scan_session)
-    enriched_devices = attach_admin_policies_to_devices(
-        session, [d.model_dump(mode="json") for d in persisted_devices]
-    )
-
     await ws_manager.broadcast(
         "scan_progress",
         {
@@ -383,14 +368,12 @@ async def run_subnet_discovery(
             "progress_pct": 100,
             "cidr": target_cidr,
             "active_hosts": scan_session.active_hosts_found,
-            "rogue_quarantined": len(rogue_quarantined),
         },
     )
 
     return {
         "scan_session": scan_session.model_dump(),
         "active_interface": active_nic,
-        "devices": enriched_devices,
-        "rogue_quarantined": rogue_quarantined,
+        "devices": [d.model_dump(mode="json") for d in persisted_devices],
     }
 

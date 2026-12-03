@@ -146,15 +146,8 @@ export function InteractiveSubnetTopology({
           const nx = cx + Math.cos(angle) * radius * 1.38;
           const ny = cy + Math.sin(angle) * radius * 0.92;
           const rtt = node.last_rtt_ms ?? 0;
-          const isRestricted = Boolean(
-            node.admin_policy &&
-              (node.admin_policy.is_disconnected ||
-                node.admin_policy.acl_status === "BLACKLISTED" ||
-                node.admin_policy.acl_status === "QUARANTINED" ||
-                node.admin_policy.effective_access === "WHITELIST_DENIED")
-          );
           const strokeColor =
-            !node.is_online || isRestricted
+            !node.is_online
               ? "#EF4444"
               : rtt > 50
                 ? "#F59E0B"
@@ -251,15 +244,8 @@ export function InteractiveSubnetTopology({
           const ny = cy + Math.sin(angle) * radius * 0.92;
           const isLocal = node.ip_address === localIp || node.is_local_host;
           const isSel = selectedIp === node.ip_address;
-          const isRestricted = Boolean(
-            node.admin_policy &&
-              (node.admin_policy.is_disconnected ||
-                node.admin_policy.acl_status === "BLACKLISTED" ||
-                node.admin_policy.acl_status === "QUARANTINED" ||
-                node.admin_policy.effective_access === "WHITELIST_DENIED")
-          );
           const borderCol =
-            !node.is_online || isRestricted
+            !node.is_online
               ? "#EF4444"
               : isSel || isLocal
                 ? "#1E6BFF"

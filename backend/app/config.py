@@ -53,11 +53,6 @@ class Settings(BaseSettings):
     smtp_default_recipient: str = ""
     smtp_use_tls: bool = True
 
-    # ISP / Network Admin Control & Authentication Defaults
-    default_admin_username: str = "admin"
-    default_admin_password: str = "netpulse-admin"
-    admin_secret_key: str = ""
-
     model_config = SettingsConfigDict(
         env_file=str(BASE_DIR / ".env"),
         env_file_encoding="utf-8",

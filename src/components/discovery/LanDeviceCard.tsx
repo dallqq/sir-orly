@@ -118,7 +118,7 @@ export function LanDeviceCard({
                 className={`font-heading font-semibold text-sm sm:text-base truncate max-w-full ${featured ? "text-white" : "text-slate-900"
                   }`}
               >
-                {device.admin_policy?.custom_alias || device.hostname}
+                {device.hostname}
               </h3>
               {device.is_gateway && (
                 <span
@@ -136,50 +136,6 @@ export function LanDeviceCard({
                     }`}
                 >
                   LOCAL
-                </span>
-              )}
-              {device.admin_policy?.is_disconnected && (
-                <span
-                  className={`text-[10px] font-typewriter px-2 py-0.5 rounded-full font-medium shrink-0 ${
-                    featured ? "bg-rose-400/30 text-white" : "bg-rose-100 text-rose-700"
-                  }`}
-                >
-                  KICKED
-                </span>
-              )}
-              {!device.admin_policy?.is_disconnected &&
-                device.admin_policy?.acl_status &&
-                device.admin_policy.acl_status !== "NONE" && (
-                  <span
-                    className={`text-[10px] font-typewriter px-2 py-0.5 rounded-full font-medium shrink-0 ${
-                      device.admin_policy.acl_status === "WHITELISTED"
-                        ? featured
-                          ? "bg-emerald-400/30 text-white"
-                          : "bg-emerald-100 text-emerald-700"
-                        : device.admin_policy.acl_status === "QUARANTINED"
-                          ? featured
-                            ? "bg-amber-400/30 text-white"
-                            : "bg-amber-100 text-amber-800"
-                          : featured
-                            ? "bg-rose-400/30 text-white"
-                            : "bg-rose-100 text-rose-700"
-                    }`}
-                  >
-                    {device.admin_policy.acl_status === "WHITELISTED"
-                      ? "WL"
-                      : device.admin_policy.acl_status === "QUARANTINED"
-                        ? "QUAR"
-                        : "BLK"}
-                  </span>
-                )}
-              {device.admin_policy?.download_limit_kbps && (
-                <span
-                  className={`text-[10px] font-typewriter px-2 py-0.5 rounded-full font-medium shrink-0 ${
-                    featured ? "bg-white/20 text-white" : "bg-blue-50 text-blue-700"
-                  }`}
-                  title={`Bandwidth cap: ${device.admin_policy.download_limit_kbps}k down / ${device.admin_policy.upload_limit_kbps || 0}k up`}
-                >
-                  {(device.admin_policy.download_limit_kbps / 1000).toFixed(0)}M
                 </span>
               )}
             </div>

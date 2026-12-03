@@ -8,7 +8,7 @@ BACKEND_ROOT = Path(__file__).resolve().parent.parent
 if str(BACKEND_ROOT) not in sys.path:
     sys.path.insert(0, str(BACKEND_ROOT))
 
-from app.models import admin, device, packet, security, telemetry  # noqa: E402, F401
+from app.models import device, packet, security, telemetry  # noqa: E402, F401
 
 
 @pytest.fixture()

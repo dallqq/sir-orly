@@ -1271,11 +1271,8 @@ def generate_diagnostic_report(session: Session, title: str | None = None) -> di
     now = datetime.now(timezone.utc)
     nic_info = get_network_interfaces()["active_interface"]
 
-    # Ensure Security Recommendations & Admin Overview are evaluated BEFORE loading ORM rows
-    # (either may commit on fresh DBs, which would otherwise expire previously loaded SQLModel rows)
-    from app.services.admin_control import get_admin_overview
-
-    admin_overview = get_admin_overview(session)
+    # Ensure Security Recommendations are evaluated BEFORE loading ORM rows
+    # (evaluation commits on fresh DBs, which would otherwise expire previously loaded SQLModel rows)
     sec_eval = evaluate_network_security(session)
 
     devices = session.exec(select(DiscoveredDevice)).all()
@@ -1326,12 +1323,6 @@ def generate_diagnostic_report(session: Session, title: str | None = None) -> di
         "ping_results": [q.model_dump(mode="json") for q in qos_stats],
         "open_ports": [p.model_dump(mode="json") for p in open_ports],
         "security_recommendations": [a.model_dump(mode="json") for a in alerts],
-        "admin_control": {
-            "gateway": admin_overview["gateway"],
-            "summary": admin_overview["summary"],
-            "policies": admin_overview["policies"],
-            "dns_rules": admin_overview["dns_rules"],
-        },
     }
 
     report_row = DiagnosticReport(
@@ -1452,28 +1443,6 @@ def export_report_csv(report_row: DiagnosticReport) -> str:
                 p.get("risk_level"),
             ]
         )
-
-    writer.writerow([])
-    admin_ctl = payload.get("admin_control") or {}
-    admin_policies = admin_ctl.get("policies") or []
-    if admin_policies:
-        writer.writerow(["[SECTION 5: ISP & NETWORK ADMIN POLICIES]"])
-        writer.writerow(["IP Address", "MAC Address", "Alias", "ACL Status", "Effective Access", "Disconnected", "Down Cap (kbps)", "Up Cap (kbps)", "Static DHCP", "Schedule"])
-        for pol in admin_policies:
-            writer.writerow(
-                [
-                    pol.get("ip_address"),
-                    pol.get("mac_address"),
-                    pol.get("custom_alias") or "",
-                    pol.get("acl_status"),
-                    pol.get("effective_access"),
-                    "YES" if pol.get("is_disconnected") else "NO",
-                    pol.get("download_limit_kbps") or "",
-                    pol.get("upload_limit_kbps") or "",
-                    pol.get("static_dhcp_ip") or "",
-                    f"{pol.get('allowed_start_hour')}:00-{pol.get('allowed_end_hour')}:00" if pol.get("schedule_enabled") else "OFF",
-                ]
-            )
 
     return output.getvalue()
 

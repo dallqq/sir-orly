@@ -16,7 +16,6 @@ export function SecurityAdvisoryCard({
   isCopied,
   onToggleExpand,
   onCopyCommand,
-  onQuarantineHost,
   index = 0,
 }: {
   alert: SecurityAlert;
@@ -24,7 +23,6 @@ export function SecurityAdvisoryCard({
   isCopied: boolean;
   onToggleExpand: () => void;
   onCopyCommand: (command: string) => void;
-  onQuarantineHost?: (ip: string) => void;
   index?: number;
 }) {
   const sev = getSeverityBadge(alert.severity);
@@ -137,18 +135,6 @@ export function SecurityAdvisoryCard({
         </button>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          {onQuarantineHost && /^\d{1,3}(\.\d{1,3}){3}$/.test(alert.target_ip || "") && (
-            <motion.button
-              type="button"
-              whileTap={{ scale: 0.94 }}
-              transition={SPRING_SNAPPY}
-              onClick={() => onQuarantineHost(alert.target_ip)}
-              className="px-3 py-1.5 rounded-full bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white text-xs font-heading font-medium cursor-pointer transition-colors duration-200"
-              title={`Quarantine ${alert.target_ip} via Admin Control`}
-            >
-              Quarantine
-            </motion.button>
-          )}
           {alert.remediation_command && (
             <motion.button
               type="button"

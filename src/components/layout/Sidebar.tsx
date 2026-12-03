@@ -169,7 +169,10 @@ export const SIMPLE_NAV_ITEMS: NavItem[] = [
     featureTag: "",
     icon: () => (
       <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-        <path d="M5 12.55a11 11 0 0 1 14.08 0M1.42 9a16 16 0 0 1 21.16 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01" strokeLinecap="round" strokeLinejoin="round" />
+        <rect x="2" y="3" width="8" height="6" rx="1.5" />
+        <rect x="14" y="3" width="8" height="6" rx="1.5" />
+        <rect x="8" y="15" width="8" height="6" rx="1.5" />
+        <path d="M6 9v3h12V9M12 12v3" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     ),
   },

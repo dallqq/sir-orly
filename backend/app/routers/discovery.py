@@ -7,7 +7,6 @@ from app.database import get_session
 from app.models.device import DiscoveredDevice, ScanSession
 from app.models.security import SecurityAlert
 from app.models.telemetry import HostQoSStats, PortScanResult
-from app.services.admin_control import attach_admin_policies_to_devices
 from app.services.interface_detector import get_network_interfaces
 from app.services.network_scanner import run_subnet_discovery
 
@@ -53,14 +52,13 @@ def get_discovered_devices(session: Session = Depends(get_session)) -> dict[str,
     last_scan_dump = last_scan.model_dump(mode="json") if last_scan else None
     raw_devices = [d.model_dump(mode="json") for d in devices]
     online_count = sum(1 for d in raw_devices if d.get("is_online"))
-    enriched_devices = attach_admin_policies_to_devices(session, raw_devices)
 
     return {
         "active_interface": nic_info,
         "last_scan": last_scan_dump,
         "total_devices": len(raw_devices),
         "online_devices": online_count,
-        "devices": enriched_devices,
+        "devices": raw_devices,
     }
 
 

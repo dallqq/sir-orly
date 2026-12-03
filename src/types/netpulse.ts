@@ -22,115 +22,6 @@ export interface NetworkInterfaceInfo {
   score: number;
 }
 
-export type EffectiveAccessStatus =
-  | "ALLOWED"
-  | "EXEMPT_INFRA"
-  | "DISCONNECTED"
-  | "BLACKLISTED"
-  | "QUARANTINED"
-  | "SCHEDULE_BLOCKED"
-  | "WHITELIST_DENIED";
-
-export interface DeviceAdminPolicy {
-  id?: number;
-  ip_address: string;
-  mac_address: string;
-  custom_alias: string;
-  owner_name: string;
-  notes: string;
-  acl_status: "NONE" | "WHITELISTED" | "BLACKLISTED" | "QUARANTINED";
-  acl_reason: string;
-  is_disconnected: boolean;
-  disconnect_reason: string;
-  disconnected_until: string | null;
-  download_limit_kbps: number | null;
-  upload_limit_kbps: number | null;
-  burst_limit_kbps: number | null;
-  data_cap_mb: number | null;
-  static_dhcp_ip: string | null;
-  schedule_enabled: boolean;
-  allowed_start_hour: number | null;
-  allowed_end_hour: number | null;
-  allowed_days: string;
-  last_enforced_driver: string;
-  last_command_preview: string;
-  effective_access: EffectiveAccessStatus;
-  is_randomized_mac?: boolean;
-  updated_at?: string;
-}
-
-export interface RouterGatewayConfig {
-  driver_type: "MIKROTIK_REST" | "OPENWRT_UBUS" | "LOCAL_FIREWALL";
-  host: string;
-  port: number;
-  use_https: boolean;
-  verify_ssl: boolean;
-  username: string;
-  has_password: boolean;
-  acl_mode: "BLACKLIST" | "WHITELIST";
-  auto_quarantine_rogue: boolean;
-  default_disconnect_minutes: number;
-  last_tested_at: string | null;
-  last_test_ok: boolean;
-  last_test_message: string;
-  updated_at: string | null;
-}
-
-export interface DnsBlockRule {
-  id: number;
-  domain: string;
-  category: "CUSTOM" | "MALWARE" | "ADS" | "SOCIAL" | "GAMING" | string;
-  reason: string;
-  is_active: boolean;
-  created_at: string;
-}
-
-export interface AdminAuditLog {
-  id: number;
-  actor: string;
-  action: string;
-  target_ip: string;
-  target_mac: string;
-  driver_used: string;
-  enforcement_mode: "LIVE" | "LOCAL_HOST_ONLY" | "FAILED" | "CONFIG" | string;
-  success: boolean;
-  command_preview: string;
-  details: string;
-  created_at: string;
-}
-
-export interface AdminOverviewSummary {
-  total_policies: number;
-  disconnected_count: number;
-  blacklisted_count: number;
-  quarantined_count: number;
-  whitelisted_count: number;
-  throttled_count: number;
-  scheduled_count: number;
-  static_dhcp_count: number;
-  dns_blocked_count: number;
-}
-
-export interface AdminOverviewResponse {
-  auth_info: {
-    username: string;
-    role: string;
-    is_default_password: boolean;
-  };
-  gateway: RouterGatewayConfig;
-  summary: AdminOverviewSummary;
-  policies: DeviceAdminPolicy[];
-  dns_rules: DnsBlockRule[];
-  audit_logs: AdminAuditLog[];
-}
-
-export interface AdminAuthState {
-  authenticated: boolean;
-  username: string | null;
-  role: string | null;
-  isDefaultPassword: boolean;
-}
-
 export interface DiscoveredDevice {
   id?: number;
   ip_address: string;
@@ -148,7 +39,6 @@ export interface DiscoveredDevice {
   open_ports_summary: string;
   first_seen?: string;
   last_seen?: string;
-  admin_policy?: DeviceAdminPolicy;
 }
 
 export interface HostQoSStats {

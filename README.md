@@ -1,229 +1,202 @@
-# Network Monitoring & Performance Analysis System
+# NetPulse — Network Monitoring & Performance Analysis System
 
-> **Course:** CCS 234 — Communications and Networking (West Visayas State University — CICT)  
-> **Final Project Codename:** `NetPulse` (`sir-orly`)  
-> **Architecture:** Pure Python Network Engine (`FastAPI` + `Sockets` + `Scapy`) + Next.js 16 Web & Tauri v2 Desktop Dashboard
+> **Course:** CCS 234 — Communications and Networking (WVSU — CICT)  
+> **Stack:** Python `FastAPI` + `Scapy` + `Sockets` + `SQLModel` · Next.js 16 + React 19 + Tailwind CSS v4 · Tauri v2 Desktop
 
----
-
-## Executive Overview
-
-**NetPulse** is a full-stack **Network Monitoring, Traffic Inspection, and Security Diagnostic Platform** engineered to satisfy 100% of the **CCS 234 Final Project** specifications and innovation bonus features.
-
-Designed with an **offline-first and multi-environment architecture**, NetPulse works out-of-the-box across varied conditions: home Wi-Fi networks, campus Ethernet/hotspot LANs, and air-gapped offline environments without requiring external web APIs.
+**NetPulse** is an offline-first, full-stack **Network Monitoring, Traffic Inspection, and Security Diagnostic Platform** built for home Wi-Fi, campus LANs, and air-gapped lab environments. It pairs a pure-Python networking engine with a real-time Web & native Windows Desktop dashboard offering both **Simple Mode** (plain-language home/user view) and **Admin Mode** (full technical NOC telemetry).
 
 ```
-┌────────────────────────────────────────────────────────────────────────┐
-│          Next.js 16 Web & Tauri v2 Desktop Dashboard               │
-│       (Port 3000 — Clean Light Telemetry UI · Custom SVG Charts)       │
-└──────────────────────────────────▲─────────────────────────────────────┘
-                                   │ REST / WebSockets
-┌──────────────────────────────────┴─────────────────────────────────────┐
-│              Python FastAPI Networking Engine (Port 8000)              │
-├────────────────────────────────────────────────────────────────────────┤
-│ • Layer 2 ARP Broadcast Sweep (Scapy) & Layer 3/4 Fallback Probing     │
-│ • 3-Tier Multi-Protocol Ping Engine (Raw ICMP · OS Ping · TCP-Ping)    │
-│ • Async TCP/UDP Socket Port Scanner & Service Banner Grabbing          │
-│ • Wireshark Live Sniffer (Scapy/Npcap), 3-Pane OSI Dissector & .pcap   │
-│ • 4-Category Deterministic Security & Connectivity Rule Engine         │
-│ • Pure-Python ReportLab PDF, CSV & JSON Diagnostic Report Generator    │
-│ • Asynchronous SMTP Email Alerts with Local Outbox Demo Preview        │
-│ • Hybrid Database Engine: Local SQLite WAL & Cloud PostgreSQL Sync     │
-└────────────────────────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────────────────┐
+│             Next.js 16 Web & Tauri v2 Desktop Dashboard                 │
+│     Port 3000 · Simple & Admin Views · Custom SVG Telemetry Charts      │
+└───────────────────────────────────▲─────────────────────────────────────┘
+                                    │ REST (/api/v1) · WebSocket (/ws/monitor)
+┌───────────────────────────────────┴─────────────────────────────────────┐
+│               Python FastAPI Networking Engine (Port 8000)              │
+├─────────────────────────────────────────────────────────────────────────┤
+│ • 3-Tier Subnet Discovery (Scapy L2 ARP · ICMP/TCP Sweep · OS ARP)      │
+│ • 3-Tier Connectivity & QoS Engine (Raw ICMP · OS Ping · TCP-Ping)      │
+│ • Async TCP/UDP Socket Port Scanner & Service Banner Grabbing           │
+│ • Wireshark 3-Pane Packet Inspector (Scapy/Npcap Live Sniff & .pcap)    │
+│ • 4-Category Deterministic Security Advisor & Scoring Engine (0–100)    │
+│ • Diagnostic Reports (ReportLab PDF · RFC 4180 CSV · JSON) & SMTP Outbox│
+│ • Hybrid Storage: Local SQLite WAL (default) & Cloud PostgreSQL Sync    │
+└─────────────────────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## Feature Traceability Matrix
+## Feature Showcase
 
-Every feature is fully implemented and mapped to the CCS 234 syllabus and grading rubric:
+### Core Capabilities (CCS 234 Specification)
 
-### Core Requirements (100% Implemented)
-
-| Feature | PDF Specification | Technical Implementation |
+| Module | What It Does | Key Technical Highlights |
 | :--- | :--- | :--- |
-| **Feature 1: Network Discovery** | • Detect local IP address<br>• Display network range<br>• List active devices | **3-Tier Live Discovery Engine:**<br>1. *Smart NIC Scoring:* Auto-detects real Wi-Fi/Ethernet adapters while filtering virtual adapters (WSL, Docker, VMware, VirtualBox, Tailscale, Hyper-V).<br>2. *Subnet Slicing:* Computes CIDR ranges (`ipaddress.IPv4Network`) with automatic `/24` safety slicing on massive `/8` or `/16` campus subnets.<br>3. *Multi-Layer Sweep:* Layer 2 Scapy ARP Broadcast + Layer 3 ICMP Ping Sweep + Layer 4 TCP Port Probes (`80, 443, 445, 135, 22`) + OS ARP Cache (`arp -a`).<br>4. *Metadata Resolution:* Embedded offline IEEE OUI MAC vendor lookup (with randomized MAC detection), reverse DNS (`socket.gethostbyaddr`), and OS context fingerprinting. |
-| **Feature 2: Connectivity Testing** | • Ping selected devices<br>• Display response time<br>• Show packet loss percentage | **3-Tier Fallback Ping Engine:**<br>1. *Raw ICMP:* Unprivileged/raw ping via `icmplib`.<br>2. *Cross-Platform OS Ping:* Native Windows/macOS/Linux `ping` subprocess with precision regex handling `time=Xms` and sub-millisecond `time<1ms` (normalized to `0.5ms`).<br>3. *TCP-PING Handshake:* Connect timing on standard ports (`80, 443, 445, 135, 22, 8000, 3000`) to measure latency and detect online Windows hosts even when Windows Defender Firewall blocks ICMP Echo.<br>4. *Live WebSocket Stream:* Real-time per-packet sequence logging with RTT (ms), TTL, and packet loss %. |
-| **Feature 3: Network Statistics** | Display:<br>• Hostname & IP Address<br>• Average Latency<br>• Maximum Latency<br>• Packet Loss % | **Per-Host QoS Aggregator:**<br>Calculates and tracks **Min Latency**, **Average Latency**, **Maximum Latency**, **Jitter (ms)** (mean consecutive RTT delta — RFC 3550-style IPDV), and **Packet Loss (%)**. Displays sparklines, interactive data tables, and comparative latency bar charts. |
-| **Feature 4: Network Report Generator** | Generate a report containing:<br>• Date and time<br>• Devices detected<br>• Ping results<br>• Network performance summary | **Diagnostic Report Generator:**<br>Exports structured audit sessions containing timestamps, active interface details, subnet CIDR, discovered device inventory, ping QoS tables, open TCP/UDP port findings, security recommendations, and executive health summaries in three formats:<br>• **Official Styled PDF** via pure-Python `ReportLab Platypus`<br>• **CSV Spreadsheet** (RFC 4180) for Excel/Google Sheets<br>• **JSON Payload** for automated parsing |
-| **Feature 5: Security Recommendations** | Evaluates all 4 required categories:<br>• Weak connectivity alerts<br>• Unreachable hosts<br>• Basic firewall recommendations<br>• Password security reminders | **Rule-Based Security Advisor:**<br>• *Weak Connectivity:* Flags partial packet loss (>0%), average latency >80ms, or jitter >25ms.<br>• *Unreachable Hosts:* Alerts on offline nodes or 100% packet loss targets.<br>• *Firewall Rules:* Identifies exposed high-risk TCP/UDP ports (`21/FTP`, `23/Telnet`, `80/HTTP`, `135/RPC`, `139/445/SMB`, `161/SNMP UDP`, `3306/MySQL`, `3389/RDP`, `5900/VNC`, `6379/Redis`) and provides actionable Windows (`netsh`) and Linux (`ufw`) firewall commands.<br>• *Password Security:* Flags default gateway credential hygiene, WPA3/WPS best practices, and remote admin MFA/SSH key enforcement.<br>• *Scoring Engine:* Computes a deterministic Network Security Health Index (0–100) and letter grade (A to F). |
+| **1. Network Discovery** (`/discovery`) | Detects local IP, CIDR range, gateway, and active LAN hosts. | Smart NIC scoring (deprioritizes WSL/Docker/VM/VPN adapters), automatic `/24` capping on `/8`–`/16` campus nets, Scapy L2 ARP + L3 ICMP + L4 TCP + `arp -a` fallback, offline IEEE OUI vendor & randomized MAC detection, reverse DNS, and interactive SVG topology map. |
+| **2. Connectivity Testing** (`/connectivity`) | Pings selected targets with live RTT, TTL, and packet loss. | 3-tier fallback (`icmplib` raw ICMP → native OS `ping` → TCP-Ping handshake for hosts blocking ICMP) streamed live over WebSocket. |
+| **3. Network Statistics** (`/connectivity`) | Tracks per-host QoS performance metrics. | Computes Min / Avg / Max RTT latency, RFC 3550-style Jitter (ms), and Packet Loss % with sparklines and comparative bar charts. |
+| **4. Diagnostic Reports** (`/reports`) | Generates auditable network health snapshots. | Exports timestamped sessions (interface, devices, ping QoS, open ports, security posture) to **PDF** (`ReportLab` — both Technical & Simple layouts), **CSV**, and **JSON**. |
+| **5. Security Advisor** (`/security`) | Audits posture across 4 deterministic categories. | Flags weak connectivity, unreachable hosts, exposed high-risk ports (`21, 23, 80, 135, 139, 445, 161, 3306, 3389, 5900, 6379`) with `netsh`/`ufw` commands, and gateway/MFA password hygiene; computes a 0–100 Health Index (Grade A–F). |
 
-### Innovation & Bonus Features Included
+### Innovation & Bonus Features
 
-| # | Bonus Feature | Implementation in NetPulse |
-| :- | :--- | :--- |
-| **1** | **Dashboard Charts** | Custom zero-dependency interactive SVG charts: real-time RTT latency envelope area chart, RX/TX bandwidth throughput bars, per-host latency comparison bars, OSI protocol breakdown donut chart, circular speed/QoS gauge, and an interactive SVG Subnet Topology Map connecting Gateway -> Discovered Hosts. |
-| **2** | **Export to PDF** | Pure-Python multi-page diagnostic and security audit report compilation using `ReportLab Platypus` (no headless browser or external OS binaries required). |
-| **3** | **Email Notification** | Asynchronous SMTP alert notifications (`aiosmtplib`) with a built-in **Local Outbox Preview** ensuring alert emails can be triggered, viewed, and graded even without live internet access. |
-| **4** | **Port Scanner** | Async Python TCP & UDP (`SOCK_DGRAM`) socket scanner with concurrency pools (`asyncio.Semaphore`), full well-known port scanning (`20–1024`), core UDP probes (`53/DNS`, `67/DHCP`, `123/NTP`, `161/SNMP`, `5353/mDNS`), non-intrusive service banner grabbing, and OSI Layer 4/7 risk mapping. |
-| **5** | **Wireshark Packet Integration** | **Wireshark 3-Pane Packet Inspector:** Live packet capture via `scapy.sniff` (Npcap/libpcap), BPF filtering, OSI Layers 2–7 dissection, 16-byte hex + ASCII dumps, `.pcap`/`.pcapng` upload/export, and a *"Open in Wireshark"* desktop launcher button. |
-| **6** | **Real-Time Monitoring** | High-performance FastAPI WebSocket (`/ws/monitor`) broadcasting live bandwidth throughput (`psutil.net_io_counters`), scan progress, and live ping streams every 2 seconds. |
-| **7** | **Cloud Database Storage** | Dual-mode SQLModel ORM: runs on local **SQLite WAL** (`netpulse.db`) by default for zero-setup offline reliability, with live hot-switching to **Cloud PostgreSQL (Supabase / Neon)**. |
-| **8** | **Native Desktop Packaging** | Optional **Tauri v2** native Windows desktop wrapper (`src-tauri/`) bundling the static Next.js frontend and a PyInstaller-frozen FastAPI sidecar binary. |
+- **Real-Time Telemetry & Custom SVG Charts** (`/`): Zero-dependency SVG latency area chart, RX/TX throughput bars (`psutil`), OSI protocol donut, circular speed/QoS gauge, and 2-second `/ws/monitor` WebSocket updates.
+- **Async TCP/UDP Port Scanner** (`/connectivity`): Concurrent `asyncio` scanner (`20–1024` well-known TCP + core UDP `53/67/123/161/5353`), banner grabbing, and OSI Layer 4/7 risk tagging.
+- **Wireshark 3-Pane Packet Inspector** (`/packets`): Live `scapy.sniff` capture with BPF filtering, OSI Layers 2–7 dissection, hex/ASCII byte dump, `.pcap`/`.pcapng` import/export, and *"Open in Wireshark"* desktop launch.
+- **SMTP Email Alerts + Local Outbox** (`/security`): Async `aiosmtplib` delivery with an offline **Local Outbox Preview** so alerts work with zero internet access.
+- **Hybrid Local / Cloud Database** (`/security`): Zero-config **SQLite WAL** (`netpulse.db`) by default, with live hot-switching to **Cloud PostgreSQL** (Supabase / Neon).
+- **Native Windows Desktop App** (`src-tauri/`): Standalone Tauri v2 desktop wrapper bundling the static Next.js UI and a PyInstaller-frozen FastAPI sidecar (`.msi` & `.exe` installers).
 
 ---
 
-## 🛠️ Technology Stack
+## Prerequisites & Npcap Setup (Packet Sniffing)
 
-### Backend & Network Systems (Python 3.11+)
-- **Web & WebSocket Framework:** [FastAPI](https://fastapi.tiangolo.com/) + [Uvicorn](https://www.uvicorn.org/) (ASGI high-concurrency server)
-- **Packet Sniffing & Dissection:** [Scapy](https://scapy.net/) (Layer 2 ARP broadcast, live sniffing, `.pcap`/`.pcapng` I/O & OSI dissection)
-- **Low-Level Socket Programming:** Python `socket` & `asyncio` (TCP/UDP port scanning, banner grabbing, reverse DNS, UDP route probing)
-- **ICMP Ping Engine:** [icmplib](https://github.com/ValentinBELYN/icmplib) + Cross-Platform Native OS Subprocess + TCP-Ping Handshake fallback
-- **Network Interface & Bandwidth Telemetry:** [psutil](https://github.com/giampaolo/psutil) (NIC enumeration, bandwidth TX/RX counters)
-- **Subnet & IP Calculations:** Python `ipaddress` (CIDR calculations, `/24` safety range capping)
-- **MAC Vendor Resolution:** Embedded offline IEEE OUI lookup dictionary with locally administered (randomized) MAC detection
-- **Database & Hybrid ORM:** [SQLModel](https://sqlmodel.tiangolo.com/) (`SQLAlchemy` + `Pydantic v2`) + `psycopg2-binary` (SQLite WAL + PostgreSQL)
-- **Document Generation:** [ReportLab](https://www.reportlab.com/) (Pure-Python vector PDF compilation)
-- **Email Alerts:** [aiosmtplib](https://aiosmtplib.readthedocs.io/) + Python `email.message`
-- **Testing Suite:** `pytest`, `pytest-asyncio`, and `httpx`
+### Required
+- **OS:** Windows 10/11 (primary), Linux, or macOS
+- **Python:** 3.11+ (added to `PATH`)
+- **Node.js:** 18+ & `npm`
 
-### Frontend Dashboard & Desktop Shell (Next.js 16 + Tauri v2)
-- **Framework:** [Next.js 16.4](https://nextjs.org/) (App Router, React 19, TypeScript, static export ready)
-- **Styling:** [Tailwind CSS v4](https://tailwindcss.com/) — Clean Light theme (`#F3F6FB` canvas, crisp white cards, `#2563EB` telemetry accents)
-- **Motion & Micro-Interactions:** [Motion (`motion`)](https://motion.dev/) (spring transitions, animated tabs, collapsible panels)
-- **Data Visualizations & Topology:** Custom zero-dependency interactive SVG components (Latency Area Envelope, RX/TX Throughput Bars, Host Latency Comparison, OSI Protocol Donut, Speedometer Gauge, and Interactive Subnet Topology Map)
-- **State Management:** Reactive `useSyncExternalStore` global store (`useNetPulseStore`) + Bidirectional WebSocket Stream (`/ws/monitor`)
-- **Desktop Packaging (Optional):** [Tauri v2](https://v2.tauri.app/) + PyInstaller FastAPI sidecar (`build-desktop.ps1`)
+### Installing Npcap for Live Packet Sniffing (Windows)
+
+Live Layer 2 ARP sweeps and live Wireshark-style packet capture (`scapy.sniff`) on Windows require **Npcap**:
+
+1. Download the official installer from [npcap.com](https://npcap.com/#download).
+2. Run the Npcap installer as **Administrator**.
+3. During setup, **check** `Install Npcap in WinPcap API-compatible Mode` (recommended for full Scapy compatibility).
+4. Complete the installation and restart NetPulse (run your terminal or desktop app as **Administrator** for raw promiscuous capture).
+5. *(Optional)* Install [Wireshark Desktop](https://www.wireshark.org/) to enable the *"Open in Wireshark"* button on saved captures.
+
+> **Linux / macOS:** Ensure `libpcap` is installed and grant capture privileges (e.g., `sudo setcap cap_net_raw,cap_net_admin=eip $(which python3)` or run with `sudo`).  
+> **Without Npcap:** NetPulse still runs cleanly — subnet discovery automatically falls back to Layer 3 ICMP + Layer 4 TCP + OS `arp -a`, and the Packet Inspector still supports full `.pcap`/`.pcapng` upload, OSI dissection, and export.
 
 ---
 
-## Repository Structure
-
-```
-sir-orly/
-├── backend/
-│   ├── app/
-│   │   ├── models/            # SQLModel schemas: DiscoveredDevice, HostQoSStats,
-│   │   │                      # PortScanResult, SecurityAlert, DiagnosticReport, PcapSession
-│   │   ├── routers/           # REST endpoints: discovery, connectivity, packets,
-│   │   │                      # reports, security
-│   │   ├── services/          # Pure-Python networking engines:
-│   │   │   ├── interface_detector.py  # Smart NIC scoring & CIDR resolver
-│   │   │   ├── network_scanner.py     # 3-tier ARP/ICMP/TCP subnet discovery
-│   │   │   ├── ping_engine.py         # 3-tier raw ICMP/OS/TCP ping & QoS engine
-│   │   │   ├── port_scanner.py        # Async TCP/UDP socket scanner & banner grabber
-│   │   │   ├── packet_analyzer.py     # Scapy sniffer, OSI dissector & .pcap engine
-│   │   │   ├── security_advisor.py    # 4-category security recommendation rules
-│   │   │   ├── report_generator.py    # ReportLab PDF, CSV & JSON exporter
-│   │   │   ├── email_notifier.py      # Async SMTP alerts & Local Outbox
-│   │   │   ├── oui_lookup.py          # Offline IEEE OUI vendor resolution
-│   │   │   └── ws_manager.py          # WebSocket hub & bandwidth monitor
-│   │   ├── config.py          # Centralized configuration & environment settings
-│   │   ├── database.py        # SQLite WAL / Cloud PostgreSQL database engine
-│   │   └── main.py            # FastAPI entry point & unified WebSocket endpoint
-│   ├── captures/              # Saved & uploaded Wireshark .pcap capture files
-│   ├── reports/               # Compiled PDF diagnostic reports
-│   ├── tests/                 # Automated pytest test suites (22 tests)
-│   └── requirements.txt       # Python dependencies
-├── implementation-plan/       # Traceability matrix, architecture blueprints & audit report
-├── progress-report/           # Academic milestone report, PDF & architecture diagrams
-├── public/                    # Static web assets (logo.svg)
-├── src/
-│   ├── app/
-│   │   ├── layout.tsx         # Root layout with AppShell & typography
-│   │   ├── page.tsx           # Overview, Speed/QoS Gauge & Telemetry Charts
-│   │   ├── discovery/         # Feature 1: LAN Device Inventory & SVG Topology Map
-│   │   ├── connectivity/      # Features 2 & 3 + Bonus 4: Ping Console, QoS & TCP/UDP Ports
-│   │   ├── packets/           # Course Topic 7 + Bonus 5: Wireshark 3-Pane Dissector
-│   │   ├── security/          # Feature 5 + Bonus 3/7: Security Advisor, Outbox & Cloud DB
-│   │   └── reports/           # Feature 4 + Bonus 2: Diagnostic Reports & PDF/CSV/JSON Export
-│   ├── components/
-│   │   ├── dashboard/         # Custom SVG Latency, Throughput & Bar Charts
-│   │   ├── discovery/         # Interactive SVG Subnet Topology & LAN Device Cards
-│   │   ├── layout/            # Sidebar, AppShell & Connection Status Banner
-│   │   ├── packets/           # OSI Protocol Breakdown Donut Chart
-│   │   ├── reports/           # On-Screen Diagnostic Report Document Preview
-│   │   ├── security/          # Security Score Ring, Advisories, Outbox & Storage Switcher
-│   │   └── ui/                # Reusable UI, Motion Primitives & Speed Gauge
-│   ├── hooks/                 # useTelemetrySocket WebSocket hook
-│   ├── lib/api/               # Typed modular REST API clients
-│   └── store/                 # useNetPulseStore reactive state management
-├── src-tauri/                 # Optional Tauri v2 native desktop wrapper & sidecar config
-├── package.json               # Next.js 16 dependencies & build scripts
-├── start-netpulse.ps1         # One-click Windows PowerShell web launcher
-├── start-netpulse-desktop.ps1 # Desktop development launcher
-├── build-desktop.ps1          # Tauri v2 + PyInstaller sidecar build pipeline
-└── README.md                  # Project documentation
-```
-
----
-
-## Quick Start Guide
-
-### Prerequisites
-- **Operating System:** Windows 10/11 (or Linux/macOS)
-- **Python:** Python 3.11 or newer (added to PATH)
-- **Node.js:** Node.js 18.x or newer & npm
-- *(Optional)* [Npcap for Windows](https://npcap.com/) + Administrator privileges for live raw Layer 2 ARP sweeps and live Scapy packet sniffing (if absent, subnet discovery automatically falls back to Layer 3 ICMP + Layer 4 TCP + OS `arp -a` cache, and the Wireshark inspector still supports full `.pcap`/`.pcapng` upload, dissection, and export).
-- *(Optional)* [Wireshark Desktop](https://www.wireshark.org/) to use the *"Open in Wireshark"* button.
-
----
+## Quick Start (Web Mode)
 
 ### Option A: One-Click Windows Launcher (Recommended)
 
-Run the included PowerShell script from the project root:
-
 ```powershell
-# Launch Backend (Port 8000) and Web Dashboard (Port 3000)
+# Launch FastAPI Backend (Port 8000) + Next.js Dashboard (Port 3000)
 .\start-netpulse.ps1
 
-# Run headless backend verification test suite
+# Run headless backend test verification only
 .\start-netpulse.ps1 -CheckOnly
 ```
 
-Once running:
-- **Web Dashboard:** [http://localhost:3000](http://localhost:3000)
-- **Interactive REST API Docs:** [http://localhost:8000/docs](http://localhost:8000/docs)
-- **WebSocket Telemetry Stream:** `ws://localhost:8000/ws/monitor`
-
----
+- **Dashboard:** http://localhost:3000
+- **Interactive API Docs:** http://localhost:8000/docs
+- **WebSocket Stream:** `ws://localhost:8000/ws/monitor`
 
 ### Option B: Manual Setup
 
-#### 1. Start the Python Networking Engine
-```bash
-# Navigate to backend directory
+```powershell
+# 1. Backend (Python FastAPI)
 cd backend
-
-# Create and activate virtual environment
 python -m venv .venv
-# Windows PowerShell:
-.\.venv\Scripts\Activate.ps1
-# Linux/macOS:
-source .venv/bin/activate
-
-# Install Python dependencies
+.\.venv\Scripts\Activate.ps1        # Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt
-
-# Start FastAPI Uvicorn server
 uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
-#### 2. Start the Next.js 16 Web Dashboard
-Open a new terminal in the project root:
-```bash
-# Install frontend packages (if not already installed)
+```powershell
+# 2. Frontend (Next.js 16) — in a second terminal at repo root
 npm install
-
-# Start Next.js development server
 npm run dev
 ```
 
 ---
 
-## 🧪 Testing & Verification
+## Desktop Export, Build & Update (Tauri v2)
 
-NetPulse includes an automated test suite verifying each networking subsystem:
+NetPulse can be packaged as a standalone Windows desktop app (`.msi` and NSIS `.exe`) with a bundled PyInstaller FastAPI sidecar — no Python or Node.js required on the target machine.
 
-```bash
-# Activate backend virtual environment
-.\backend\.venv\Scripts\activate
+### Desktop Prerequisites
+- **Rust Toolchain:** `winget install Rustlang.Rustup` (or [rustup.rs](https://rustup.rs/))
+- **Windows Build Tools:** Visual Studio C++ Build Tools & WebView2 Runtime (pre-installed on Windows 11)
 
-# Run backend test suite
-pytest backend/tests -v
+### Desktop Development Mode
 
-# Verify Next.js production build
+```powershell
+# Run frozen sidecar (or venv backend) + Next.js web view
+.\start-netpulse-desktop.ps1
+
+# Launch native Tauri v2 desktop window in dev mode
+.\start-netpulse-desktop.ps1 -TauriMode
+```
+
+### Desktop Export & Full Build Pipeline
+
+Use `build-desktop.ps1` or the `package.json` scripts to export the frontend, freeze the backend sidecar, and compile installers:
+
+```powershell
+# Full 3-step build: Next.js static export -> PyInstaller sidecar -> Tauri .msi / .exe
+.\build-desktop.ps1
+
+# Equivalent npm scripts
+npm run desktop:export    # 1. Static HTML export into out/
+npm run desktop:sidecar   # 2. Freeze backend into src-tauri/bin/backend-x86_64-pc-windows-msvc.exe
+npm run desktop:build     # 3. Run sidecar + export + tauri build
+```
+
+Generated Windows installers are output to `src-tauri/target/release/bundle/`:
+- `msi/NetPulse_<version>_x64_en-US.msi`
+- `nsis/NetPulse_<version>_x64-setup.exe`
+
+### Updating the Desktop Application
+
+After making code changes, rebuild only what changed to update the desktop package:
+
+| What Changed | Command | What Runs |
+| :--- | :--- | :--- |
+| **Frontend UI only** (`src/`) | `.\build-desktop.ps1 -SkipSidecar` | Re-exports `out/` and recompiles the Tauri desktop app & installers (reuses existing Python sidecar). |
+| **Backend or Full-Stack** (`backend/` + `src/`) | `.\build-desktop.ps1 -RebuildSidecar` | Re-freezes the Python FastAPI sidecar via PyInstaller, re-exports `out/`, and rebuilds `.msi`/`.exe` installers. |
+| **Backend sidecar only** | `.\build-desktop.ps1 -RebuildSidecar -SkipExport` | Re-freezes `backend-x86_64-pc-windows-msvc.exe` and repackages Tauri using the existing `out/` bundle. |
+| **Pre-flight verify (no Rust build)** | `.\build-desktop.ps1 -VerifyOnly` | Verifies Next.js static export (`out/index.html`) and sidecar binary readiness without running `cargo`. |
+
+> **Release Version Bump:** Before publishing an updated installer, increment the version in `src-tauri/tauri.conf.json`, `package.json`, and `backend/app/config.py`, then run `.\build-desktop.ps1 -RebuildSidecar` and distribute the new `.msi`/`.exe` installer (installing over an older version upgrades in place while preserving user data in `%APPDATA%\NetPulse`).
+
+---
+
+## Architecture & Project Structure
+
+```text
+sir-orly/
+├── backend/
+│   ├── app/
+│   │   ├── models/          # SQLModel tables: Device, QoS, Ports, Security, Reports, Pcap
+│   │   ├── routers/         # REST API: discovery, connectivity, packets, security, reports
+│   │   ├── services/        # Engines: interface_detector, network_scanner, ping_engine,
+│   │   │                    # port_scanner, packet_analyzer, security_advisor,
+│   │   │                    # report_generator, email_notifier, oui_lookup, ws_manager
+│   │   ├── config.py        # Settings & environment defaults
+│   │   ├── database.py      # Hybrid SQLite WAL / Cloud PostgreSQL engine
+│   │   └── main.py          # FastAPI app, health/system endpoints & /ws/monitor
+│   ├── build_sidecar.py     # PyInstaller sidecar packager for Tauri desktop
+│   ├── sidecar_main.py      # Desktop sidecar Uvicorn entry point
+│   ├── tests/               # Pytest suite (unit + async API tests)
+│   └── requirements.txt
+├── src/
+│   ├── app/                 # Next.js 16 App Router pages (/, discovery, connectivity, packets, security, reports)
+│   ├── components/          # Modular UI, custom SVG charts, topology map, Simple & Admin views
+│   ├── lib/api/             # Typed REST API clients
+│   ├── store/               # Global reactive store (useSyncExternalStore + WebSocket)
+│   └── types/               # Shared TypeScript domain interfaces
+├── src-tauri/               # Tauri v2 native desktop shell, Rust sidecar supervisor & bundler config
+├── start-netpulse.ps1       # One-click Windows web launcher & self-check
+├── start-netpulse-desktop.ps1 # Desktop dev launcher
+└── build-desktop.ps1        # Desktop export, sidecar freeze & installer build pipeline
+```
+
+---
+
+## Testing & Verification
+
+```powershell
+# Backend test suite (pytest)
+.\backend\.venv\Scripts\python.exe -m pytest backend\tests -v
+
+# Frontend TypeScript check & production static export build
+npx tsc --noEmit
 npm run build
 ```
 
@@ -231,22 +204,13 @@ npm run build
 
 ## Edge-Case Resilience
 
-To prevent failures during grading or live demonstrations, NetPulse incorporates specialized safeguards:
-
-1. **Non-Admin / Missing Npcap Windows Environments:**  
-   If Npcap is missing or administrative privileges are restricted, Layer 2 Scapy sweeps automatically fall back to concurrent Layer 3 ICMP ping sweeps, Layer 4 TCP socket sweeps, and OS `arp -a` cache harvesting. In the Wireshark 3-Pane Dissector, existing `.pcap`/`.pcapng` files can still be uploaded, dissected across OSI Layers 2–7, and exported without Npcap.
-2. **Offline Classroom LANs (Zero Internet):**  
-   All IEEE OUI MAC vendor lookups use an **embedded offline dictionary**. Email notifications default to a **Local Outbox Preview** in the UI and database. Database storage uses zero-configuration **SQLite WAL**.
-3. **Large Campus Subnets (`10.x.x.x/8` or `/16`):**  
-   Large subnets automatically cap to the active `/24` neighborhood slice (254 hosts) to prevent scan lockups. On university Wi-Fi networks with AP Client Isolation enabled, connect demo devices to a shared local hotspot or lab Ethernet LAN to discover peer hosts live.
-4. **Virtual & VPN Adapters:**  
-   Virtual adapters (WSL, Docker, VMware, VirtualBox, Tailscale, Radmin) are deprioritized by the Smart NIC Scorer. A live interface switcher enables instant manual adapter selection.
-5. **Windows Defender Blocking ICMP Echo:**  
-   Targets that drop ICMP are probed using **TCP-PING Handshakes** on standard ports (`80, 443, 445, 135, 22, 8000, 3000`), correctly classifying active hosts as online.
+- **Missing Npcap / Non-Admin Windows:** Falls back seamlessly to ICMP + TCP + OS `arp -a` discovery and full `.pcap`/`.pcapng` file inspection.
+- **Air-Gapped / Offline LANs:** Embedded offline IEEE OUI vendor database, Local Outbox email preview, and local SQLite WAL require zero internet access.
+- **Large Campus Subnets (`/8` or `/16`):** Automatically caps scans to the active `/24` neighborhood (254 hosts) to prevent scan timeouts.
+- **ICMP-Blocked Windows Hosts:** TCP-Ping handshakes on common ports (`80, 443, 445, 135, 22, 8000, 3000`) accurately detect live hosts even when Windows Defender drops ICMP Echo.
 
 ---
 
-## License & Academic Integrity
+## Academic Attribution
 
-Developed for **CCS 234 — Communications and Networking** at the **College of Information and Communications Technology (CICT), West Visayas State University (WVSU)**.  
-Submitted for final project evaluation covering Python Network Programming, Socket Programming, OSI/TCP-IP Protocols, and Wireshark Packet Analysis.
+Developed for **CCS 234 — Communications and Networking** at the **College of Information and Communications Technology (CICT), West Visayas State University (WVSU)**.

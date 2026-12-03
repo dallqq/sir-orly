@@ -84,7 +84,7 @@ export function classifyDeviceKind(device: DiscoveredDevice): SimpleDeviceKind {
   if (device.is_gateway) return "router";
   if (device.is_local_host) return "laptop";
 
-  const haystack = `${device.hostname || ""} ${device.vendor || ""} ${device.os_guess || ""} ${device.admin_policy?.custom_alias || ""}`.toLowerCase();
+  const haystack = `${device.hostname || ""} ${device.vendor || ""} ${device.os_guess || ""}`.toLowerCase();
 
   if (
     ["router", "gateway", "tp-link", "ubiquiti", "linksys", "netgear", "d-link", "tenda", "cisco"].some(
@@ -186,8 +186,6 @@ export function friendlyDeviceType(
 }
 
 export function friendlyDeviceName(device: DiscoveredDevice): string {
-  const customAlias = (device.admin_policy?.custom_alias || "").trim();
-  if (customAlias) return customAlias;
   if (device.is_local_host) {
     if (isMeaningfulHostname(device.hostname, device.ip_address)) {
       return `${device.hostname} (This Device)`;

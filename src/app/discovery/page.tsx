@@ -2,7 +2,6 @@
 
 import { InteractiveSubnetTopology } from "@/components/dashboard/TelemetryCharts";
 import { DeviceAdminControls } from "@/components/discovery/DeviceAdminControls";
-import { SimpleDeviceGrid } from "@/components/simple/SimpleDeviceGrid";
 import {
   LanDeviceCard,
   SegmentedPillControl,
@@ -28,7 +27,6 @@ import React, { useMemo, useState } from "react";
 
 export default function NetworkDiscoveryPage() {
   const {
-    uiMode,
     hasInitialLoaded,
     activeInterface,
     interfaces,
@@ -66,10 +64,6 @@ export default function NetworkDiscoveryPage() {
 
   if (!hasInitialLoaded) {
     return <DiscoveryPageSkeleton />;
-  }
-
-  if (uiMode === "simple") {
-    return <SimpleDeviceGrid />;
   }
 
   const activeSelected =
@@ -569,11 +563,10 @@ export default function NetworkDiscoveryPage() {
                         <td className="py-3 px-2.5">
                           <div className="flex flex-wrap items-center gap-1">
                             <span
-                              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-medium ${
-                                dev.is_online
-                                  ? "bg-emerald-50 text-emerald-600 border border-emerald-200"
-                                  : "bg-rose-50 text-rose-600 border border-rose-200"
-                              }`}
+                              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-medium ${dev.is_online
+                                ? "bg-emerald-50 text-emerald-600 border border-emerald-200"
+                                : "bg-rose-50 text-rose-600 border border-rose-200"
+                                }`}
                             >
                               ● {dev.is_online ? "ONLINE" : "OFFLINE"}
                             </span>
@@ -586,13 +579,12 @@ export default function NetworkDiscoveryPage() {
                               dev.admin_policy?.acl_status &&
                               dev.admin_policy.acl_status !== "NONE" && (
                                 <span
-                                  className={`px-1.5 py-0.5 rounded-full text-[9px] font-medium ${
-                                    dev.admin_policy.acl_status === "WHITELISTED"
-                                      ? "bg-emerald-100 text-emerald-700"
-                                      : dev.admin_policy.acl_status === "QUARANTINED"
-                                        ? "bg-amber-100 text-amber-800"
-                                        : "bg-rose-100 text-rose-700"
-                                  }`}
+                                  className={`px-1.5 py-0.5 rounded-full text-[9px] font-medium ${dev.admin_policy.acl_status === "WHITELISTED"
+                                    ? "bg-emerald-100 text-emerald-700"
+                                    : dev.admin_policy.acl_status === "QUARANTINED"
+                                      ? "bg-amber-100 text-amber-800"
+                                      : "bg-rose-100 text-rose-700"
+                                    }`}
                                 >
                                   {dev.admin_policy.acl_status === "WHITELISTED"
                                     ? "WL"
