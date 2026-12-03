@@ -1,7 +1,6 @@
 "use client";
 
 import { InteractiveSubnetTopology } from "@/components/dashboard/TelemetryCharts";
-import { DeviceAdminControls } from "@/components/discovery/DeviceAdminControls";
 import {
   LanDeviceCard,
   SegmentedPillControl,
@@ -57,8 +56,7 @@ export default function NetworkDiscoveryPage() {
         d.hostname.toLowerCase().includes(q) ||
         d.mac_address.toLowerCase().includes(q) ||
         d.vendor.toLowerCase().includes(q) ||
-        d.os_guess.toLowerCase().includes(q) ||
-        (d.admin_policy?.custom_alias || "").toLowerCase().includes(q)
+        d.os_guess.toLowerCase().includes(q)
     );
   }, [devices, searchQuery]);
 
@@ -459,8 +457,6 @@ export default function NetworkDiscoveryPage() {
                         </Link>
                       </div>
                     </div>
-
-                    <DeviceAdminControls device={activeSelected} />
                   </motion.div>
                 ) : (
                   <motion.p
@@ -499,10 +495,7 @@ export default function NetworkDiscoveryPage() {
               {isScanning && devices.length === 0 ? (
                 <LanDeviceCardSkeleton featured />
               ) : activeSelected ? (
-                <>
-                  <LanDeviceCard device={activeSelected} featured={true} />
-                  <DeviceAdminControls device={activeSelected} />
-                </>
+                <LanDeviceCard device={activeSelected} featured={true} />
               ) : (
                 <p className="text-xs text-slate-400">
                   Click any router or workstation node in the topology map to inspect its Layer 2 MAC, Layer 3 IPv4, OUI vendor, and launch quick diagnostics.
@@ -570,34 +563,6 @@ export default function NetworkDiscoveryPage() {
                             >
                               ● {dev.is_online ? "ONLINE" : "OFFLINE"}
                             </span>
-                            {dev.admin_policy?.is_disconnected && (
-                              <span className="px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[9px] font-medium">
-                                KICKED
-                              </span>
-                            )}
-                            {!dev.admin_policy?.is_disconnected &&
-                              dev.admin_policy?.acl_status &&
-                              dev.admin_policy.acl_status !== "NONE" && (
-                                <span
-                                  className={`px-1.5 py-0.5 rounded-full text-[9px] font-medium ${dev.admin_policy.acl_status === "WHITELISTED"
-                                    ? "bg-emerald-100 text-emerald-700"
-                                    : dev.admin_policy.acl_status === "QUARANTINED"
-                                      ? "bg-amber-100 text-amber-800"
-                                      : "bg-rose-100 text-rose-700"
-                                    }`}
-                                >
-                                  {dev.admin_policy.acl_status === "WHITELISTED"
-                                    ? "WL"
-                                    : dev.admin_policy.acl_status === "QUARANTINED"
-                                      ? "QUAR"
-                                      : "BLK"}
-                                </span>
-                              )}
-                            {dev.admin_policy?.download_limit_kbps && (
-                              <span className="px-1.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[9px] font-medium">
-                                {(dev.admin_policy.download_limit_kbps / 1000).toFixed(0)}M
-                              </span>
-                            )}
                           </div>
                         </td>
                         <td className="py-3 px-2.5 text-blue-600 font-medium">
