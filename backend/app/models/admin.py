@@ -26,12 +26,12 @@ class AdminAccount(SQLModel, table=True):
 
 
 class RouterGatewayConfig(SQLModel, table=True):
-    """Singleton configuration for the active router/gateway enforcement driver and global ACL mode."""
+    """Singleton configuration for the active real router/gateway enforcement driver and global ACL mode."""
 
     __tablename__ = "router_gateway_configs"
 
     id: Optional[int] = Field(default=None, primary_key=True)
-    driver_type: str = Field(default="SIMULATION")  # "SIMULATION" | "MIKROTIK_REST" | "OPENWRT_UBUS" | "LOCAL_FIREWALL"
+    driver_type: str = Field(default="MIKROTIK_REST")  # "MIKROTIK_REST" | "OPENWRT_UBUS" | "LOCAL_FIREWALL"
     host: str = Field(default="192.168.88.1")
     port: int = Field(default=443)
     use_https: bool = Field(default=True)
@@ -43,7 +43,9 @@ class RouterGatewayConfig(SQLModel, table=True):
     default_disconnect_minutes: int = Field(default=15)
     last_tested_at: Optional[datetime] = Field(default=None)
     last_test_ok: bool = Field(default=False)
-    last_test_message: str = Field(default="Simulation / Lab Mode active — ready for offline policy enforcement.")
+    last_test_message: str = Field(
+        default="Gateway not connected. Configure MikroTik RouterOS, OpenWrt ubus, or Local OS Firewall and click Test Connection."
+    )
     updated_at: datetime = Field(default_factory=utc_now)
 
 
@@ -82,7 +84,7 @@ class DeviceAdminPolicy(SQLModel, table=True):
     allowed_days: str = Field(default="mon,tue,wed,thu,fri,sat,sun")
 
     # Last Enforcement Metadata
-    last_enforced_driver: str = Field(default="SIMULATION")
+    last_enforced_driver: str = Field(default="MIKROTIK_REST")
     last_command_preview: str = Field(default="")
     updated_at: datetime = Field(default_factory=utc_now)
 
@@ -110,8 +112,8 @@ class AdminAuditLog(SQLModel, table=True):
     action: str = Field(index=True)
     target_ip: str = Field(default="--")
     target_mac: str = Field(default="--")
-    driver_used: str = Field(default="SIMULATION")
-    enforcement_mode: str = Field(default="SIMULATED")  # "LIVE" | "SIMULATED" | "LOCAL_HOST_ONLY" | "FAILED"
+    driver_used: str = Field(default="MIKROTIK_REST")
+    enforcement_mode: str = Field(default="LIVE")  # "LIVE" | "LOCAL_HOST_ONLY" | "FAILED" | "CONFIG"
     success: bool = Field(default=True)
     command_preview: str = Field(default="")
     details: str = Field(default="")

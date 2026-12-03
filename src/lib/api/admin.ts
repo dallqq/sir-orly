@@ -258,4 +258,13 @@ export const adminApi = {
     apiFetch<{ total: number; audit_logs: AdminAuditLog[] }>(
       `/admin/audit-logs?limit=${limit}`
     ),
+
+  clearAuditLogs: () =>
+    apiFetch<{ status: string; deleted_count: number; message: string }>(
+      "/admin/audit-logs",
+      {
+        method: "DELETE",
+        headers: adminHeaders(),
+      }
+    ),
 };

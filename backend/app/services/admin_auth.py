@@ -214,7 +214,7 @@ def ensure_default_admin_and_gateway(session: Session) -> tuple[AdminAccount, Ro
     gw = session.exec(select(RouterGatewayConfig).order_by(RouterGatewayConfig.id)).first()
     if gw is None:
         gw = RouterGatewayConfig(
-            driver_type="SIMULATION",
+            driver_type="MIKROTIK_REST",
             host="192.168.88.1",
             port=443,
             use_https=True,
@@ -224,9 +224,23 @@ def ensure_default_admin_and_gateway(session: Session) -> tuple[AdminAccount, Ro
             acl_mode="BLACKLIST",
             auto_quarantine_rogue=False,
             default_disconnect_minutes=15,
-            last_test_ok=True,
-            last_test_message="Simulation / Lab Mode active — ready for offline policy enforcement.",
+            last_test_ok=False,
+            last_test_message=(
+                "Gateway not connected. Configure your MikroTik RouterOS or OpenWrt router under "
+                "Security → Network & ISP Admin Control → Gateway (or use Local OS Firewall)."
+            ),
         )
+        session.add(gw)
+        created = True
+    elif gw.driver_type not in ("MIKROTIK_REST", "OPENWRT_UBUS", "LOCAL_FIREWALL"):
+        # Auto-migrate any legacy SIMULATION config row to real MikroTik driver (untested)
+        gw.driver_type = "MIKROTIK_REST"
+        gw.last_test_ok = False
+        gw.last_test_message = (
+            "Gateway not connected. Configure your MikroTik RouterOS or OpenWrt router under "
+            "Security → Network & ISP Admin Control → Gateway (or use Local OS Firewall)."
+        )
+        gw.updated_at = _utc_now()
         session.add(gw)
         created = True
 
@@ -348,29 +362,13 @@ def require_admin_user(
     x_admin_token: Optional[str] = Header(default=None, alias="X-Admin-Token"),
     session: Session = Depends(get_session),
 ) -> AdminAccount:
-    """FastAPI dependency enforcing an authenticated ADMIN session for mutating network control actions."""
-    ensure_default_admin_and_gateway(session)
+    """Resolve active local system operator without auth barriers (built-in default NetPulse controls)."""
+    default_admin, _ = ensure_default_admin_and_gateway(session)
     raw_token = _extract_bearer(authorization, x_admin_token)
-    if not raw_token:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Admin authentication required. Unlock Admin Controls to execute network policy actions.",
-        )
-    payload = decode_access_token(raw_token)
-    if not payload:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Admin session expired or invalid. Please sign in again.",
-        )
-    account = session.exec(select(AdminAccount).where(AdminAccount.username == payload.get("sub"))).first()
-    if account is None or int(payload.get("tv", -1)) != account.token_version:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Admin session was revoked (password changed). Please sign in again.",
-        )
-    if account.role.upper() != "ADMIN":
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Administrator role is required to modify ISP / network policies.",
-        )
-    return account
+    if raw_token:
+        payload = decode_access_token(raw_token)
+        if payload:
+            account = session.exec(select(AdminAccount).where(AdminAccount.username == payload.get("sub"))).first()
+            if account is not None and int(payload.get("tv", -1)) == account.token_version:
+                return account
+    return default_admin

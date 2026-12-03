@@ -22,7 +22,7 @@ from app.services.oui_lookup import normalize_mac
 from app.services.wol_service import send_wake_on_lan
 from app.services.ws_manager import ws_manager
 
-VALID_DRIVERS = ("SIMULATION", "MIKROTIK_REST", "OPENWRT_UBUS", "LOCAL_FIREWALL")
+VALID_DRIVERS = ("MIKROTIK_REST", "OPENWRT_UBUS", "LOCAL_FIREWALL")
 VALID_ACL_MODES = ("BLACKLIST", "WHITELIST")
 VALID_ACL_STATUSES = ("NONE", "WHITELISTED", "BLACKLISTED", "QUARANTINED")
 VALID_DNS_CATEGORIES = ("CUSTOM", "MALWARE", "ADS", "SOCIAL", "GAMING")
@@ -158,8 +158,8 @@ def _record_audit(
     action: str,
     target_ip: str = "--",
     target_mac: str = "--",
-    driver_used: str = "SIMULATION",
-    enforcement_mode: str = "SIMULATED",
+    driver_used: str = "MIKROTIK_REST",
+    enforcement_mode: str = "LIVE",
     success: bool = True,
     command_preview: str = "",
     details: str = "",
@@ -219,7 +219,7 @@ def reconcile_expired_disconnects(session: Session) -> int:
                 target_ip=pol.ip_address,
                 target_mac=pol.mac_address,
                 driver_used=pol.last_enforced_driver,
-                enforcement_mode="SIMULATED",
+                enforcement_mode="LIVE",
                 success=True,
                 details=f"Temporary disconnect cooldown expired automatically for {pol.ip_address}.",
             )
@@ -455,29 +455,45 @@ async def update_gateway_config(
     warnings: list[str] = []
     cmd_preview = ""
 
+    conn_changed = False
     if driver_type is not None:
         norm_driver = driver_type.strip().upper()
         if norm_driver not in VALID_DRIVERS:
             raise HTTPException(
                 status_code=400,
-                detail=f"Unsupported driver_type '{driver_type}'. Choose from: {', '.join(VALID_DRIVERS)}.",
+                detail=f"Unsupported driver_type '{driver_type}'. Only real drivers are supported: {', '.join(VALID_DRIVERS)}.",
             )
-        gw.driver_type = norm_driver
+        if norm_driver != gw.driver_type:
+            gw.driver_type = norm_driver
+            conn_changed = True
 
     if host is not None:
-        gw.host = validate_host_or_ip(host)
+        valid_host = validate_host_or_ip(host)
+        if valid_host != gw.host:
+            gw.host = valid_host
+            conn_changed = True
     if port is not None:
         if not (1 <= int(port) <= 65535):
             raise HTTPException(status_code=400, detail="Gateway port must be between 1 and 65535.")
-        gw.port = int(port)
-    if use_https is not None:
+        if int(port) != gw.port:
+            gw.port = int(port)
+            conn_changed = True
+    if use_https is not None and bool(use_https) != gw.use_https:
         gw.use_https = bool(use_https)
+        conn_changed = True
     if verify_ssl is not None:
         gw.verify_ssl = bool(verify_ssl)
     if username is not None:
-        gw.username = username.strip() or "admin"
+        new_user = username.strip() or "admin"
+        if new_user != gw.username:
+            gw.username = new_user
+            conn_changed = True
     if password is not None and password != "":
         gw.encrypted_password = encrypt_secret(password)
+        conn_changed = True
+    if conn_changed:
+        gw.last_test_ok = False
+        gw.last_test_message = "Gateway settings updated — click Test Connection to verify live connectivity."
     if auto_quarantine_rogue is not None:
         gw.auto_quarantine_rogue = bool(auto_quarantine_rogue)
     if default_disconnect_minutes is not None:
@@ -489,38 +505,18 @@ async def update_gateway_config(
         gw.default_disconnect_minutes = int(default_disconnect_minutes)
 
     acl_changed = False
+    target_acl_mode: str | None = None
     if acl_mode is not None:
         norm_acl = acl_mode.strip().upper()
         if norm_acl not in VALID_ACL_MODES:
             raise HTTPException(status_code=400, detail="acl_mode must be 'BLACKLIST' or 'WHITELIST'.")
         if norm_acl != gw.acl_mode:
             acl_changed = True
-            gw.acl_mode = norm_acl
-
-            # Edge-case safety: optionally auto-whitelist currently online trusted hosts when switching to WHITELIST
-            if norm_acl == "WHITELIST" and auto_whitelist_online:
-                online_devs = session.exec(
-                    select(DiscoveredDevice).where(
-                        (DiscoveredDevice.is_online == True)  # noqa: E712
-                        & (DiscoveredDevice.is_gateway == False)  # noqa: E712
-                        & (DiscoveredDevice.is_local_host == False)  # noqa: E712
-                    )
-                ).all()
-                wl_added = 0
-                for dev in online_devs:
-                    pol = _get_or_create_policy(session, dev.ip_address, dev.mac_address)
-                    if pol.acl_status == "NONE":
-                        pol.acl_status = "WHITELISTED"
-                        pol.acl_reason = "Auto-whitelisted during Whitelist Mode activation"
-                        pol.updated_at = _utc_now()
-                        session.add(pol)
-                        wl_added += 1
-                if wl_added > 0:
-                    warnings.append(f"Auto-whitelisted {wl_added} currently online device(s) to prevent accidental lockout.")
+            target_acl_mode = norm_acl
 
     driver = get_enforcement_driver(gw)
-    if acl_changed:
-        res = await driver.set_acl_mode(gw.acl_mode)
+    if acl_changed and target_acl_mode is not None:
+        res = await driver.set_acl_mode(target_acl_mode)
         cmd_preview = res.command_preview
         warnings.extend(res.warnings)
         if not res.success:
@@ -537,6 +533,37 @@ async def update_gateway_config(
             session.commit()
             raise HTTPException(status_code=502, detail=res.message)
 
+        gw.acl_mode = target_acl_mode
+        # Edge-case safety: optionally auto-whitelist currently online trusted hosts when switching to WHITELIST
+        if target_acl_mode == "WHITELIST" and auto_whitelist_online:
+            online_devs = session.exec(
+                select(DiscoveredDevice).where(
+                    (DiscoveredDevice.is_online == True)  # noqa: E712
+                    & (DiscoveredDevice.is_gateway == False)  # noqa: E712
+                    & (DiscoveredDevice.is_local_host == False)  # noqa: E712
+                )
+            ).all()
+            wl_added = 0
+            for dev in online_devs:
+                pol = _get_or_create_policy(session, dev.ip_address, dev.mac_address)
+                if pol.acl_status == "NONE":
+                    wl_res = await driver.apply_acl_rule(
+                        dev.ip_address,
+                        pol.mac_address,
+                        "WHITELISTED",
+                        "Auto-whitelisted during Whitelist Mode activation",
+                    )
+                    if wl_res.success:
+                        pol.acl_status = "WHITELISTED"
+                        pol.acl_reason = "Auto-whitelisted during Whitelist Mode activation"
+                        pol.last_enforced_driver = wl_res.driver
+                        pol.last_command_preview = wl_res.command_preview
+                        pol.updated_at = _utc_now()
+                        session.add(pol)
+                        wl_added += 1
+            if wl_added > 0:
+                warnings.append(f"Auto-whitelisted {wl_added} currently online device(s) on gateway to prevent accidental lockout.")
+
     gw.updated_at = _utc_now()
     session.add(gw)
     _record_audit(
@@ -544,7 +571,7 @@ async def update_gateway_config(
         actor=actor,
         action="SET_ACL_MODE" if acl_changed else "GATEWAY_CONFIG_UPDATE",
         driver_used=gw.driver_type,
-        enforcement_mode="SIMULATED" if gw.driver_type == "SIMULATION" else "LIVE",
+        enforcement_mode="LIVE" if acl_changed else "CONFIG",
         success=True,
         command_preview=cmd_preview,
         details=f"Driver={gw.driver_type}, Host={gw.host}:{gw.port}, ACL={gw.acl_mode}, RogueAutoQuarantine={gw.auto_quarantine_rogue}",
@@ -1037,8 +1064,8 @@ async def update_device_metadata_and_schedule(
         action="STATIC_DHCP_BIND" if bind_static_dhcp_now else "UPDATE_DEVICE_META",
         target_ip=ip_str,
         target_mac=policy.mac_address,
-        driver_used=gw.driver_type,
-        enforcement_mode="SIMULATED" if gw.driver_type == "SIMULATION" else "LIVE",
+        driver_used=gw.driver_type if bind_static_dhcp_now else "LOCAL_METADATA",
+        enforcement_mode="LIVE" if bind_static_dhcp_now else "CONFIG",
         success=True,
         command_preview=cmd_preview,
         details=(
@@ -1207,6 +1234,7 @@ async def evaluate_rogue_devices_post_scan(
         return []
 
     quarantined_events: list[dict[str, Any]] = []
+    any_logged = False
     protected = _get_protected_ips(session, gw)
     driver = get_enforcement_driver(gw)
 
@@ -1231,42 +1259,67 @@ async def evaluate_rogue_devices_post_scan(
             if mac_match:
                 continue
 
-        reason = f"Unrecognized device auto-quarantined during scan ({dev.vendor}, MAC {norm_mac})"
+        reason = f"Unrecognized device detected during scan ({dev.vendor}, MAC {norm_mac})"
         res = await driver.apply_acl_rule(dev.ip_address, norm_mac, "QUARANTINED", reason)
-        pol = _get_or_create_policy(session, dev.ip_address, norm_mac)
-        pol.acl_status = "QUARANTINED"
-        pol.acl_reason = reason
-        pol.last_enforced_driver = res.driver
-        pol.last_command_preview = res.command_preview
-        pol.updated_at = _utc_now()
-        session.add(pol)
+        if res.success:
+            pol = _get_or_create_policy(session, dev.ip_address, norm_mac)
+            pol.acl_status = "QUARANTINED"
+            pol.acl_reason = reason
+            pol.last_enforced_driver = res.driver
+            pol.last_command_preview = res.command_preview
+            pol.updated_at = _utc_now()
+            session.add(pol)
 
-        _record_audit(
-            session,
-            actor="auto-guard",
-            action="AUTO_QUARANTINE_ROGUE",
-            target_ip=dev.ip_address,
-            target_mac=norm_mac,
-            driver_used=res.driver,
-            enforcement_mode=res.enforcement_mode,
-            success=res.success,
-            command_preview=res.command_preview,
-            details=reason,
-        )
-        # Drop an automatic alert into Local Email Outbox so admins see it in Alert Center too
-        session.add(
-            EmailAlertLog(
-                recipient_email="admin@netpulse.local",
-                subject=f"[NetPulse Rogue Guard] Quarantined Unknown Host {dev.ip_address}",
-                body_preview=f"Auto-quarantined unrecognized host {dev.hostname} ({dev.ip_address}, MAC {norm_mac}, Vendor: {dev.vendor}).",
-                alert_category="ROGUE_DEVICE",
-                delivery_mode="LOCAL_OUTBOX_AUTO",
+            _record_audit(
+                session,
+                actor="auto-guard",
+                action="AUTO_QUARANTINE_ROGUE",
+                target_ip=dev.ip_address,
+                target_mac=norm_mac,
+                driver_used=res.driver,
+                enforcement_mode=res.enforcement_mode,
+                success=True,
+                command_preview=res.command_preview,
+                details=f"Live quarantined: {reason}",
             )
-        )
-        quarantined_events.append({"ip_address": dev.ip_address, "mac_address": norm_mac, "reason": reason})
+            session.add(
+                EmailAlertLog(
+                    recipient_email="admin@netpulse.local",
+                    subject=f"[NetPulse Rogue Guard] Quarantined Unknown Host {dev.ip_address}",
+                    body_preview=f"Auto-quarantined unrecognized host {dev.hostname} ({dev.ip_address}, MAC {norm_mac}, Vendor: {dev.vendor}) via {res.driver}.",
+                    alert_category="ROGUE_DEVICE",
+                    delivery_mode="LOCAL_OUTBOX_AUTO",
+                )
+            )
+            quarantined_events.append({"ip_address": dev.ip_address, "mac_address": norm_mac, "reason": reason})
+            any_logged = True
+        else:
+            _record_audit(
+                session,
+                actor="auto-guard",
+                action="AUTO_QUARANTINE_ROGUE",
+                target_ip=dev.ip_address,
+                target_mac=norm_mac,
+                driver_used=res.driver,
+                enforcement_mode="FAILED",
+                success=False,
+                command_preview=res.command_preview,
+                details=f"Rogue host detected but gateway enforcement failed: {res.message}",
+            )
+            session.add(
+                EmailAlertLog(
+                    recipient_email="admin@netpulse.local",
+                    subject=f"[NetPulse Rogue Guard] Enforcement Failed for {dev.ip_address}",
+                    body_preview=f"Unrecognized host {dev.hostname} ({dev.ip_address}, MAC {norm_mac}) was detected, but live quarantine via {res.driver} failed: {res.message}",
+                    alert_category="ROGUE_DEVICE",
+                    delivery_mode="LOCAL_OUTBOX_AUTO",
+                )
+            )
+            any_logged = True
 
-    if quarantined_events:
+    if any_logged:
         session.commit()
+    if quarantined_events:
         await _broadcast_policy_change("AUTO_QUARANTINE_ROGUE")
 
     return quarantined_events

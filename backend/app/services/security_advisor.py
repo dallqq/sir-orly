@@ -2,7 +2,7 @@
 from datetime import datetime, timezone
 from typing import Any
 from sqlmodel import Session, select
-from app.models.admin import AdminAccount, DeviceAdminPolicy
+from app.models.admin import DeviceAdminPolicy
 from app.models.device import DiscoveredDevice
 from app.models.security import SecurityAlert
 from app.models.telemetry import HostQoSStats, PortScanResult
@@ -146,7 +146,6 @@ def evaluate_network_security(session: Session) -> dict[str, Any]:
     qos_list = session.exec(select(HostQoSStats)).all()
     open_ports = session.exec(select(PortScanResult).where(PortScanResult.state == "OPEN")).all()
     admin_policies = session.exec(select(DeviceAdminPolicy)).all()
-    admin_accounts = session.exec(select(AdminAccount)).all()
 
     qos_by_ip = {q.ip_address: q for q in qos_list}
     dev_by_ip = {d.ip_address: d for d in devices}
@@ -405,7 +404,7 @@ def evaluate_network_security(session: Session) -> dict[str, Any]:
             )
         )
 
-    # Also flag any quarantined rogue devices & check NetPulse admin default password
+    # Also flag any quarantined rogue devices
     for pol in admin_policies:
         if pol.acl_status == "QUARANTINED":
             h_obj = dev_by_ip.get(pol.ip_address)
@@ -430,27 +429,6 @@ def evaluate_network_security(session: Session) -> dict[str, Any]:
                     created_at=now,
                 )
             )
-
-    if any(acc.is_default_password for acc in admin_accounts):
-        new_alerts.append(
-            SecurityAlert(
-                category="AUTHENTICATION",
-                severity="MEDIUM",
-                target_ip="NetPulse-Admin",
-                hostname="NetPulse Control Plane",
-                title="Default NetPulse Admin Password Still Active",
-                description=(
-                    "The local NetPulse Network Control administrator account is still using its initial default password."
-                ),
-                recommendation=(
-                    "Open the Network Control → Admin Auth tab on this page and rotate the administrator password "
-                    "to a strong unique passphrase (minimum 8 characters)."
-                ),
-                remediation_command="POST /api/v1/admin/auth/change-password",
-                is_resolved=False,
-                created_at=now,
-            )
-        )
 
     for alert in new_alerts:
         session.add(alert)

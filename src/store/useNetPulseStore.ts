@@ -119,10 +119,10 @@ const INITIAL_STATE: GlobalStoreState = {
   },
   adminOverview: null,
   adminAuth: {
-    authenticated: false,
-    username: null,
-    role: null,
-    isDefaultPassword: true,
+    authenticated: true,
+    username: "admin",
+    role: "ADMIN",
+    isDefaultPassword: false,
   },
 };
 

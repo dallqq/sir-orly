@@ -1,4 +1,4 @@
-"""Pluggable Network Enforcement Drivers: Simulation, MikroTik RouterOS v7 REST, OpenWrt ubus, and Local OS Firewall."""
+"""Pluggable Real Network Enforcement Drivers: MikroTik RouterOS v7 REST, OpenWrt ubus, and Local OS Firewall."""
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
@@ -14,11 +14,11 @@ from app.services.admin_auth import decrypt_secret
 
 @dataclass
 class EnforcementResult:
-    """Standardized response returned by every enforcement driver operation."""
+    """Standardized response returned by every real enforcement driver operation."""
 
     success: bool
     driver: str
-    enforcement_mode: str  # "SIMULATED" | "LIVE" | "LOCAL_HOST_ONLY" | "FAILED"
+    enforcement_mode: str  # "LIVE" | "LOCAL_HOST_ONLY" | "FAILED"
     message: str
     command_preview: str = ""
     warnings: list[str] = field(default_factory=list)
@@ -82,157 +82,6 @@ class EnforcementDriver(ABC):
 
     @abstractmethod
     async def remove_dns_block(self, domain: str) -> EnforcementResult: ...
-
-
-class SimulationDriver(EnforcementDriver):
-    """Offline-first Lab/Demo driver: persists policy state and emits exact MikroTik/OpenWrt CLI commands."""
-
-    driver_name = "SIMULATION"
-
-    async def test_connection(self) -> EnforcementResult:
-        return EnforcementResult(
-            success=True,
-            driver=self.driver_name,
-            enforcement_mode="SIMULATED",
-            message="Simulation / Lab Mode active. Policies are persisted locally and equivalent router CLI commands are generated.",
-            command_preview="/system/identity/print  # Switch to MikroTik REST or OpenWrt ubus for live gateway push",
-            raw_details={"mode": "SIMULATION", "online": True},
-        )
-
-    async def disconnect_client(
-        self, ip: str, mac: str, duration_minutes: int, reason: str
-    ) -> EnforcementResult:
-        timeout_str = f" timeout={duration_minutes}m" if duration_minutes > 0 else ""
-        cmd = (
-            f'/ip/firewall/connection/remove [find src-address~"{ip}"] ; '
-            f'/ip/firewall/address-list/add list=netpulse_disconnected address={ip}{timeout_str} comment="{reason or "NetPulse disconnect"}"'
-        )
-        return EnforcementResult(
-            success=True,
-            driver=self.driver_name,
-            enforcement_mode="SIMULATED",
-            message=(
-                f"Simulated disconnect enforced for {ip} "
-                f"({'indefinite until reconnect' if duration_minutes == 0 else f'{duration_minutes} min cooldown'})."
-            ),
-            command_preview=cmd,
-            warnings=[
-                "Simulation Mode active: policy is enforced inside NetPulse state. Configure MikroTik REST or OpenWrt ubus to drop live ISP sessions."
-            ],
-        )
-
-    async def reconnect_client(self, ip: str, mac: str) -> EnforcementResult:
-        cmd = f'/ip/firewall/address-list/remove [find list=netpulse_disconnected address="{ip}"]'
-        return EnforcementResult(
-            success=True,
-            driver=self.driver_name,
-            enforcement_mode="SIMULATED",
-            message=f"Restored connectivity policy for {ip} (Simulation Mode).",
-            command_preview=cmd,
-        )
-
-    async def set_bandwidth_limit(
-        self,
-        ip: str,
-        download_kbps: int,
-        upload_kbps: int,
-        burst_kbps: int | None = None,
-    ) -> EnforcementResult:
-        burst_part = f" burst-limit={burst_kbps}k/{burst_kbps}k" if burst_kbps else ""
-        cmd = (
-            f"/queue/simple/add name={_mikrotik_queue_name(ip)} target={ip}/32 "
-            f"max-limit={upload_kbps}k/{download_kbps}k{burst_part}"
-        )
-        return EnforcementResult(
-            success=True,
-            driver=self.driver_name,
-            enforcement_mode="SIMULATED",
-            message=f"Simulated bandwidth cap applied to {ip}: {download_kbps} kbps down / {upload_kbps} kbps up.",
-            command_preview=cmd,
-            warnings=[
-                "Simulation Mode active: connect MikroTik RouterOS or OpenWrt gateway to shape live transit packets."
-            ],
-        )
-
-    async def clear_bandwidth_limit(self, ip: str) -> EnforcementResult:
-        cmd = f'/queue/simple/remove [find name="{_mikrotik_queue_name(ip)}"]'
-        return EnforcementResult(
-            success=True,
-            driver=self.driver_name,
-            enforcement_mode="SIMULATED",
-            message=f"Cleared bandwidth limit for {ip} (Simulation Mode).",
-            command_preview=cmd,
-        )
-
-    async def apply_acl_rule(
-        self, ip: str, mac: str, list_type: str, reason: str
-    ) -> EnforcementResult:
-        list_name = "netpulse_whitelist" if list_type == "WHITELISTED" else "netpulse_blacklist"
-        cmd = (
-            f'/ip/firewall/address-list/add list={list_name} address={ip} '
-            f'comment="{list_type}: {mac} {reason}".strip()'
-        ).replace('".strip()', '"')
-        return EnforcementResult(
-            success=True,
-            driver=self.driver_name,
-            enforcement_mode="SIMULATED",
-            message=f"Applied {list_type} rule for {ip} ({mac}) in Simulation Mode.",
-            command_preview=cmd,
-        )
-
-    async def remove_acl_rule(self, ip: str, mac: str, list_type: str) -> EnforcementResult:
-        list_name = "netpulse_whitelist" if list_type == "WHITELISTED" else "netpulse_blacklist"
-        cmd = f'/ip/firewall/address-list/remove [find list={list_name} address="{ip}"]'
-        return EnforcementResult(
-            success=True,
-            driver=self.driver_name,
-            enforcement_mode="SIMULATED",
-            message=f"Removed ACL rule for {ip} (Simulation Mode).",
-            command_preview=cmd,
-        )
-
-    async def set_acl_mode(self, acl_mode: str) -> EnforcementResult:
-        if acl_mode == "WHITELIST":
-            cmd = '/ip/firewall/filter/add chain=forward src-address-list=!netpulse_whitelist action=drop comment="NetPulse Strict Whitelist Mode"'
-        else:
-            cmd = '/ip/firewall/filter/remove [find comment="NetPulse Strict Whitelist Mode"]'
-        return EnforcementResult(
-            success=True,
-            driver=self.driver_name,
-            enforcement_mode="SIMULATED",
-            message=f"Global Access Control Mode set to {acl_mode} (Simulation Mode).",
-            command_preview=cmd,
-        )
-
-    async def bind_static_dhcp(self, ip: str, mac: str, comment: str) -> EnforcementResult:
-        cmd = f'/ip/dhcp-server/lease/add address={ip} mac-address={mac} comment="{comment or "NetPulse Static Lease"}"'
-        return EnforcementResult(
-            success=True,
-            driver=self.driver_name,
-            enforcement_mode="SIMULATED",
-            message=f"Simulated static DHCP reservation bound: {mac} -> {ip}.",
-            command_preview=cmd,
-        )
-
-    async def add_dns_block(self, domain: str, reason: str) -> EnforcementResult:
-        cmd = f'/ip/dns/static/add name="{domain}" address=0.0.0.0 comment="NetPulse DNS Block: {reason or "Blocked"}"'
-        return EnforcementResult(
-            success=True,
-            driver=self.driver_name,
-            enforcement_mode="SIMULATED",
-            message=f"DNS sinkhole rule recorded for {domain} -> 0.0.0.0 (Simulation Mode).",
-            command_preview=cmd,
-        )
-
-    async def remove_dns_block(self, domain: str) -> EnforcementResult:
-        cmd = f'/ip/dns/static/remove [find name="{domain}" address="0.0.0.0"]'
-        return EnforcementResult(
-            success=True,
-            driver=self.driver_name,
-            enforcement_mode="SIMULATED",
-            message=f"DNS sinkhole rule removed for {domain} (Simulation Mode).",
-            command_preview=cmd,
-        )
 
 
 class MikroTikRestDriver(EnforcementDriver):
@@ -1019,7 +868,7 @@ class LocalFirewallDriver(EnforcementDriver):
             success=False,
             driver=self.driver_name,
             enforcement_mode="FAILED",
-            message="Local OS firewall cannot shape transit ISP bandwidth for other LAN devices. Switch to MikroTik REST, OpenWrt ubus, or Simulation Mode.",
+            message="Local OS firewall cannot shape transit ISP bandwidth for other LAN devices. Connect a MikroTik RouterOS or OpenWrt gateway.",
             command_preview=f"New-NetQosPolicy -Name 'NetPulse_{_safe_ip_token(ip)}' -IPDstPrefixMatchCondition '{ip}/32' -ThrottleRateActionBitsPerSecond {upload_kbps * 1000}",
         )
 
@@ -1063,26 +912,24 @@ class LocalFirewallDriver(EnforcementDriver):
             success=False,
             driver=self.driver_name,
             enforcement_mode="FAILED",
-            message="Network-wide DNS filtering requires MikroTik or OpenWrt gateway mode (or Simulation Mode).",
-            command_preview=f"0.0.0.0 {domain}  # Add to gateway DNS sinkhole or hosts file",
+            message="Network-wide DNS sinkhole filtering requires a live MikroTik RouterOS or OpenWrt gateway.",
+            command_preview=f"0.0.0.0 {domain}  # Configure on MikroTik/OpenWrt gateway DNS",
         )
 
     async def remove_dns_block(self, domain: str) -> EnforcementResult:
         return EnforcementResult(
-            success=True,
+            success=False,
             driver=self.driver_name,
-            enforcement_mode="LOCAL_HOST_ONLY",
-            message=f"Removed DNS block record for {domain}.",
+            enforcement_mode="FAILED",
+            message="Network-wide DNS filtering requires a live MikroTik RouterOS or OpenWrt gateway.",
         )
 
 
 def get_enforcement_driver(config: RouterGatewayConfig) -> EnforcementDriver:
-    """Factory resolving the configured enforcement driver."""
-    dtype = (config.driver_type or "SIMULATION").strip().upper()
-    if dtype == "MIKROTIK_REST":
-        return MikroTikRestDriver(config)
+    """Factory resolving the configured real enforcement driver (no simulation mode)."""
+    dtype = (config.driver_type or "MIKROTIK_REST").strip().upper()
     if dtype == "OPENWRT_UBUS":
         return OpenWrtUbusDriver(config)
     if dtype == "LOCAL_FIREWALL":
         return LocalFirewallDriver()
-    return SimulationDriver()
+    return MikroTikRestDriver(config)

@@ -32,7 +32,6 @@ export default function SecurityAdvisorPage() {
     health,
     devices,
     activeInterface,
-    adminAuth,
   } = useNetPulseShallow((s) => ({
     hasInitialLoaded: s.hasInitialLoaded,
     securityScore: s.securityScore,
@@ -41,7 +40,6 @@ export default function SecurityAdvisorPage() {
     health: s.health,
     devices: s.devices,
     activeInterface: s.activeInterface,
-    adminAuth: s.adminAuth,
   }));
 
   const [selectedCategory, setSelectedCategory] = useState<string>("ALL");
@@ -113,14 +111,6 @@ export default function SecurityAdvisorPage() {
   };
 
   const handleQuarantineHost = async (targetIp: string) => {
-    if (!adminAuth.authenticated) {
-      postStatusNotice(
-        "warning",
-        "Admin Unlock Required",
-        "Unlock Admin Controls in the Network & ISP Admin Control panel below to quarantine hosts."
-      );
-      return;
-    }
     try {
       const res = await netpulseApi.setDeviceAcl({
         ip_address: targetIp,

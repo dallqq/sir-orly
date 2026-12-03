@@ -2,33 +2,24 @@
 
 import { EASE_OUT_EXPO, MotionCollapse, SPRING_SNAPPY } from "@/components/ui/MotionPrimitives";
 import { SegmentedPillControl } from "@/components/ui/SegmentedPillControl";
-import { netpulseApi, setStoredAdminToken } from "@/lib/api";
+import { netpulseApi } from "@/lib/api";
 import {
-  lockAdminSession,
   postStatusNotice,
   refreshAdminState,
-  unlockAdminSession,
   useNetPulseShallow,
 } from "@/store/useNetPulseStore";
 import { motion } from "motion/react";
 import React, { useState } from "react";
 
-type ControlTab = "acl" | "gateway" | "audit" | "auth";
+type ControlTab = "acl" | "gateway" | "audit";
 
 export function NetworkControlPanel() {
-  const { adminOverview, adminAuth } = useNetPulseShallow((s) => ({
+  const { adminOverview } = useNetPulseShallow((s) => ({
     adminOverview: s.adminOverview,
-    adminAuth: s.adminAuth,
   }));
 
   const [tab, setTab] = useState<ControlTab>("acl");
   const [busy, setBusy] = useState(false);
-
-  // Auth form state
-  const [loginUser, setLoginUser] = useState("admin");
-  const [loginPass, setLoginPass] = useState("");
-  const [currPass, setCurrPass] = useState("");
-  const [newPass, setNewPass] = useState("");
 
   // ACL & DNS state
   const [autoWhitelistOnSwitch, setAutoWhitelistOnSwitch] = useState(true);
@@ -45,66 +36,14 @@ export function NetworkControlPanel() {
   const [gwPass, setGwPass] = useState<string>("");
   const [gwTestMsg, setGwTestMsg] = useState<string>("");
 
-  const driverType = draftDriverType ?? gw?.driver_type ?? "SIMULATION";
+  const driverType = draftDriverType ?? gw?.driver_type ?? "MIKROTIK_REST";
   const gwHost = draftGwHost ?? gw?.host ?? "192.168.88.1";
   const gwPort = draftGwPort ?? gw?.port ?? 443;
   const gwHttps = draftGwHttps ?? gw?.use_https ?? true;
   const gwUser = draftGwUser ?? gw?.username ?? "admin";
-
-  const requireUnlocked = (): boolean => {
-    if (!adminAuth.authenticated) {
-      setTab("auth");
-      postStatusNotice(
-        "warning",
-        "Admin Unlock Required",
-        "Sign in under Admin Auth to modify gateway, ACL, or DNS policies."
-      );
-      return false;
-    }
-    return true;
-  };
-
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
-    try {
-      await unlockAdminSession(loginUser, loginPass);
-      setLoginPass("");
-    } catch (err: unknown) {
-      postStatusNotice(
-        "error",
-        "Sign-In Failed",
-        err instanceof Error ? err.message : "Invalid admin credentials."
-      );
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleChangePassword = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!requireUnlocked()) return;
-    setBusy(true);
-    try {
-      const res = await netpulseApi.changeAdminPassword(currPass, newPass);
-      setStoredAdminToken(res.access_token);
-      setCurrPass("");
-      setNewPass("");
-      await refreshAdminState();
-      postStatusNotice("success", "Password Updated", res.message);
-    } catch (err: unknown) {
-      postStatusNotice(
-        "error",
-        "Password Update Failed",
-        err instanceof Error ? err.message : "Could not change password."
-      );
-    } finally {
-      setBusy(false);
-    }
-  };
+  const [gwTestOk, setGwTestOk] = useState<boolean | null>(null);
 
   const handleSwitchAclMode = async (mode: "BLACKLIST" | "WHITELIST") => {
-    if (!requireUnlocked()) return;
     setBusy(true);
     try {
       const res = await netpulseApi.updateGatewayConfig({
@@ -125,7 +64,6 @@ export function NetworkControlPanel() {
   };
 
   const handleToggleRogueGuard = async () => {
-    if (!requireUnlocked()) return;
     setBusy(true);
     try {
       const nextVal = !(gw?.auto_quarantine_rogue ?? false);
@@ -147,7 +85,7 @@ export function NetworkControlPanel() {
 
   const handleAddDns = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!requireUnlocked() || !dnsDomain.trim()) return;
+    if (!dnsDomain.trim()) return;
     setBusy(true);
     try {
       const res = await netpulseApi.addDnsBlock({
@@ -165,7 +103,6 @@ export function NetworkControlPanel() {
   };
 
   const handleRemoveDns = async (domain: string) => {
-    if (!requireUnlocked()) return;
     setBusy(true);
     try {
       await netpulseApi.removeDnsBlock(domain);
@@ -179,7 +116,6 @@ export function NetworkControlPanel() {
   };
 
   const handleSaveGateway = async () => {
-    if (!requireUnlocked()) return;
     setBusy(true);
     setGwTestMsg("");
     try {
@@ -207,16 +143,17 @@ export function NetworkControlPanel() {
   };
 
   const handleTestGateway = async () => {
-    if (!requireUnlocked()) return;
     setBusy(true);
     try {
       const res = await netpulseApi.testGatewayConnection();
       setGwTestMsg(res.message);
+      setGwTestOk(res.success);
       await refreshAdminState();
-      postStatusNotice(res.success ? "success" : "warning", "Gateway Test", res.message);
+      postStatusNotice(res.success ? "success" : "error", "Gateway Test", res.message);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Gateway test failed.";
       setGwTestMsg(msg);
+      setGwTestOk(false);
       postStatusNotice("error", "Gateway Test Failed", msg);
     } finally {
       setBusy(false);
@@ -248,22 +185,22 @@ export function NetworkControlPanel() {
             <h2 className="text-base sm:text-lg font-heading font-semibold text-slate-900">
               Network &amp; ISP Admin Control
             </h2>
+            <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[10px] font-typewriter font-medium">
+              {gw?.driver_type || "MIKROTIK_REST"} · {gw?.acl_mode || "BLACKLIST"}
+            </span>
             <span
               className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-typewriter font-medium ${
-                adminAuth.authenticated
+                gw?.last_test_ok
                   ? "bg-emerald-50 text-emerald-700"
-                  : "bg-slate-100 text-slate-600"
+                  : "bg-amber-50 text-amber-700"
               }`}
             >
               <span
                 className={`w-1.5 h-1.5 rounded-full ${
-                  adminAuth.authenticated ? "bg-emerald-500" : "bg-slate-400"
+                  gw?.last_test_ok ? "bg-emerald-500" : "bg-amber-500"
                 }`}
               />
-              {adminAuth.authenticated ? `Admin: ${adminAuth.username}` : "Locked"}
-            </span>
-            <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[10px] font-typewriter font-medium">
-              {gw?.driver_type || "SIMULATION"} · {gw?.acl_mode || "BLACKLIST"}
+              {gw?.last_test_ok ? "Gateway Connected" : "Gateway Not Connected"}
             </span>
           </div>
           <p className="text-xs text-slate-400 mt-0.5">
@@ -277,7 +214,6 @@ export function NetworkControlPanel() {
             { id: "acl" as const, label: "Access & DNS", count: activePolicies.length + dnsRules.length },
             { id: "gateway" as const, label: "Gateway" },
             { id: "audit" as const, label: "Audit", count: auditLogs.length },
-            { id: "auth" as const, label: adminAuth.authenticated ? "Auth" : "Unlock" },
           ]}
           value={tab}
           onChange={(v) => setTab(v)}
@@ -414,9 +350,16 @@ export function NetworkControlPanel() {
                             type="button"
                             disabled={busy}
                             onClick={async () => {
-                              if (!requireUnlocked()) return;
-                              await netpulseApi.reconnectClient(pol.ip_address);
-                              await refreshAdminState();
+                              setBusy(true);
+                              try {
+                                await netpulseApi.reconnectClient(pol.ip_address);
+                                await refreshAdminState();
+                                postStatusNotice("success", "Reconnected", `Restored ${pol.ip_address} on gateway.`);
+                              } catch (err: unknown) {
+                                postStatusNotice("error", "Reconnect Failed", err instanceof Error ? err.message : "Gateway unreachable.");
+                              } finally {
+                                setBusy(false);
+                              }
                             }}
                             className="np-press px-2.5 py-1 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[10px] font-heading font-semibold cursor-pointer"
                           >
@@ -428,12 +371,19 @@ export function NetworkControlPanel() {
                             type="button"
                             disabled={busy}
                             onClick={async () => {
-                              if (!requireUnlocked()) return;
-                              await netpulseApi.setDeviceAcl({
-                                ip_address: pol.ip_address,
-                                acl_status: "NONE",
-                              });
-                              await refreshAdminState();
+                              setBusy(true);
+                              try {
+                                await netpulseApi.setDeviceAcl({
+                                  ip_address: pol.ip_address,
+                                  acl_status: "NONE",
+                                });
+                                await refreshAdminState();
+                                postStatusNotice("success", "ACL Cleared", `Removed ACL rule for ${pol.ip_address}.`);
+                              } catch (err: unknown) {
+                                postStatusNotice("error", "Clear ACL Failed", err instanceof Error ? err.message : "Gateway unreachable.");
+                              } finally {
+                                setBusy(false);
+                              }
                             }}
                             className="np-press px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-heading font-medium cursor-pointer"
                           >
@@ -445,9 +395,16 @@ export function NetworkControlPanel() {
                             type="button"
                             disabled={busy}
                             onClick={async () => {
-                              if (!requireUnlocked()) return;
-                              await netpulseApi.clearBandwidthLimit(pol.ip_address);
-                              await refreshAdminState();
+                              setBusy(true);
+                              try {
+                                await netpulseApi.clearBandwidthLimit(pol.ip_address);
+                                await refreshAdminState();
+                                postStatusNotice("success", "Bandwidth Uncapped", `Removed speed limit for ${pol.ip_address}.`);
+                              } catch (err: unknown) {
+                                postStatusNotice("error", "Uncap Failed", err instanceof Error ? err.message : "Gateway unreachable.");
+                              } finally {
+                                setBusy(false);
+                              }
                             }}
                             className="np-press px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-heading font-medium cursor-pointer"
                           >
@@ -554,19 +511,17 @@ export function NetworkControlPanel() {
                 }}
                 className="w-full bg-[#F8FAFC] border border-slate-200 rounded-2xl px-3.5 py-2.5 font-heading font-medium text-slate-800 cursor-pointer"
               >
-                <option value="SIMULATION">Simulation / Lab Mode (Offline-First)</option>
-                <option value="MIKROTIK_REST">MikroTik RouterOS v7+ REST API</option>
-                <option value="OPENWRT_UBUS">OpenWrt ubus JSON-RPC</option>
-                <option value="LOCAL_FIREWALL">Local OS Host Firewall (netsh)</option>
+                <option value="MIKROTIK_REST">MikroTik RouterOS v7+ REST API (Full ISP Control)</option>
+                <option value="OPENWRT_UBUS">OpenWrt ubus JSON-RPC (Full Router Control)</option>
+                <option value="LOCAL_FIREWALL">Local OS Host Firewall (Windows netsh · Admin Required)</option>
               </select>
             </div>
 
             <div className="flex flex-col justify-end">
               <div className="p-2.5 rounded-2xl bg-[#F8FAFC] border border-slate-200/80 text-[11px] text-slate-500">
-                {driverType === "SIMULATION" && "Safe offline demo mode: persists policies & previews router CLI."}
-                {driverType === "MIKROTIK_REST" && "Live ISP/WISP control via MikroTik /rest API (Queues, Firewall, PPPoE)."}
-                {driverType === "OPENWRT_UBUS" && "Live OpenWrt control via uhttpd-mod-ubus (Firewall, nft-qos, dnsmasq)."}
-                {driverType === "LOCAL_FIREWALL" && "Blocks traffic to/from THIS PC via Windows Firewall (Admin required)."}
+                {driverType === "MIKROTIK_REST" && "Live ISP/WISP control via MikroTik /rest API (Disconnect, Simple Queues, ACL, DHCP, DNS)."}
+                {driverType === "OPENWRT_UBUS" && "Live OpenWrt control via uhttpd-mod-ubus (Firewall, nft-qos, dnsmasq, static DHCP)."}
+                {driverType === "LOCAL_FIREWALL" && "Blocks traffic to/from THIS PC via Windows Defender Firewall (run backend as Administrator; no ISP bandwidth shaping)."}
               </div>
             </div>
           </div>
@@ -634,7 +589,13 @@ export function NetworkControlPanel() {
           </div>
 
           {(gwTestMsg || gw?.last_test_message) && (
-            <div className="p-3 rounded-2xl bg-[#F8FAFC] border border-slate-200 text-[11px] text-slate-700">
+            <div
+              className={`p-3 rounded-2xl border text-[11px] ${
+                (gwTestOk ?? gw?.last_test_ok)
+                  ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                  : "bg-rose-50 border-rose-200 text-rose-800"
+              }`}
+            >
               {gwTestMsg || gw?.last_test_message}
             </div>
           )}
@@ -644,6 +605,36 @@ export function NetworkControlPanel() {
       {/* TAB 3: AUDIT LOG */}
       {tab === "audit" && (
         <div className="rounded-2xl border border-slate-200/80 overflow-hidden bg-white">
+          {auditLogs.length > 0 && (
+            <div className="px-4 py-2 bg-[#F8FAFC] border-b border-slate-200/80 flex items-center justify-between text-xs">
+              <span className="font-heading font-medium text-slate-500">
+                {auditLogs.length} audit entry(s)
+              </span>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  try {
+                    const res = await netpulseApi.clearAuditLogs();
+                    await refreshAdminState();
+                    postStatusNotice("success", "Audits Cleared", res.message);
+                  } catch (err: unknown) {
+                    postStatusNotice(
+                      "error",
+                      "Clear Audits Failed",
+                      err instanceof Error ? err.message : "Could not clear audit logs."
+                    );
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+                className="np-press px-3 py-1 rounded-full bg-slate-200/80 hover:bg-rose-50 hover:text-rose-700 text-slate-700 font-heading font-medium text-[11px] cursor-pointer transition-colors"
+              >
+                Clear Audits
+              </button>
+            </div>
+          )}
           {auditLogs.length === 0 ? (
             <div className="p-6 text-center text-xs text-slate-400">
               No admin actions logged yet.
@@ -682,96 +673,6 @@ export function NetworkControlPanel() {
               ))}
             </div>
           )}
-        </div>
-      )}
-
-      {/* TAB 4: ADMIN AUTH */}
-      {tab === "auth" && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
-          {!adminAuth.authenticated ? (
-            <form
-              onSubmit={handleLogin}
-              className="p-4 rounded-2xl bg-[#F8FAFC] border border-slate-200/80 space-y-3"
-            >
-              <div className="font-heading font-semibold text-slate-800">
-                Unlock Administrator Session
-              </div>
-              <input
-                type="text"
-                value={loginUser}
-                onChange={(e) => setLoginUser(e.target.value)}
-                placeholder="Admin username"
-                className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 font-typewriter text-slate-800"
-              />
-              <input
-                type="password"
-                value={loginPass}
-                onChange={(e) => setLoginPass(e.target.value)}
-                placeholder="Admin password"
-                className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 font-typewriter text-slate-800"
-              />
-              {adminAuth.isDefaultPassword && (
-                <div className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200/80 rounded-xl px-3 py-2">
-                  Default password active: <strong className="font-typewriter">admin / netpulse-admin</strong>. Rotate after signing in.
-                </div>
-              )}
-              <button
-                type="submit"
-                disabled={busy || !loginPass}
-                className="np-press w-full py-2 rounded-full hyper-hero-gradient text-white font-heading font-semibold cursor-pointer disabled:opacity-50"
-              >
-                {busy ? "Signing In..." : "Unlock Admin Controls"}
-              </button>
-            </form>
-          ) : (
-            <div className="p-4 rounded-2xl bg-[#F8FAFC] border border-slate-200/80 flex flex-col justify-between gap-3">
-              <div className="space-y-1">
-                <div className="font-heading font-semibold text-slate-800">
-                  Signed in as {adminAuth.username}
-                </div>
-                <p className="text-[11px] text-slate-500">
-                  Role: <strong className="font-typewriter">{adminAuth.role}</strong> · Session token stored in browser sessionStorage.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={lockAdminSession}
-                className="np-press w-fit px-4 py-2 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-800 font-heading font-semibold cursor-pointer"
-              >
-                Lock Admin Session
-              </button>
-            </div>
-          )}
-
-          <form
-            onSubmit={handleChangePassword}
-            className="p-4 rounded-2xl bg-[#F8FAFC] border border-slate-200/80 space-y-3"
-          >
-            <div className="font-heading font-semibold text-slate-800">
-              Rotate Admin Password
-            </div>
-            <input
-              type="password"
-              value={currPass}
-              onChange={(e) => setCurrPass(e.target.value)}
-              placeholder="Current password"
-              className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 font-typewriter text-slate-800"
-            />
-            <input
-              type="password"
-              value={newPass}
-              onChange={(e) => setNewPass(e.target.value)}
-              placeholder="New password (min 8 chars)"
-              className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 font-typewriter text-slate-800"
-            />
-            <button
-              type="submit"
-              disabled={busy || !adminAuth.authenticated || !currPass || newPass.length < 8}
-              className="np-press w-full py-2 rounded-full bg-[#141B2D] hover:bg-slate-800 disabled:opacity-40 text-white font-heading font-semibold cursor-pointer"
-            >
-              Update Password
-            </button>
-          </form>
         </div>
       )}
     </motion.div>

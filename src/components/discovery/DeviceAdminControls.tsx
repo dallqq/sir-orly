@@ -3,14 +3,13 @@
 import { MotionCollapse, SPRING_SNAPPY } from "@/components/ui/MotionPrimitives";
 import { netpulseApi } from "@/lib/api";
 import {
-  lockAdminSession,
   postStatusNotice,
   refreshAdminState,
-  unlockAdminSession,
   useNetPulseShallow,
 } from "@/store/useNetPulseStore";
 import type { DiscoveredDevice } from "@/types/netpulse";
 import { motion } from "motion/react";
+import Link from "next/link";
 import React, { useState } from "react";
 
 function formatMbps(kbps: number | null | undefined): string {
@@ -44,8 +43,7 @@ export function DeviceAdminControls({ device }: { device: DiscoveredDevice }) {
 }
 
 function DeviceAdminControlsInner({ device }: { device: DiscoveredDevice }) {
-  const { adminAuth, adminOverview } = useNetPulseShallow((s) => ({
-    adminAuth: s.adminAuth,
+  const { adminOverview } = useNetPulseShallow((s) => ({
     adminOverview: s.adminOverview,
   }));
 
@@ -54,9 +52,6 @@ function DeviceAdminControlsInner({ device }: { device: DiscoveredDevice }) {
   const effectiveAccess = policy?.effective_access || (isProtected ? "EXEMPT_INFRA" : "ALLOWED");
   const accessBadge = getAccessBadgeStyle(effectiveAccess);
 
-  const [showUnlock, setShowUnlock] = useState(false);
-  const [loginUser, setLoginUser] = useState("admin");
-  const [loginPass, setLoginPass] = useState("");
   const [busy, setBusy] = useState(false);
 
   // Compact bandwidth + cooldown state initialized cleanly per device/policy key
@@ -77,24 +72,7 @@ function DeviceAdminControlsInner({ device }: { device: DiscoveredDevice }) {
   const [endHour, setEndHour] = useState<number>(policy?.allowed_end_hour ?? 22);
   const [lastCmd, setLastCmd] = useState<string>(policy?.last_command_preview || "");
   const [lastWarning, setLastWarning] = useState<string>("");
-
-  const handleUnlock = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
-    try {
-      await unlockAdminSession(loginUser, loginPass);
-      setLoginPass("");
-      setShowUnlock(false);
-    } catch (err: unknown) {
-      postStatusNotice(
-        "error",
-        "Admin Sign-In Failed",
-        err instanceof Error ? err.message : "Invalid credentials."
-      );
-    } finally {
-      setBusy(false);
-    }
-  };
+  const [lastError, setLastError] = useState<string>("");
 
   const runAction = async (
     label: string,
@@ -102,6 +80,7 @@ function DeviceAdminControlsInner({ device }: { device: DiscoveredDevice }) {
   ) => {
     setBusy(true);
     setLastWarning("");
+    setLastError("");
     try {
       const res = await fn();
       if (res.command_preview) setLastCmd(res.command_preview);
@@ -110,10 +89,8 @@ function DeviceAdminControlsInner({ device }: { device: DiscoveredDevice }) {
       postStatusNotice("success", label, res.message || `Updated policy for ${device.ip_address}.`);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Action failed.";
-      if (msg.toLowerCase().includes("authentication required") || msg.toLowerCase().includes("expired")) {
-        lockAdminSession();
-        setShowUnlock(true);
-      }
+      setLastError(msg);
+      await refreshAdminState();
       postStatusNotice("error", `${label} Failed`, msg);
     } finally {
       setBusy(false);
@@ -167,7 +144,8 @@ function DeviceAdminControlsInner({ device }: { device: DiscoveredDevice }) {
   const isDisconnected = Boolean(policy?.is_disconnected);
   const aclStatus = policy?.acl_status || "NONE";
   const hasBandwidthCap = Boolean(policy?.download_limit_kbps || policy?.upload_limit_kbps);
-  const driverLabel = adminOverview?.gateway.driver_type || "SIMULATION";
+  const driverLabel = adminOverview?.gateway.driver_type || "MIKROTIK_REST";
+  const gatewayConnected = Boolean(adminOverview?.gateway.last_test_ok);
 
   return (
     <div className="pt-4 mt-2 border-t border-slate-100 space-y-3">
@@ -177,8 +155,14 @@ function DeviceAdminControlsInner({ device }: { device: DiscoveredDevice }) {
           <span className="text-[11px] font-heading font-semibold uppercase tracking-wider text-slate-400">
             Admin Control
           </span>
-          <span className="text-[10px] font-typewriter text-slate-400 truncate">
-            · {driverLabel === "SIMULATION" ? "Sim" : driverLabel.replace("_REST", "").replace("_UBUS", "")}
+          <span
+            className={`text-[10px] font-typewriter truncate ${
+              gatewayConnected ? "text-emerald-600" : "text-amber-600"
+            }`}
+            title={adminOverview?.gateway.last_test_message || "Configure real gateway under Security"}
+          >
+            · {driverLabel.replace("_REST", "").replace("_UBUS", "")}
+            {gatewayConnected ? " LIVE" : " (Not Connected)"}
           </span>
         </div>
         <span
@@ -188,65 +172,20 @@ function DeviceAdminControlsInner({ device }: { device: DiscoveredDevice }) {
         </span>
       </div>
 
-      {/* Locked State: Minimal Single-Button Unlock */}
-      {!adminAuth.authenticated ? (
-        <div className="space-y-2">
-          <button
-            type="button"
-            onClick={() => setShowUnlock((v) => !v)}
-            className="np-press w-full py-2 px-3 rounded-2xl bg-[#F8FAFC] hover:bg-slate-100 border border-slate-200/90 text-xs font-heading font-medium text-slate-700 flex items-center justify-between cursor-pointer transition-colors"
+      {!gatewayConnected && !isProtected && (
+        <div className="px-2.5 py-2 rounded-xl bg-amber-50/80 border border-amber-200/80 text-[10px] text-amber-800 flex items-center justify-between gap-2">
+          <span>Live gateway not verified yet.</span>
+          <Link
+            href="/security"
+            className="font-heading font-semibold text-blue-700 hover:underline shrink-0"
           >
-            <span className="inline-flex items-center gap-1.5">
-              <svg className="w-3.5 h-3.5 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <rect x="3" y="11" width="18" height="11" rx="2" />
-                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-              </svg>
-              <span>Unlock Admin Controls</span>
-            </span>
-            <span className="text-[10px] text-slate-400 font-typewriter">
-              {showUnlock ? "Close" : "Sign in"}
-            </span>
-          </button>
-
-          <MotionCollapse isOpen={showUnlock}>
-            <form
-              onSubmit={handleUnlock}
-              className="p-3 rounded-2xl bg-[#F8FAFC] border border-slate-200/80 space-y-2 text-xs"
-            >
-              <div className="grid grid-cols-2 gap-2">
-                <input
-                  type="text"
-                  value={loginUser}
-                  onChange={(e) => setLoginUser(e.target.value)}
-                  placeholder="Username"
-                  aria-label="Admin Username"
-                  className="bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-typewriter text-slate-800 focus:outline-none focus:border-blue-500"
-                />
-                <input
-                  type="password"
-                  value={loginPass}
-                  onChange={(e) => setLoginPass(e.target.value)}
-                  placeholder="Password"
-                  aria-label="Admin Password"
-                  className="bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-typewriter text-slate-800 focus:outline-none focus:border-blue-500"
-                />
-              </div>
-              {adminAuth.isDefaultPassword && (
-                <div className="text-[10px] text-slate-400 font-typewriter">
-                  Default local credentials: <span className="text-slate-600">admin / netpulse-admin</span>
-                </div>
-              )}
-              <button
-                type="submit"
-                disabled={busy || !loginPass}
-                className="np-press w-full py-1.5 rounded-full bg-[#141B2D] hover:bg-slate-800 disabled:opacity-50 text-white font-heading font-semibold text-xs cursor-pointer"
-              >
-                {busy ? "Verifying..." : "Unlock Session"}
-              </button>
-            </form>
-          </MotionCollapse>
+            Setup Gateway →
+          </Link>
         </div>
-      ) : isProtected ? (
+      )}
+
+      {/* Protected Gateway / Local Host Guardrail or Direct Host Controls */}
+      {isProtected ? (
         /* Protected Gateway / Local Host Guardrail */
         <div className="p-3 rounded-2xl bg-blue-50/70 border border-blue-100 text-[11px] text-blue-800 space-y-1.5">
           <div className="font-heading font-semibold">Self-Lockout Guard Active</div>
@@ -547,6 +486,14 @@ function DeviceAdminControlsInner({ device }: { device: DiscoveredDevice }) {
               </div>
             </div>
           </MotionCollapse>
+
+          {/* Real Gateway Error Banner */}
+          {lastError && (
+            <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-[10px] text-rose-800 leading-relaxed space-y-1">
+              <div className="font-heading font-semibold text-rose-900">Enforcement Not Applied</div>
+              <div>{lastError}</div>
+            </div>
+          )}
 
           {/* Randomized MAC Warning or Last Enforcement CLI Preview */}
           {(lastWarning || policy?.is_randomized_mac) && (

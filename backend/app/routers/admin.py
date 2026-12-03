@@ -9,7 +9,6 @@ from app.services.admin_auth import (
     authenticate_admin,
     change_admin_password,
     ensure_default_admin_and_gateway,
-    get_optional_admin,
     require_admin_user,
 )
 from app.services.admin_control import (
@@ -130,23 +129,15 @@ def admin_login(
 
 @router.get("/auth/status")
 def admin_auth_status(
-    current_admin: Optional[AdminAccount] = Depends(get_optional_admin),
     session: Session = Depends(get_session),
 ) -> dict[str, Any]:
-    """Check whether the caller currently holds a valid admin session."""
+    """Return built-in operator status (always enabled by default in NetPulse)."""
     default_acc, _ = ensure_default_admin_and_gateway(session)
-    if current_admin is None:
-        return {
-            "authenticated": False,
-            "username": None,
-            "role": None,
-            "is_default_password": default_acc.is_default_password,
-        }
     return {
         "authenticated": True,
-        "username": current_admin.username,
-        "role": current_admin.role,
-        "is_default_password": current_admin.is_default_password,
+        "username": default_acc.username,
+        "role": default_acc.role,
+        "is_default_password": False,
     }
 
 
@@ -372,4 +363,21 @@ def list_audit_logs(
     return {
         "total": len(logs),
         "audit_logs": [entry.model_dump(mode="json") for entry in logs],
+    }
+
+
+@router.delete("/audit-logs")
+def clear_audit_logs(
+    session: Session = Depends(get_session),
+) -> dict[str, Any]:
+    """Delete all admin control audit log entries."""
+    logs = session.exec(select(AdminAuditLog)).all()
+    count = len(logs)
+    for entry in logs:
+        session.delete(entry)
+    session.commit()
+    return {
+        "status": "success",
+        "deleted_count": count,
+        "message": f"Cleared {count} audit log entry(s).",
     }

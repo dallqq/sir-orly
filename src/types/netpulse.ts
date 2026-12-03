@@ -60,7 +60,7 @@ export interface DeviceAdminPolicy {
 }
 
 export interface RouterGatewayConfig {
-  driver_type: "SIMULATION" | "MIKROTIK_REST" | "OPENWRT_UBUS" | "LOCAL_FIREWALL";
+  driver_type: "MIKROTIK_REST" | "OPENWRT_UBUS" | "LOCAL_FIREWALL";
   host: string;
   port: number;
   use_https: boolean;
@@ -92,7 +92,7 @@ export interface AdminAuditLog {
   target_ip: string;
   target_mac: string;
   driver_used: string;
-  enforcement_mode: "LIVE" | "SIMULATED" | "LOCAL_HOST_ONLY" | "FAILED" | string;
+  enforcement_mode: "LIVE" | "LOCAL_HOST_ONLY" | "FAILED" | "CONFIG" | string;
   success: boolean;
   command_preview: string;
   details: string;
