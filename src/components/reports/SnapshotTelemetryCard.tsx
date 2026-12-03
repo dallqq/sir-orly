@@ -17,8 +17,8 @@ export function SnapshotTelemetryCard({
       transition={{ duration: 0.36, delay: 0.05, ease: EASE_OUT_EXPO }}
       className="lg:col-span-5 bg-white border border-slate-200 rounded-3xl p-5 sm:p-6 flex flex-col justify-between space-y-4 shadow-xs"
     >
-      <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-        <div>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+        <div className="min-w-0">
           <h2 className="text-lg sm:text-xl font-heading font-semibold text-slate-900">
             Snapshot Telemetry
           </h2>
@@ -26,7 +26,7 @@ export function SnapshotTelemetryCard({
             Subnet metrics at time of report compile
           </p>
         </div>
-        <span className="px-3 py-1 rounded-full text-xs font-typewriter font-semibold bg-blue-50 text-blue-700">
+        <span className="px-3 py-1 rounded-full text-xs font-typewriter font-semibold bg-blue-50 text-blue-700 shrink-0">
           Report #{report.id}
         </span>
       </div>

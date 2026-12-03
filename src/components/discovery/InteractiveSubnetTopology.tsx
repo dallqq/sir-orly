@@ -17,10 +17,11 @@ export function InteractiveSubnetTopology({
   onSelectDevice?: (dev: DiscoveredDevice) => void;
 }) {
   const [selectedIp, setSelectedIp] = useState<string | null>(null);
+  const [zoomPct, setZoomPct] = useState<number>(100);
 
   if (!devices || devices.length === 0) {
     return (
-      <div className="relative bg-white rounded-3xl border border-slate-200 p-12 text-center flex flex-col items-center justify-center min-h-[410px] space-y-2">
+      <div className="relative bg-white rounded-3xl border border-slate-200 p-8 sm:p-12 text-center flex flex-col items-center justify-center min-h-[320px] sm:min-h-[410px] space-y-2">
         <div className="text-sm font-heading font-medium text-slate-700">
           No Discovered Devices on Subnet Topology
         </div>
@@ -36,6 +37,8 @@ export function InteractiveSubnetTopology({
   const cx = width / 2;
   const cy = height / 2;
   const radius = 154;
+  const scaledMinWidth = Math.round((680 * zoomPct) / 100);
+  const scaledHeight = Math.round((410 * zoomPct) / 100);
 
   const gatewayNode = devices.find((d) => d.is_gateway) || {
     ip_address: gatewayIp || "--",
@@ -64,24 +67,67 @@ export function InteractiveSubnetTopology({
       transition={{ duration: 0.36, ease: EASE_OUT_EXPO }}
       className="relative bg-white rounded-3xl border border-slate-200 overflow-hidden"
     >
-      <div className="px-5 py-3.5 bg-slate-50/90 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div className="flex items-center gap-2.5">
-          <span className="w-2.5 h-2.5 rounded-full bg-blue-600" />
+      <div className="px-4 sm:px-5 py-3.5 bg-slate-50/90 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
+          <span className="w-2.5 h-2.5 rounded-full bg-blue-600 shrink-0" />
           <span className="text-slate-900 font-heading font-semibold text-sm">
             Interactive Layer 2/3 Subnet Topology Map
           </span>
           <span className="text-slate-500 font-typewriter text-xs">
-            ({devices.length} Discovered Nodes)
+            ({devices.length} Nodes)
           </span>
         </div>
-        <div className="flex items-center gap-3 text-[11px] font-heading font-medium">
-          <span className="text-emerald-600">● Optimal (&lt;50ms)</span>
-          <span className="text-amber-600">● Elevated (50–150ms)</span>
-          <span className="text-rose-600">● Offline / Loss</span>
+
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+          <div className="flex flex-wrap items-center gap-2.5 text-[11px] font-heading font-medium">
+            <span className="text-emerald-600">● &lt;50ms</span>
+            <span className="text-amber-600">● 50–150ms</span>
+            <span className="text-rose-600">● Offline</span>
+          </div>
+
+          <div className="inline-flex items-center gap-1 rounded-full bg-white border border-slate-200 px-1.5 py-0.5 font-typewriter text-[11px]">
+            <button
+              type="button"
+              aria-label="Zoom out topology"
+              onClick={() => setZoomPct((z) => Math.max(75, z - 15))}
+              className="w-6 h-6 rounded-full hover:bg-slate-100 text-slate-700 font-bold flex items-center justify-center cursor-pointer"
+            >
+              −
+            </button>
+            <button
+              type="button"
+              onClick={() => setZoomPct(100)}
+              title="Reset zoom to 100%"
+              className="px-1.5 text-slate-600 hover:text-blue-600 tabular-nums cursor-pointer"
+            >
+              {zoomPct}%
+            </button>
+            <button
+              type="button"
+              aria-label="Zoom in topology"
+              onClick={() => setZoomPct((z) => Math.min(160, z + 15))}
+              className="w-6 h-6 rounded-full hover:bg-slate-100 text-slate-700 font-bold flex items-center justify-center cursor-pointer"
+            >
+              +
+            </button>
+          </div>
         </div>
       </div>
 
-      <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-[410px] bg-[#F8FAFC]">
+      <div className="md:hidden px-4 py-1.5 bg-blue-50/70 border-b border-blue-100 text-[11px] font-heading text-blue-700 flex items-center justify-between">
+        <span>Swipe horizontally or use +/− to inspect nodes</span>
+        <span className="font-typewriter text-[10px]">↔ Pan</span>
+      </div>
+
+      <div className="w-full overflow-x-auto custom-scrollbar bg-[#F8FAFC]">
+        <svg
+          viewBox={`0 0 ${width} ${height}`}
+          style={{
+            minWidth: `${scaledMinWidth}px`,
+            height: `${scaledHeight}px`,
+          }}
+          className="w-full block bg-[#F8FAFC]"
+        >
         <defs>
           <pattern
             id="hyperDotGrid"
@@ -264,7 +310,8 @@ export function InteractiveSubnetTopology({
             </motion.g>
           );
         })}
-      </svg>
+        </svg>
+      </div>
     </motion.div>
   );
 }

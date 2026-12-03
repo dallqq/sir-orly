@@ -63,21 +63,21 @@ export default function NocOverviewPage() {
   const avgLatency =
     validRtts.length > 0
       ? Number(
-          (
-            validRtts.reduce((acc, s) => acc + s.avg_latency_ms, 0) /
-            validRtts.length
-          ).toFixed(1)
-        )
+        (
+          validRtts.reduce((acc, s) => acc + s.avg_latency_ms, 0) /
+          validRtts.length
+        ).toFixed(1)
+      )
       : null;
 
   const avgJitter =
     validRtts.length > 0
       ? Number(
-          (
-            validRtts.reduce((acc, s) => acc + s.jitter_ms, 0) /
-            validRtts.length
-          ).toFixed(1)
-        )
+        (
+          validRtts.reduce((acc, s) => acc + s.jitter_ms, 0) /
+          validRtts.length
+        ).toFixed(1)
+      )
       : null;
 
   const downloadGb = totalMbRecv > 0 ? Number((totalMbRecv / 1024).toFixed(1)) : 0;
@@ -146,22 +146,22 @@ export default function NocOverviewPage() {
             className="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 space-y-5"
           >
             {/* Card Header */}
-            <div className="flex items-center justify-between">
-              <div>
-                <h1 className="text-2xl sm:text-3xl font-heading font-semibold text-slate-900 tracking-tight">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="min-w-0">
+                <h1 className="text-xl sm:text-3xl font-heading font-semibold text-slate-900 tracking-tight">
                   Speed Test &amp; QoS Gauge
                 </h1>
                 <p className="text-xs text-slate-500 font-normal mt-0.5">
                   Test your throughput, subnet latency &amp; jitter
                 </p>
               </div>
-              <span className="px-3 py-1 rounded-full text-[11px] font-typewriter font-medium bg-blue-50 text-blue-600 border border-blue-100">
+              <span className="px-3 py-1 rounded-full text-[11px] font-typewriter font-medium bg-blue-50 text-blue-600 border border-blue-100 shrink-0">
                 {speedBenchmark.isRunning ? `● ${speedBenchmark.phase}` : "● READY"}
               </span>
             </div>
 
             {/* Server & Location Info Pill Card */}
-            <div className="grid grid-cols-2 gap-3 p-3.5 rounded-2xl bg-[#F8FAFC] border border-slate-200">
+            <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-3 p-3.5 rounded-2xl bg-[#F8FAFC] border border-slate-200">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="w-10 h-10 rounded-full hyper-hero-gradient text-white flex items-center justify-center shrink-0">
                   <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
@@ -180,7 +180,7 @@ export default function NocOverviewPage() {
                 </div>
               </div>
 
-              <div className="flex items-center gap-2.5 min-w-0 border-l border-slate-200 pl-3">
+              <div className="flex items-center gap-2.5 min-w-0 border-t border-slate-200 pt-3 min-[420px]:border-t-0 min-[420px]:pt-0 min-[420px]:border-l min-[420px]:pl-3">
                 <div className="w-10 h-10 rounded-full bg-slate-200/75 text-slate-700 flex items-center justify-center shrink-0">
                   <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                     <circle cx="12" cy="12" r="9" />
@@ -242,11 +242,10 @@ export default function NocOverviewPage() {
                   ? stopSpeedBenchmark()
                   : runSpeedBenchmark()
               }
-              className={`w-full py-3.5 rounded-full font-heading font-semibold text-sm transition-colors duration-200 ease-out cursor-pointer shadow-xs ${
-                speedBenchmark.isRunning
-                  ? "bg-rose-500 hover:bg-rose-600 text-white shadow-rose-500/20"
-                  : "hyper-hero-gradient hover:brightness-105 text-white shadow-blue-500/20"
-              }`}
+              className={`w-full py-3.5 rounded-full font-heading font-semibold text-sm transition-colors duration-200 ease-out cursor-pointer shadow-xs ${speedBenchmark.isRunning
+                ? "bg-rose-500 hover:bg-rose-600 text-white shadow-rose-500/20"
+                : "hyper-hero-gradient hover:brightness-105 text-white shadow-blue-500/20"
+                }`}
             >
               {speedBenchmark.isRunning
                 ? `Stop Test (${speedBenchmark.progressPct}%)`
@@ -255,7 +254,7 @@ export default function NocOverviewPage() {
           </MotionCard>
 
           {/* 2x2 Metric Sparkline Cards */}
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4">
             <MetricWaveCard
               index={1}
               title="Download"
@@ -308,7 +307,7 @@ export default function NocOverviewPage() {
           >
             {/* Top Row */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
-              <div className="flex flex-wrap items-center gap-6 sm:gap-8">
+              <div className="flex flex-wrap items-center gap-4 sm:gap-8">
                 <div>
                   <div className="text-[11px] font-heading font-semibold uppercase tracking-wider text-slate-400">
                     NIC Link Speed
@@ -359,7 +358,7 @@ export default function NocOverviewPage() {
               </div>
 
               {/* Action Buttons */}
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
                 <motion.button
                   type="button"
                   disabled={generatingPdf}
@@ -367,7 +366,7 @@ export default function NocOverviewPage() {
                   whileTap={generatingPdf ? undefined : { scale: 0.96 }}
                   transition={SPRING_SNAPPY}
                   onClick={handleQuickReport}
-                  className="h-9 px-4 rounded-xl bg-[#141B2D] hover:bg-slate-800 disabled:opacity-50 text-white font-heading font-semibold text-xs transition-colors duration-200 cursor-pointer flex items-center gap-1.5 shadow-2xs"
+                  className="w-full sm:w-auto justify-center h-9 px-4 rounded-xl bg-[#141B2D] hover:bg-slate-800 disabled:opacity-50 text-white font-heading font-semibold text-xs transition-colors duration-200 cursor-pointer flex items-center gap-1.5 shadow-2xs"
                 >
                   {generatingPdf ? (
                     <>
@@ -398,29 +397,30 @@ export default function NocOverviewPage() {
                 <span>REAL-TIME 2S TELEMETRY STREAM ({telemetrySeries.length} SAMPLES)</span>
               </div>
 
-              <div className="inline-flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-full p-1">
-                {chartTabs.map((tab) => {
-                  const active = chartTab === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => setChartTab(tab.id)}
-                      className={`relative px-3 py-1 rounded-full text-xs font-heading font-medium transition-colors duration-200 cursor-pointer ${
-                        active ? "text-white" : "text-slate-600 hover:text-slate-900"
-                      }`}
-                    >
-                      {active && (
-                        <motion.span
-                          layoutId="overview-chart-tab-pill"
-                          transition={SPRING_SNAPPY}
-                          className="absolute inset-0 rounded-full bg-blue-600 shadow-2xs"
-                        />
-                      )}
-                      <span className="relative z-10">{tab.label}</span>
-                    </button>
-                  );
-                })}
+              <div className="max-w-full overflow-x-auto no-scrollbar rounded-full bg-slate-50 border border-slate-200 p-1">
+                <div className="inline-flex flex-nowrap items-center gap-1 min-w-max">
+                  {chartTabs.map((tab) => {
+                    const active = chartTab === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setChartTab(tab.id)}
+                        className={`relative px-3 py-1 rounded-full text-xs font-heading font-medium transition-colors duration-200 cursor-pointer whitespace-nowrap shrink-0 ${active ? "text-white" : "text-slate-600 hover:text-slate-900"
+                          }`}
+                      >
+                        {active && (
+                          <motion.span
+                            layoutId="overview-chart-tab-pill"
+                            transition={SPRING_SNAPPY}
+                            className="absolute inset-0 rounded-full bg-blue-600 shadow-2xs"
+                          />
+                        )}
+                        <span className="relative z-10">{tab.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
 
@@ -561,7 +561,7 @@ export default function NocOverviewPage() {
                     rttMs={dev.last_rtt_ms}
                     isOnline={dev.is_online}
                     rightActions={
-                      <div className="hidden sm:flex items-center gap-1">
+                      <div className="flex items-center gap-1">
                         <Link
                           href={`/connectivity?target=${encodeURIComponent(
                             dev.ip_address
@@ -623,7 +623,7 @@ export default function NocOverviewPage() {
                 <LanDeviceCardSkeleton />
               </>
             ) : devices.length === 0 ? (
-              <div className="col-span-2 p-8 text-center text-xs text-slate-400 font-typewriter bg-[#F8FAFC] rounded-2xl border border-dashed border-slate-200">
+              <div className="md:col-span-2 p-8 text-center text-xs text-slate-400 font-typewriter bg-[#F8FAFC] rounded-2xl border border-dashed border-slate-200">
                 No LAN devices discovered yet. Click &ldquo;Scan Subnet&rdquo; to discover network devices.
               </div>
             ) : (
@@ -707,7 +707,7 @@ export default function NocOverviewPage() {
             </div>
           </div>
 
-          <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-heading">
+          <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs font-heading">
             <Link
               href="/security"
               className="font-medium text-blue-600 hover:underline"

@@ -338,7 +338,7 @@ function ConnectivityWorkspace() {
                       />
                     </div>
 
-                    <div className="grid grid-cols-3 gap-2.5">
+                    <div className="grid grid-cols-1 min-[420px]:grid-cols-3 gap-2.5">
                       <div>
                         <label className="block text-slate-500 font-heading font-medium mb-1">
                           Packets:
@@ -347,7 +347,7 @@ function ConnectivityWorkspace() {
                           aria-label="Packet Count"
                           value={pingCount}
                           onChange={(e) => setPingCount(Number(e.target.value))}
-                          className="w-full bg-[#F8FAFC] border border-slate-200 rounded-xl px-2.5 py-2 font-typewriter font-medium text-slate-800"
+                          className="w-full bg-[#F8FAFC] border border-slate-200 rounded-xl px-2.5 py-2.5 min-[420px]:py-2 font-typewriter font-medium text-slate-800"
                         >
                           <option value={4}>4 pkts</option>
                           <option value={8}>8 pkts</option>
@@ -363,7 +363,7 @@ function ConnectivityWorkspace() {
                           aria-label="Payload Bytes"
                           value={packetSize}
                           onChange={(e) => setPacketSize(Number(e.target.value))}
-                          className="w-full bg-[#F8FAFC] border border-slate-200 rounded-xl px-2.5 py-2 font-typewriter font-medium text-slate-800"
+                          className="w-full bg-[#F8FAFC] border border-slate-200 rounded-xl px-2.5 py-2.5 min-[420px]:py-2 font-typewriter font-medium text-slate-800"
                         >
                           <option value={32}>32 Bytes</option>
                           <option value={64}>64 Bytes</option>
@@ -379,7 +379,7 @@ function ConnectivityWorkspace() {
                           aria-label="Ping Protocol"
                           value={protocol}
                           onChange={(e) => setProtocol(e.target.value)}
-                          className="w-full bg-[#F8FAFC] border border-slate-200 rounded-xl px-2.5 py-2 font-typewriter font-medium text-blue-600"
+                          className="w-full bg-[#F8FAFC] border border-slate-200 rounded-xl px-2.5 py-2.5 min-[420px]:py-2 font-typewriter font-medium text-blue-600"
                         >
                           <option value="auto">Auto Hybrid</option>
                           <option value="icmp">ICMP Echo</option>
@@ -456,11 +456,11 @@ function ConnectivityWorkspace() {
                               delay: Math.min(idx, 5) * 0.025,
                               ease: EASE_OUT_EXPO,
                             }}
-                            className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-2xl bg-[#F8FAFC] border border-slate-200/80 text-xs font-typewriter"
+                            className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2.5 rounded-2xl bg-[#F8FAFC] border border-slate-200/80 text-xs font-typewriter"
                           >
-                            <div className="flex items-center gap-2.5">
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
                               <span
-                                className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-medium shrink-0 ${
                                   item.status === "SUCCESS"
                                     ? "bg-emerald-50 text-emerald-600 border border-emerald-200"
                                     : "bg-rose-50 text-rose-600 border border-rose-200"
@@ -471,7 +471,7 @@ function ConnectivityWorkspace() {
                               <span className="font-medium text-slate-900">
                                 {item.ip_address}
                               </span>
-                              <span className="text-slate-400 font-sans">
+                              <span className="text-slate-400 font-sans truncate max-w-[160px] sm:max-w-none">
                                 ({item.hostname})
                               </span>
                               <span className="text-slate-500">
@@ -539,8 +539,90 @@ function ConnectivityWorkspace() {
                 </span>
               </div>
 
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse text-xs font-typewriter">
+              {/* Mobile Card Fallback (<768px) */}
+              <div className="md:hidden space-y-3">
+                {isPinging && qosStats.length === 0 ? (
+                  <SequenceStreamSkeleton count={3} />
+                ) : qosStats.length === 0 ? (
+                  <div className="py-8 px-4 text-center text-xs text-slate-400 font-sans bg-[#F8FAFC] rounded-2xl border border-dashed border-slate-200">
+                    No network QoS statistics recorded yet. Execute a ping test above to populate telemetry.
+                  </div>
+                ) : (
+                  qosStats.map((s) => (
+                    <div
+                      key={s.ip_address}
+                      className="rounded-2xl bg-[#F8FAFC] border border-slate-200/80 p-3.5 space-y-3 text-xs"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="font-heading font-semibold text-slate-900 truncate">
+                            {s.hostname || "--"}
+                          </div>
+                          <div className="font-typewriter font-medium text-blue-600 text-[11px]">
+                            {s.ip_address || "--"}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          {s.packet_loss_pct != null && (
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-typewriter font-medium tabular-nums ${
+                                s.packet_loss_pct >= 50
+                                  ? "bg-rose-50 text-rose-600 border border-rose-200"
+                                  : s.packet_loss_pct > 0
+                                    ? "bg-amber-50 text-amber-700 border border-amber-200"
+                                    : "bg-emerald-50 text-emerald-600 border border-emerald-200"
+                              }`}
+                            >
+                              {s.packet_loss_pct}% loss
+                            </span>
+                          )}
+                          <SignalStrengthBars
+                            rttMs={s.avg_latency_ms}
+                            isOnline={s.packet_loss_pct != null ? s.packet_loss_pct < 100 : false}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-200/70 font-typewriter text-[11px]">
+                        <div>
+                          <div className="text-[10px] font-heading text-slate-400">Min RTT</div>
+                          <div className="text-slate-700 font-medium tabular-nums">
+                            {s.min_latency_ms != null ? `${s.min_latency_ms} ms` : "--"}
+                          </div>
+                        </div>
+                        <div>
+                          <div className="text-[10px] font-heading text-slate-400">Avg RTT</div>
+                          <div className="text-emerald-600 font-semibold tabular-nums">
+                            {s.avg_latency_ms != null ? `${s.avg_latency_ms} ms` : "--"}
+                          </div>
+                        </div>
+                        <div>
+                          <div className="text-[10px] font-heading text-slate-400">Max RTT</div>
+                          <div className="text-amber-600 font-semibold tabular-nums">
+                            {s.max_latency_ms != null ? `${s.max_latency_ms} ms` : "--"}
+                          </div>
+                        </div>
+                        <div>
+                          <div className="text-[10px] font-heading text-slate-400">Jitter</div>
+                          <div className="text-slate-700 font-medium tabular-nums">
+                            {s.jitter_ms != null ? `${s.jitter_ms} ms` : "--"}
+                          </div>
+                        </div>
+                        <div className="col-span-2">
+                          <div className="text-[10px] font-heading text-slate-400">Packets Recv / Sent</div>
+                          <div className="text-slate-600 tabular-nums">
+                            {s.packets_sent != null ? `${s.packets_received} / ${s.packets_sent}` : "--"}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {/* Desktop / Tablet Full Table (md+) */}
+              <div className="hidden md:block overflow-x-auto custom-scrollbar">
+                <table className="w-full min-w-[740px] text-left border-collapse text-xs font-typewriter">
                   <thead>
                     <tr className="border-b border-slate-200 text-slate-400 font-heading font-medium uppercase text-[11px] tracking-wider">
                       <th className="py-3 px-2.5">Hostname</th>
@@ -702,7 +784,7 @@ function ConnectivityWorkspace() {
                 whileTap={isScanningPorts ? undefined : { scale: 0.96 }}
                 transition={SPRING_SNAPPY}
                 onClick={() => handleRunPortScan()}
-                className="px-6 py-3 rounded-full hyper-hero-gradient hover:brightness-105 disabled:opacity-50 text-white font-heading font-semibold text-xs cursor-pointer shrink-0 shadow-xs shadow-blue-500/20"
+                className="w-full lg:w-auto px-6 py-3 rounded-full hyper-hero-gradient hover:brightness-105 disabled:opacity-50 text-white font-heading font-semibold text-xs cursor-pointer shrink-0 shadow-xs shadow-blue-500/20 text-center"
               >
                 {isScanningPorts
                   ? "Scanning TCP/UDP Sockets..."
@@ -710,8 +792,77 @@ function ConnectivityWorkspace() {
               </motion.button>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-xs font-typewriter">
+            {/* Mobile Card Fallback (<768px) */}
+            <div className="md:hidden space-y-3">
+              {loadingPorts || isScanningPorts ? (
+                <SequenceStreamSkeleton count={3} />
+              ) : portResults.length === 0 ? (
+                <div className="py-8 px-4 text-center text-xs text-slate-400 font-sans bg-[#F8FAFC] rounded-2xl border border-dashed border-slate-200">
+                  No open ports scanned yet. Enter a host IP and click &ldquo;Launch Socket Port Scan&rdquo;.
+                </div>
+              ) : (
+                portResults.map((p, idx) => (
+                  <div
+                    key={`${p.ip_address}-${p.port}-${idx}`}
+                    className="rounded-2xl bg-[#F8FAFC] border border-slate-200/80 p-3.5 space-y-2.5 text-xs"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="font-typewriter font-semibold text-blue-600">
+                          {p.ip_address || "--"}
+                        </span>
+                        <span className="font-typewriter font-semibold text-slate-900">
+                          :{p.port}/{p.protocol}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-200 text-[10px] font-typewriter font-medium">
+                          {p.state || "--"}
+                        </span>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-typewriter font-medium ${
+                            p.risk_level === "CRITICAL"
+                              ? "bg-rose-50 text-rose-600 border border-rose-200"
+                              : p.risk_level === "HIGH"
+                                ? "bg-amber-50 text-amber-700 border border-amber-200"
+                                : "bg-blue-50 text-blue-600 border border-blue-200"
+                          }`}
+                        >
+                          {p.risk_level || "--"}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200/70 text-[11px]">
+                      <div className="min-w-0">
+                        <div className="text-[10px] font-heading text-slate-400">Service</div>
+                        <div className="font-heading font-semibold text-slate-800 truncate">
+                          {p.service_name || "--"}
+                        </div>
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-[10px] font-heading text-slate-400">OSI Layer</div>
+                        <div className="font-sans font-medium text-blue-600 truncate">
+                          {p.osi_layer || "--"}
+                        </div>
+                      </div>
+                      {p.banner && (
+                        <div className="col-span-2 min-w-0">
+                          <div className="text-[10px] font-heading text-slate-400">Grabbed Banner</div>
+                          <div className="font-typewriter text-slate-600 break-all">
+                            {p.banner}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            {/* Desktop / Tablet Full Table (md+) */}
+            <div className="hidden md:block overflow-x-auto custom-scrollbar">
+              <table className="w-full min-w-[720px] text-left border-collapse text-xs font-typewriter">
                 <thead>
                   <tr className="border-b border-slate-200 text-slate-400 font-heading font-medium uppercase text-[11px] tracking-wider">
                     <th className="py-3 px-2.5">Host IP</th>

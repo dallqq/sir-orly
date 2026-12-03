@@ -48,7 +48,7 @@ export function StorageModePanel({
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.36, delay: 0.05, ease: EASE_OUT_EXPO }}
-      className="lg:col-span-5 bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 space-y-6"
+      className="lg:col-span-5 bg-white border border-slate-200 rounded-3xl p-5 sm:p-8 space-y-6"
     >
       <div className="flex items-center justify-between gap-3">
         <div>

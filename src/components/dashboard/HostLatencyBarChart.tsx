@@ -41,8 +41,8 @@ export function HostLatencyBarChart({ stats }: { stats: HostQoSStats[] }) {
             transition={{ duration: 0.3, delay: idx * 0.04, ease: EASE_OUT_EXPO }}
             className="space-y-1.5"
           >
-            <div className="flex justify-between items-center text-xs">
-              <span className="font-heading font-medium text-slate-800 truncate">
+            <div className="flex flex-wrap justify-between items-center gap-x-2 gap-y-0.5 text-xs">
+              <span className="font-heading font-medium text-slate-800 truncate min-w-0">
                 {s.hostname}{" "}
                 <span className="text-slate-400 font-typewriter font-normal">
                   ({s.ip_address})

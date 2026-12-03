@@ -167,9 +167,9 @@ export function MetricWaveCard({
           )}
         </div>
 
-        <div className="flex items-baseline gap-1 pt-0.5">
+        <div className="flex items-baseline gap-1 pt-0.5 min-w-0">
           <span
-            className={`text-2xl sm:text-3xl font-semibold tracking-tight font-typewriter tabular-nums ${
+            className={`text-xl min-[380px]:text-2xl sm:text-3xl font-semibold tracking-tight font-typewriter tabular-nums truncate ${
               featured ? "text-white" : "text-slate-900"
             }`}
           >
@@ -177,7 +177,7 @@ export function MetricWaveCard({
           </span>
           {unit && (
             <span
-              className={`text-xs sm:text-sm font-heading font-medium ${
+              className={`text-[11px] sm:text-sm font-heading font-medium shrink-0 ${
                 featured ? "text-blue-100" : "text-slate-500"
               }`}
             >

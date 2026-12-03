@@ -35,15 +35,15 @@ export function PostureSummaryHero({
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.36, ease: EASE_OUT_EXPO }}
-      className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-8"
+      className="bg-white border border-slate-200 rounded-3xl p-5 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6 sm:gap-8"
     >
-      <div className="flex items-center gap-6">
+      <div className="flex flex-col min-[420px]:flex-row items-center text-center min-[420px]:text-left gap-4 sm:gap-6">
         <SecurityScoreRing score={securityScore} />
-        <div className="space-y-2">
+        <div className="space-y-2 min-w-0">
           <div className="text-xs font-heading font-medium text-slate-400 uppercase tracking-wider">
             Posture Score
           </div>
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center justify-center min-[420px]:justify-start gap-2.5">
             <span className="text-2xl sm:text-3xl font-heading font-semibold text-slate-900 tracking-tight">
               {securityScore > 0 ? `Grade ${securityGrade}` : "Unscored"}
             </span>

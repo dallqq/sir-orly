@@ -1,7 +1,11 @@
 "use client";
 
 import { ConnectionEdgeCaseBanner } from "@/components/layout/ConnectionEdgeCaseBanner";
-import { EASE_OUT_EXPO, SPRING_SNAPPY } from "@/components/ui/MotionPrimitives";
+import {
+  EASE_OUT_EXPO,
+  MotionCollapse,
+  SPRING_SNAPPY,
+} from "@/components/ui/MotionPrimitives";
 import { Skeleton, SkeletonCircle } from "@/components/ui/Skeleton";
 import {
   netpulseActions,
@@ -24,17 +28,37 @@ function LiveTelemetryPill() {
       rxKbps: s.rxKbps,
     }));
 
+  const statusText = wsConnected
+    ? "LIVE 2s"
+    : apiOnline
+      ? "API ONLINE"
+      : "OFFLINE";
+  const compactStatusText = wsConnected ? "LIVE" : apiOnline ? "API" : "OFF";
+  const dotColor = wsConnected
+    ? "bg-emerald-500"
+    : apiOnline
+      ? "bg-blue-500"
+      : "bg-slate-400";
+
   if (!hasInitialLoaded) {
     return (
-      <div
-        aria-hidden="true"
-        className="hidden sm:flex items-center gap-2.5 px-3 rounded-full bg-slate-50/90 border border-slate-200/90 h-9 shadow-2xs"
-      >
-        <SkeletonCircle size="w-2 h-2" />
-        <Skeleton className="h-3 w-12 rounded-full" />
-        <span className="h-3 w-px bg-slate-200" />
-        <Skeleton className="h-3 w-20 rounded-full" />
-      </div>
+      <>
+        <div
+          aria-hidden="true"
+          className="flex sm:hidden items-center justify-center w-8 h-8 rounded-full bg-slate-50/90 border border-slate-200/90 shadow-2xs"
+        >
+          <SkeletonCircle size="w-2.5 h-2.5" />
+        </div>
+        <div
+          aria-hidden="true"
+          className="hidden sm:flex items-center gap-2.5 px-3 rounded-full bg-slate-50/90 border border-slate-200/90 h-9 shadow-2xs"
+        >
+          <SkeletonCircle size="w-2 h-2" />
+          <Skeleton className="h-3 w-12 rounded-full" />
+          <span className="h-3 w-px bg-slate-200" />
+          <Skeleton className="h-3 w-20 rounded-full" />
+        </div>
+      </>
     );
   }
 
@@ -43,30 +67,29 @@ function LiveTelemetryPill() {
       initial={{ opacity: 0, scale: 0.96 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={{ duration: 0.28, ease: EASE_OUT_EXPO }}
-      className="hidden sm:flex items-center gap-2.5 px-3 rounded-full bg-slate-50/90 border border-slate-200/90 text-xs font-mono h-9 shadow-2xs"
+      title={`Telemetry Status: ${statusText} · RX ${rxKbps.toLocaleString()} kbps · TX ${txKbps.toLocaleString()} kbps`}
+      className="flex items-center gap-1.5 sm:gap-2.5 px-2 sm:px-3 rounded-full bg-slate-50/90 border border-slate-200/90 text-xs font-mono h-8 sm:h-9 shadow-2xs shrink-0"
     >
       <div className="flex items-center gap-1.5">
-        <span className="relative flex h-2 w-2">
+        <span className="relative flex h-2 w-2 shrink-0">
           {wsConnected && (
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
           )}
           <span
-            className={`relative inline-flex rounded-full h-2 w-2 transition-colors duration-300 ${wsConnected
-              ? "bg-emerald-500"
-              : apiOnline
-                ? "bg-blue-500"
-                : "bg-slate-400"
-              }`}
+            className={`relative inline-flex rounded-full h-2 w-2 transition-colors duration-300 ${dotColor}`}
           />
         </span>
-        <span className="font-semibold text-[11px] text-slate-700 tracking-tight">
-          {wsConnected ? "LIVE 2s" : apiOnline ? "API ONLINE" : "OFFLINE"}
+        <span className="hidden min-[380px]:inline sm:hidden font-semibold text-[10px] text-slate-700 tracking-tight">
+          {compactStatusText}
+        </span>
+        <span className="hidden sm:inline font-semibold text-[11px] text-slate-700 tracking-tight">
+          {statusText}
         </span>
       </div>
 
-      <span className="h-3 w-px bg-slate-200" />
+      <span className="hidden sm:inline-block h-3 w-px bg-slate-200" />
 
-      <div className="flex items-center gap-2 text-[11px] tabular-nums">
+      <div className="hidden sm:flex items-center gap-2 text-[11px] tabular-nums">
         <span
           className="text-blue-600 font-medium flex items-center gap-0.5"
           title="Inbound Rx Throughput"
@@ -125,6 +148,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     scanProgressPct,
     activeInterface,
     interfaces,
+    rxKbps,
+    txKbps,
   } = useNetPulseShallow((s) => ({
     apiOnline: s.apiOnline,
     hasInitialLoaded: s.hasInitialLoaded,
@@ -136,6 +161,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     scanProgressPct: s.scanProgressPct,
     activeInterface: s.activeInterface,
     interfaces: s.interfaces,
+    rxKbps: s.rxKbps,
+    txKbps: s.txKbps,
   }));
   const { selectInterface, triggerScan, refreshAllNetworkData, dismissNotice } =
     netpulseActions;
@@ -148,6 +175,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     };
 
   const [isRefreshing, setIsRefreshing] = React.useState(false);
+  const [mobileNetOpen, setMobileNetOpen] = React.useState(false);
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
@@ -172,21 +200,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         }}
       >
         {/* Top Global Telemetry Header Bar */}
-        <header
-          className="noc-header bg-white/95 backdrop-blur-md border-b border-slate-200/80 w-full"
-          style={{ height: "5rem", flexShrink: 0 }}
-        >
-          <div className="noc-container h-full flex items-center justify-between gap-4">
+        <header className="noc-header bg-white/95 backdrop-blur-md border-b border-slate-200/80 w-full">
+          <div className="noc-container h-[4.25rem] sm:h-20 flex items-center justify-between gap-2 sm:gap-4">
             {/* Left: Brand Identity */}
-            <div className="flex items-center gap-3 shrink-0">
-              <Link href="/" className="flex items-center gap-2.5 group select-none">
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0 shrink-0">
+              <Link href="/" className="flex items-center gap-2 sm:gap-2.5 group select-none">
                 <Image
                   src="/logo.svg"
                   alt="NetPulse Logo"
                   width={53}
                   height={28}
                   priority
-                  className="h-7 w-[53px] object-contain shrink-0 group-hover:scale-105 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                  className="h-6 w-[44px] sm:h-7 sm:w-[53px] object-contain shrink-0 group-hover:scale-105 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
                 />
                 <div className="flex flex-col justify-center">
                   <span className="font-heading font-bold tracking-tight text-slate-900 text-sm sm:text-base leading-none">
@@ -208,7 +233,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </Link>
             </div>
 
-            {/* Center: Sleek Unified Network Context Pill */}
+            {/* Center: Sleek Unified Network Context Pill (Desktop lg+) */}
             {!hasInitialLoaded ? (
               <div
                 aria-hidden="true"
@@ -304,8 +329,52 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </motion.div>
             )}
 
-            {/* Right: Live Telemetry Hub + Circular Refresh + Quick Scan CTA */}
-            <div className="flex items-center gap-2 shrink-0">
+            {/* Right: Mobile NIC Toggle + Live Telemetry Hub + Refresh + Quick Scan */}
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              {/* Mobile/Tablet NIC & Subnet Context Toggle (<1024px) */}
+              <motion.button
+                type="button"
+                aria-expanded={mobileNetOpen}
+                aria-label="Toggle Network Interface & Subnet Drawer"
+                onClick={() => setMobileNetOpen((prev) => !prev)}
+                whileTap={{ scale: 0.94 }}
+                transition={SPRING_SNAPPY}
+                className={`lg:hidden h-8 sm:h-9 px-2 sm:px-3 rounded-full border text-[11px] font-mono flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs shrink-0 ${
+                  mobileNetOpen
+                    ? "bg-blue-50 border-blue-200 text-blue-700"
+                    : "bg-slate-50/90 hover:bg-slate-100 border-slate-200/90 text-slate-700"
+                }`}
+                title="Switch Active Network Interface & View Subnet"
+              >
+                <svg
+                  className="w-3.5 h-3.5 text-blue-600 shrink-0"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M5 12.55a11 11 0 0 1 14.08 0M1.42 9a16 16 0 0 1 21.16 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01" />
+                </svg>
+                <span className="hidden md:inline max-w-[110px] truncate font-semibold">
+                  {activeInterface.local_ip !== "--" ? activeInterface.local_ip : "NIC"}
+                </span>
+                <svg
+                  className={`w-3 h-3 text-slate-400 transition-transform duration-200 ${
+                    mobileNetOpen ? "rotate-180 text-blue-600" : ""
+                  }`}
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </motion.button>
+
               <LiveTelemetryPill />
 
               {/* Circular Refresh Button with Smooth Spring Press */}
@@ -316,8 +385,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.92 }}
                 transition={SPRING_SNAPPY}
-                className="w-9 h-9 rounded-full bg-white hover:bg-slate-50 text-slate-600 hover:text-blue-600 border border-slate-200/90 flex items-center justify-center transition-colors duration-200 cursor-pointer shadow-2xs group shrink-0"
+                className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white hover:bg-slate-50 text-slate-600 hover:text-blue-600 border border-slate-200/90 flex items-center justify-center transition-colors duration-200 cursor-pointer shadow-2xs group shrink-0"
                 title="Refresh & Sync Backend Telemetry"
+                aria-label="Refresh Backend Telemetry"
               >
                 <svg
                   className={`w-3.5 h-3.5 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${isRefreshing ? "animate-spin text-blue-600" : "group-hover:rotate-180"
@@ -344,10 +414,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 whileHover={isScanning ? undefined : { y: -1, scale: 1.02 }}
                 whileTap={isScanning ? undefined : { scale: 0.96 }}
                 transition={SPRING_SNAPPY}
-                className="h-9 px-4 rounded-full hyper-hero-gradient hover:brightness-105 disabled:opacity-60 text-white font-heading font-semibold text-xs flex items-center gap-2 shadow-xs shadow-blue-500/20 cursor-pointer shrink-0"
+                className="h-8 sm:h-9 px-3 sm:px-4 rounded-full hyper-hero-gradient hover:brightness-105 disabled:opacity-60 text-white font-heading font-semibold text-xs flex items-center gap-1.5 sm:gap-2 shadow-xs shadow-blue-500/20 cursor-pointer shrink-0"
               >
                 <svg
-                  className={`w-3.5 h-3.5 ${isScanning ? "animate-spin" : ""}`}
+                  className={`w-3.5 h-3.5 shrink-0 ${isScanning ? "animate-spin" : ""}`}
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
@@ -359,11 +429,92 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <path d="M12 2a10 10 0 0 1 10 10" />
                   <path d="m12 12 5-5" />
                 </svg>
-                <span className="tabular-nums">
-                  {isScanning ? `Scanning ${scanProgressPct}%` : "Quick Scan"}
+                <span className="tabular-nums whitespace-nowrap">
+                  {isScanning ? (
+                    `${scanProgressPct}%`
+                  ) : (
+                    <>
+                      <span className="hidden min-[400px]:inline">Quick </span>Scan
+                    </>
+                  )}
                 </span>
               </motion.button>
             </div>
+          </div>
+
+          {/* Collapsible Mobile / Tablet Global Network Context Bar (<1024px) */}
+          <div className="lg:hidden">
+            <MotionCollapse isOpen={mobileNetOpen}>
+              <div className="border-t border-slate-200/80 bg-slate-50/95">
+                <div className="noc-container py-3 space-y-2.5 text-xs">
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+                    <div className="flex items-center gap-2 flex-1 min-w-0">
+                      <span className="w-6 h-6 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
+                        <svg
+                          className="w-3.5 h-3.5"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2.2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <path d="M5 12.55a11 11 0 0 1 14.08 0M1.42 9a16 16 0 0 1 21.16 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01" />
+                        </svg>
+                      </span>
+                      <select
+                        aria-label="Active Network Interface (Mobile)"
+                        value={activeInterface.interface_name}
+                        onChange={(e) => selectInterface(e.target.value)}
+                        className="w-full min-w-0 bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-mono font-semibold text-slate-800 focus:outline-none focus:border-blue-500 cursor-pointer"
+                      >
+                        {interfaces.length === 0 ? (
+                          <option value={activeInterface.interface_name}>
+                            {activeInterface.interface_name} · {activeInterface.local_ip}
+                          </option>
+                        ) : (
+                          interfaces.map((nic) => (
+                            <option key={nic.interface_name} value={nic.interface_name}>
+                              {nic.interface_name} · {nic.local_ip}
+                            </option>
+                          ))
+                        )}
+                      </select>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 font-mono text-[11px] bg-white border border-slate-200/80 rounded-xl px-3 py-1.5">
+                      <span className="text-slate-800 font-semibold">
+                        {activeInterface.subnet_cidr && activeInterface.subnet_cidr !== "--"
+                          ? activeInterface.subnet_cidr
+                          : "No Subnet"}
+                      </span>
+                      <span className="text-slate-300">|</span>
+                      <span className="text-slate-500">
+                        gw{" "}
+                        <strong className="text-slate-700 font-medium">
+                          {activeInterface.gateway_ip || "--"}
+                        </strong>
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Mobile-only live throughput readout (hidden in top bar on <640px) */}
+                  <div className="flex sm:hidden items-center justify-between text-[11px] font-mono bg-white border border-slate-200/80 rounded-xl px-3 py-1.5">
+                    <span className="text-slate-500 font-heading font-medium">
+                      {currentRoute.label}
+                    </span>
+                    <div className="flex items-center gap-2.5 tabular-nums shrink-0">
+                      <span className="text-blue-600 font-semibold">
+                        ↓ {rxKbps > 0 ? rxKbps.toLocaleString() : "--"} kbps
+                      </span>
+                      <span className="text-slate-500 font-medium">
+                        ↑ {txKbps > 0 ? txKbps.toLocaleString() : "--"} kbps
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </MotionCollapse>
           </div>
         </header>
 
@@ -377,7 +528,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             width: "100%",
           }}
         >
-          <div className="noc-container pt-4 sm:pt-5 pb-28 space-y-6">
+          <div className="noc-container pt-4 sm:pt-5 pb-[calc(5.75rem+env(safe-area-inset-bottom,0px))] sm:pb-28 space-y-5 sm:space-y-6">
             {/* Global Edge-Case & Connection State Banner */}
             <ConnectionEdgeCaseBanner
               connectionState={connectionState}
@@ -408,17 +559,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* Floating Bottom Navigation Dock with Shared-Element Spring Pill */}
         <aside
           aria-label="Bottom Navigation Dock"
-          style={{
-            position: "fixed",
-            bottom: "1.5rem",
-            left: 0,
-            right: 0,
-            display: "flex",
-            justifyContent: "center",
-            alignItems: "center",
-            pointerEvents: "none",
-            zIndex: 40,
-          }}
+          className="noc-bottom-bar"
         >
           <motion.nav
             initial={{ opacity: 0, y: 20, scale: 0.94 }}
@@ -441,7 +582,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   href={item.href}
                   title={item.label}
                   aria-label={item.label}
-                  className="relative group w-11 h-11 rounded-full flex items-center justify-center focus:outline-none"
+                  className="relative group w-10 h-10 min-[400px]:w-11 min-[400px]:h-11 rounded-full flex items-center justify-center focus:outline-none shrink-0"
                 >
                   {isActive && (
                     <motion.span
@@ -454,14 +595,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     whileHover={{ y: -2, scale: 1.08 }}
                     whileTap={{ scale: 0.92 }}
                     transition={SPRING_SNAPPY}
-                    className={`relative z-10 w-11 h-11 rounded-full flex items-center justify-center transition-colors duration-200 ${isActive
+                    className={`relative z-10 w-10 h-10 min-[400px]:w-11 min-[400px]:h-11 rounded-full flex items-center justify-center transition-colors duration-200 ${isActive
                       ? "text-white"
                       : "text-slate-400 hover:text-white bg-white/5 hover:bg-white/10"
                       }`}
                   >
                     {item.icon(isActive)}
                   </motion.span>
-                  <span className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 px-2.5 py-1 rounded-full bg-slate-900/95 text-white text-[10px] font-heading font-medium whitespace-nowrap opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] shadow-lg border border-slate-700/70">
+                  <span className="noc-dock-tooltip pointer-events-none absolute -top-9 left-1/2 px-2.5 py-1 rounded-full bg-slate-900/95 text-white text-[10px] font-heading font-medium whitespace-nowrap shadow-lg border border-slate-700/70">
                     {item.shortLabel}
                   </span>
                 </Link>

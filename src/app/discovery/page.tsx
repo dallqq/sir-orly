@@ -186,7 +186,7 @@ export default function NetworkDiscoveryPage() {
 
         {/* Discovery Controls & Search Bar */}
         <div className="pt-4 border-t border-slate-100 flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-stretch sm:items-center gap-2.5">
             <select
               aria-label="Select Network Interface"
               value={activeInterface.interface_name}
@@ -194,7 +194,7 @@ export default function NetworkDiscoveryPage() {
                 setCustomCidr("");
                 selectInterface(e.target.value);
               }}
-              className="bg-[#F8FAFC] border border-slate-200 rounded-full px-3.5 py-2 text-xs font-heading font-medium text-slate-800 cursor-pointer"
+              className="w-full sm:w-auto min-w-0 bg-[#F8FAFC] border border-slate-200 rounded-full px-3.5 py-2.5 sm:py-2 text-xs font-heading font-medium text-slate-800 cursor-pointer"
             >
               {interfaces.map((nic) => (
                 <option key={nic.interface_name} value={nic.interface_name}>
@@ -207,7 +207,7 @@ export default function NetworkDiscoveryPage() {
               type="text"
               value={effectiveCidr}
               onChange={(e) => setCustomCidr(e.target.value)}
-              className="bg-[#F8FAFC] border border-slate-200 rounded-full px-3.5 py-2 text-xs font-typewriter font-medium text-blue-600 w-40 focus:outline-none focus:border-blue-500 transition-colors"
+              className="w-full sm:w-40 bg-[#F8FAFC] border border-slate-200 rounded-full px-3.5 py-2.5 sm:py-2 text-xs font-typewriter font-medium text-blue-600 focus:outline-none focus:border-blue-500 transition-colors"
               placeholder="e.g. 192.168.1.0/24"
             />
 
@@ -215,48 +215,50 @@ export default function NetworkDiscoveryPage() {
               aria-label="Discovery Mode"
               value={scanMode}
               onChange={(e) => setScanMode(e.target.value)}
-              className="bg-[#F8FAFC] border border-slate-200 rounded-full px-3.5 py-2 text-xs font-heading font-medium text-slate-700 cursor-pointer"
+              className="w-full sm:w-auto min-w-0 bg-[#F8FAFC] border border-slate-200 rounded-full px-3.5 py-2.5 sm:py-2 text-xs font-heading font-medium text-slate-700 cursor-pointer"
             >
               <option value="auto">Hybrid Auto (ARP L2 + ICMP L3 + TCP L4)</option>
               <option value="arp">Layer 2 ARP Broadcast Sweep</option>
               <option value="icmp">Layer 3 ICMP &amp; Layer 4 TCP Sweep</option>
             </select>
 
-            <motion.button
-              type="button"
-              disabled={isScanning}
-              whileHover={isScanning ? undefined : { y: -1 }}
-              whileTap={isScanning ? undefined : { scale: 0.96 }}
-              transition={SPRING_SNAPPY}
-              onClick={() => triggerScan(scanMode, effectiveCidr)}
-              className="px-5 py-2 rounded-full hyper-hero-gradient hover:brightness-105 disabled:opacity-50 text-white font-heading font-semibold text-xs cursor-pointer shadow-xs shadow-blue-500/20"
-            >
-              {isScanning
-                ? `Scanning (${scanStage} ${scanProgressPct}%)...`
-                : "Start Discovery Sweep"}
-            </motion.button>
+            <div className="flex flex-col min-[380px]:flex-row items-stretch sm:items-center gap-2.5">
+              <motion.button
+                type="button"
+                disabled={isScanning}
+                whileHover={isScanning ? undefined : { y: -1 }}
+                whileTap={isScanning ? undefined : { scale: 0.96 }}
+                transition={SPRING_SNAPPY}
+                onClick={() => triggerScan(scanMode, effectiveCidr)}
+                className="flex-1 sm:flex-initial px-5 py-2.5 sm:py-2 rounded-full hyper-hero-gradient hover:brightness-105 disabled:opacity-50 text-white font-heading font-semibold text-xs cursor-pointer shadow-xs shadow-blue-500/20 text-center"
+              >
+                {isScanning
+                  ? `Scanning (${scanStage} ${scanProgressPct}%)...`
+                  : "Start Discovery Sweep"}
+              </motion.button>
 
-            <motion.button
-              type="button"
-              disabled={isScanning || devices.length === 0}
-              whileTap={{ scale: 0.96 }}
-              transition={SPRING_SNAPPY}
-              onClick={() => clearDiscoveredDevices(false)}
-              className="px-4 py-2 rounded-full bg-slate-100 hover:bg-red-50 hover:text-red-600 text-slate-600 font-heading font-medium text-xs transition-colors duration-200 cursor-pointer disabled:opacity-40"
-              title="Purge all discovered/simulated devices from database and re-scan"
-            >
-              Clear Devices
-            </motion.button>
+              <motion.button
+                type="button"
+                disabled={isScanning || devices.length === 0}
+                whileTap={{ scale: 0.96 }}
+                transition={SPRING_SNAPPY}
+                onClick={() => clearDiscoveredDevices(false)}
+                className="px-4 py-2.5 sm:py-2 rounded-full bg-slate-100 hover:bg-red-50 hover:text-red-600 text-slate-600 font-heading font-medium text-xs transition-colors duration-200 cursor-pointer disabled:opacity-40 text-center"
+                title="Purge all discovered/simulated devices from database and re-scan"
+              >
+                Clear Devices
+              </motion.button>
+            </div>
           </div>
 
           {/* Pill Search Input */}
-          <div className="relative min-w-[240px]">
+          <div className="relative w-full xl:w-64 min-w-0">
             <input
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search IP, Hostname, MAC, Vendor..."
-              className="w-full bg-[#F8FAFC] border border-slate-200 focus:border-blue-500 focus:bg-white rounded-full px-4 py-2 text-xs font-typewriter text-slate-800 outline-none transition-colors duration-200"
+              className="w-full bg-[#F8FAFC] border border-slate-200 focus:border-blue-500 focus:bg-white rounded-full px-4 py-2.5 sm:py-2 text-xs font-typewriter text-slate-800 outline-none transition-colors duration-200"
             />
           </div>
         </div>
@@ -339,7 +341,7 @@ export default function NetworkDiscoveryPage() {
             </div>
 
             {/* Right 4 Cols: Selected Device Detail & History Sheet */}
-            <div className="xl:col-span-4 bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 space-y-4 sticky top-22">
+            <div className="xl:col-span-4 bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 space-y-4 xl:sticky xl:top-6">
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="text-base font-extrabold text-slate-900">
@@ -506,7 +508,7 @@ export default function NetworkDiscoveryPage() {
         {/* VIEW 3: Full Technical Inventory Table */}
         {activeTab === "table" && (
           <div className="bg-white border border-slate-200 rounded-3xl p-5 sm:p-6 space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-base font-extrabold text-slate-900">
                   Complete Subnet Host Inventory ({filteredDevices.length})
@@ -515,10 +517,13 @@ export default function NetworkDiscoveryPage() {
                   Layer 2 MAC, IEEE OUI Vendor, Reverse DNS Hostname, OS Heuristic &amp; RTT
                 </p>
               </div>
+              <span className="lg:hidden px-2.5 py-1 rounded-full bg-slate-100 text-[10px] font-typewriter text-slate-500">
+                ↔ Swipe table
+              </span>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-xs font-typewriter">
+            <div className="overflow-x-auto custom-scrollbar -mx-2 px-2">
+              <table className="w-full min-w-[820px] text-left border-collapse text-xs font-typewriter">
                 <thead>
                   <tr className="border-b border-slate-200 text-slate-400 font-heading font-medium uppercase text-[11px] tracking-wider">
                     <th className="py-3 px-2.5">Status</th>

@@ -50,12 +50,12 @@ export function ReportDocumentPreview({
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.36, ease: EASE_OUT_EXPO }}
-      className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 space-y-8 shadow-xs"
+      className="bg-white border border-slate-200 rounded-3xl p-4 sm:p-8 space-y-8 shadow-xs"
     >
       {/* 1. Date and Time & Interface Metadata */}
       <div className="border-b border-slate-100 pb-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="space-y-1.5">
-          <div className="flex flex-wrap items-center gap-2.5">
+        <div className="space-y-1.5 min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
             <Image
               src="/logo.svg"
               alt="NetPulse Logo"
@@ -70,7 +70,7 @@ export function ReportDocumentPreview({
               {report.subnet_cidr || "--"}
             </span>
           </div>
-          <h2 className="text-xl sm:text-2xl font-heading font-semibold text-slate-900 tracking-tight">
+          <h2 className="text-lg sm:text-2xl font-heading font-semibold text-slate-900 tracking-tight break-words">
             {report.title}
           </h2>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-typewriter text-slate-500">
@@ -81,14 +81,14 @@ export function ReportDocumentPreview({
                   new Date(report.created_at).toUTCString()}
               </strong>
             </span>
-            <span>·</span>
+            <span className="hidden sm:inline">·</span>
             <span>
               NIC:{" "}
               <strong className="text-slate-700 font-medium">
                 {report.interface_name || "--"}
               </strong>
             </span>
-            <span>·</span>
+            <span className="hidden sm:inline">·</span>
             <span>
               IP:{" "}
               <strong className="text-blue-600 font-medium">
@@ -98,11 +98,11 @@ export function ReportDocumentPreview({
           </div>
         </div>
 
-        <div className="px-5 py-3 rounded-2xl bg-emerald-50 font-typewriter text-right shrink-0">
+        <div className="px-4 sm:px-5 py-3 rounded-2xl bg-emerald-50 font-typewriter text-left md:text-right w-full md:w-auto shrink-0">
           <div className="text-[10px] font-semibold text-emerald-700 uppercase tracking-wider">
             Health &amp; Security Grade
           </div>
-          <div className="text-2xl font-bold text-emerald-800 mt-0.5">
+          <div className="text-xl sm:text-2xl font-bold text-emerald-800 mt-0.5">
             {report.health_score != null ? `${report.health_score}/100` : "--"}
             <span className="text-sm font-medium text-emerald-600 ml-1.5">
               (Grade {report.security_grade || "--"})
@@ -126,52 +126,52 @@ export function ReportDocumentPreview({
           {report.summary_text || "No executive summary available."}
         </p>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 text-xs">
-          <div className="p-4 sm:p-4.5 rounded-2xl bg-slate-50 border border-slate-100 space-y-1.5">
-            <div className="text-slate-400 font-heading font-medium text-[11px] uppercase tracking-wider">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3.5 text-xs">
+          <div className="p-3.5 sm:p-4.5 rounded-2xl bg-slate-50 border border-slate-100 space-y-1.5 min-w-0">
+            <div className="text-slate-400 font-heading font-medium text-[10px] sm:text-[11px] uppercase tracking-wider truncate">
               DEVICES DETECTED
             </div>
-            <div className="text-xl sm:text-2xl font-semibold text-slate-900 font-typewriter tracking-tight">
-              {report.online_devices ?? 0} / {report.total_devices ?? 0}
-              <span className="text-xs font-medium text-slate-400 font-sans ml-1.5">
+            <div className="text-lg sm:text-2xl font-semibold text-slate-900 font-typewriter tracking-tight">
+              {report.online_devices ?? 0}/{report.total_devices ?? 0}
+              <span className="text-[11px] sm:text-xs font-medium text-slate-400 font-sans ml-1">
                 Online
               </span>
             </div>
           </div>
 
-          <div className="p-4 sm:p-4.5 rounded-2xl bg-slate-50 border border-slate-100 space-y-1.5">
-            <div className="text-slate-400 font-heading font-medium text-[11px] uppercase tracking-wider">
+          <div className="p-3.5 sm:p-4.5 rounded-2xl bg-slate-50 border border-slate-100 space-y-1.5 min-w-0">
+            <div className="text-slate-400 font-heading font-medium text-[10px] sm:text-[11px] uppercase tracking-wider truncate">
               AVERAGE LATENCY
             </div>
-            <div className="text-xl sm:text-2xl font-semibold text-emerald-600 font-typewriter tracking-tight">
+            <div className="text-lg sm:text-2xl font-semibold text-emerald-600 font-typewriter tracking-tight">
               {report.avg_subnet_latency_ms != null
                 ? `${report.avg_subnet_latency_ms}`
                 : "--"}
-              <span className="text-xs font-medium text-slate-400 font-sans ml-1.5">
+              <span className="text-[11px] sm:text-xs font-medium text-slate-400 font-sans ml-1">
                 ms
               </span>
             </div>
           </div>
 
-          <div className="p-4 sm:p-4.5 rounded-2xl bg-slate-50 border border-slate-100 space-y-1.5">
-            <div className="text-slate-400 font-heading font-medium text-[11px] uppercase tracking-wider">
+          <div className="p-3.5 sm:p-4.5 rounded-2xl bg-slate-50 border border-slate-100 space-y-1.5 min-w-0">
+            <div className="text-slate-400 font-heading font-medium text-[10px] sm:text-[11px] uppercase tracking-wider truncate">
               MAXIMUM LATENCY
             </div>
-            <div className="text-xl sm:text-2xl font-semibold text-amber-600 font-typewriter tracking-tight">
+            <div className="text-lg sm:text-2xl font-semibold text-amber-600 font-typewriter tracking-tight">
               {report.max_subnet_latency_ms != null
                 ? `${report.max_subnet_latency_ms}`
                 : "--"}
-              <span className="text-xs font-medium text-slate-400 font-sans ml-1.5">
+              <span className="text-[11px] sm:text-xs font-medium text-slate-400 font-sans ml-1">
                 ms
               </span>
             </div>
           </div>
 
-          <div className="p-4 sm:p-4.5 rounded-2xl bg-slate-50 border border-slate-100 space-y-1.5">
-            <div className="text-slate-400 font-heading font-medium text-[11px] uppercase tracking-wider">
+          <div className="p-3.5 sm:p-4.5 rounded-2xl bg-slate-50 border border-slate-100 space-y-1.5 min-w-0">
+            <div className="text-slate-400 font-heading font-medium text-[10px] sm:text-[11px] uppercase tracking-wider truncate">
               PACKET LOSS
             </div>
-            <div className="text-xl sm:text-2xl font-semibold text-blue-600 font-typewriter tracking-tight">
+            <div className="text-lg sm:text-2xl font-semibold text-blue-600 font-typewriter tracking-tight">
               {report.overall_packet_loss_pct != null
                 ? `${report.overall_packet_loss_pct}%`
                 : "--"}
@@ -182,9 +182,9 @@ export function ReportDocumentPreview({
 
       {/* 3. Devices Detected Table */}
       <div className="space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="px-3 py-1 rounded-full text-xs font-typewriter font-semibold bg-blue-50 text-blue-700 uppercase tracking-wider">
+            <span className="px-3 py-1 rounded-full text-xs font-typewriter font-semibold bg-blue-50 text-blue-700 uppercase tracking-wider shrink-0">
               Section 2
             </span>
             <h3 className="text-sm font-heading font-semibold text-slate-900">
@@ -197,8 +197,8 @@ export function ReportDocumentPreview({
         </div>
 
         <div className="rounded-2xl border border-slate-200/80 overflow-hidden bg-white shadow-2xs">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs font-typewriter">
+          <div className="overflow-x-auto custom-scrollbar">
+            <table className="w-full min-w-[640px] text-left border-collapse text-xs font-typewriter">
               <thead>
                 <tr className="bg-slate-50/90 border-b border-slate-100 text-slate-500 font-heading font-semibold uppercase text-[11px] tracking-wider">
                   <th className="py-3 px-3.5">IP Address</th>
@@ -263,9 +263,9 @@ export function ReportDocumentPreview({
 
       {/* 4. Ping Results & Network Statistics Table */}
       <div className="space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="px-3 py-1 rounded-full text-xs font-typewriter font-semibold bg-blue-50 text-blue-700 uppercase tracking-wider">
+            <span className="px-3 py-1 rounded-full text-xs font-typewriter font-semibold bg-blue-50 text-blue-700 uppercase tracking-wider shrink-0">
               Section 3
             </span>
             <h3 className="text-sm font-heading font-semibold text-slate-900">
@@ -278,8 +278,8 @@ export function ReportDocumentPreview({
         </div>
 
         <div className="rounded-2xl border border-slate-200/80 overflow-hidden bg-white shadow-2xs">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs font-typewriter">
+          <div className="overflow-x-auto custom-scrollbar">
+            <table className="w-full min-w-[680px] text-left border-collapse text-xs font-typewriter">
               <thead>
                 <tr className="bg-slate-50/90 border-b border-slate-100 text-slate-500 font-heading font-semibold uppercase text-[11px] tracking-wider">
                   <th className="py-3 px-3.5">Hostname</th>
@@ -377,8 +377,8 @@ export function ReportDocumentPreview({
 
         {/* Open TCP/UDP Ports Inventory Table */}
         <div className="rounded-2xl border border-slate-200/80 overflow-hidden bg-white shadow-2xs">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs font-typewriter">
+          <div className="overflow-x-auto custom-scrollbar">
+            <table className="w-full min-w-[640px] text-left border-collapse text-xs font-typewriter">
               <thead>
                 <tr className="bg-slate-50/90 border-b border-slate-100 text-slate-500 font-heading font-semibold uppercase text-[11px] tracking-wider">
                   <th className="py-3 px-3.5">Host IP</th>

@@ -91,7 +91,7 @@ export function AlertDeliveryPanel() {
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.36, ease: EASE_OUT_EXPO }}
-      className="lg:col-span-7 bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 space-y-6"
+      className="lg:col-span-7 bg-white border border-slate-200 rounded-3xl p-5 sm:p-8 space-y-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -188,19 +188,19 @@ export function AlertDeliveryPanel() {
                     <label className="block font-heading font-medium text-slate-500 mb-1.5">
                       Server &amp; Port
                     </label>
-                    <div className="flex gap-2">
+                    <div className="flex flex-col min-[400px]:flex-row gap-2">
                       <input
                         type="text"
                         value={smtpHost}
                         onChange={(e) => setSmtpHost(e.target.value)}
                         placeholder="smtp.gmail.com"
-                        className="flex-1 bg-white border border-slate-200 rounded-xl px-3.5 py-2 font-mono text-slate-700 focus:outline-none focus:border-blue-500"
+                        className="flex-1 min-w-0 bg-white border border-slate-200 rounded-xl px-3.5 py-2 font-mono text-slate-700 focus:outline-none focus:border-blue-500"
                       />
                       <input
                         type="number"
                         value={smtpPort}
                         onChange={(e) => setSmtpPort(Number(e.target.value))}
-                        className="w-20 bg-white border border-slate-200 rounded-xl px-3 py-2 font-mono text-slate-700 focus:outline-none focus:border-blue-500"
+                        className="w-full min-[400px]:w-20 bg-white border border-slate-200 rounded-xl px-3 py-2 font-mono text-slate-700 focus:outline-none focus:border-blue-500"
                       />
                     </div>
                   </div>
@@ -209,20 +209,20 @@ export function AlertDeliveryPanel() {
                     <label className="block font-heading font-medium text-slate-500 mb-1.5">
                       Credentials (Optional)
                     </label>
-                    <div className="flex gap-2">
+                    <div className="flex flex-col min-[400px]:flex-row gap-2">
                       <input
                         type="text"
                         value={smtpUser}
                         onChange={(e) => setSmtpUser(e.target.value)}
                         placeholder="Username"
-                        className="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-2 font-mono text-slate-700 focus:outline-none focus:border-blue-500"
+                        className="flex-1 min-w-0 bg-white border border-slate-200 rounded-xl px-3 py-2 font-mono text-slate-700 focus:outline-none focus:border-blue-500"
                       />
                       <input
                         type="password"
                         value={smtpPass}
                         onChange={(e) => setSmtpPass(e.target.value)}
                         placeholder="Password"
-                        className="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-2 font-mono text-slate-700 focus:outline-none focus:border-blue-500"
+                        className="flex-1 min-w-0 bg-white border border-slate-200 rounded-xl px-3 py-2 font-mono text-slate-700 focus:outline-none focus:border-blue-500"
                       />
                     </div>
                   </div>
@@ -237,7 +237,7 @@ export function AlertDeliveryPanel() {
                 whileHover={sendingEmail ? undefined : { y: -1 }}
                 whileTap={sendingEmail ? undefined : { scale: 0.96 }}
                 transition={SPRING_SNAPPY}
-                className="px-6 py-2.5 rounded-full hyper-hero-gradient hover:brightness-105 disabled:opacity-50 text-white font-heading font-semibold text-xs cursor-pointer"
+                className="w-full sm:w-auto px-6 py-2.5 rounded-full hyper-hero-gradient hover:brightness-105 disabled:opacity-50 text-white font-heading font-semibold text-xs cursor-pointer text-center"
               >
                 {sendingEmail ? "Sending..." : "Send Alert"}
               </motion.button>

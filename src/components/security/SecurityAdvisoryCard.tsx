@@ -38,13 +38,13 @@ export function SecurityAdvisoryCard({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.34, delay: Math.min(index, 8) * 0.04, ease: EASE_OUT_EXPO }}
       whileHover={{ y: -2, transition: SPRING_SNAPPY }}
-      className="bg-white border border-slate-200/90 hover:border-slate-300 hover:shadow-md hover:shadow-slate-900/5 rounded-3xl p-6 flex flex-col justify-between transition-[border-color,box-shadow] duration-200"
+      className="bg-white border border-slate-200/90 hover:border-slate-300 hover:shadow-md hover:shadow-slate-900/5 rounded-3xl p-4 sm:p-6 flex flex-col justify-between transition-[border-color,box-shadow] duration-200"
     >
       <div>
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <span
-              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-heading font-semibold ${sev.pill}`}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-heading font-semibold shrink-0 ${sev.pill}`}
             >
               <span className={`w-1.5 h-1.5 rounded-full ${sev.dot}`} />
               {sev.label}
@@ -56,7 +56,7 @@ export function SecurityAdvisoryCard({
 
           <span
             title={targetLabel}
-            className="text-xs font-typewriter text-slate-500 truncate max-w-[180px]"
+            className="text-xs font-typewriter text-slate-500 truncate max-w-full sm:max-w-[180px]"
           >
             {alert.target_ip || "--"}
           </span>

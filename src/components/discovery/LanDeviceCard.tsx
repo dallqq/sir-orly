@@ -98,7 +98,7 @@ export function LanDeviceCard({
       whileHover={{ y: -3, transition: SPRING_SNAPPY }}
       whileTap={onSelect ? { scale: 0.99, y: 0, transition: SPRING_SNAPPY } : undefined}
       onClick={() => onSelect?.(device)}
-      className={`rounded-3xl p-5 transition-[border-color,box-shadow,background-color] duration-250 ease-out border ${
+      className={`rounded-3xl p-4 sm:p-5 transition-[border-color,box-shadow,background-color] duration-250 ease-out border ${
         onSelect ? "cursor-pointer hover:border-blue-400" : ""
       } ${
         featured
@@ -106,19 +106,19 @@ export function LanDeviceCard({
           : "bg-white text-slate-900 border-slate-200/90 hover:border-slate-300 hover:shadow-md hover:shadow-slate-900/5"
       }`}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-start gap-3 min-w-0">
+      <div className="flex flex-col min-[460px]:flex-row min-[460px]:items-start justify-between gap-3">
+        <div className="flex items-start gap-3 min-w-0 flex-1">
           <div
-            className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 transition-transform duration-200 ${
+            className={`w-10 h-10 sm:w-11 sm:h-11 rounded-2xl flex items-center justify-center shrink-0 transition-transform duration-200 ${
               featured ? "bg-white/15" : "bg-blue-50/90 border border-blue-100"
             }`}
           >
             {renderDeviceSvg()}
           </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-1.5">
               <h3
-                className={`font-heading font-semibold text-base truncate ${
+                className={`font-heading font-semibold text-sm sm:text-base truncate max-w-full ${
                   featured ? "text-white" : "text-slate-900"
                 }`}
               >
@@ -126,7 +126,7 @@ export function LanDeviceCard({
               </h3>
               {device.is_gateway && (
                 <span
-                  className={`text-[10px] font-typewriter px-2 py-0.5 rounded-full font-medium ${
+                  className={`text-[10px] font-typewriter px-2 py-0.5 rounded-full font-medium shrink-0 ${
                     featured ? "bg-white/20 text-white" : "bg-blue-100 text-blue-700"
                   }`}
                 >
@@ -135,7 +135,7 @@ export function LanDeviceCard({
               )}
               {device.is_local_host && (
                 <span
-                  className={`text-[10px] font-typewriter px-2 py-0.5 rounded-full font-medium ${
+                  className={`text-[10px] font-typewriter px-2 py-0.5 rounded-full font-medium shrink-0 ${
                     featured
                       ? "bg-white/20 text-white"
                       : "bg-emerald-100 text-emerald-700"
@@ -149,6 +149,7 @@ export function LanDeviceCard({
               className={`text-xs font-typewriter mt-0.5 truncate ${
                 featured ? "text-blue-100" : "text-slate-400"
               }`}
+              title={`${device.ip_address || "--"} · ${device.mac_address || "--"}`}
             >
               {device.ip_address || "--"} · {device.mac_address || "--"}
             </div>
@@ -156,6 +157,7 @@ export function LanDeviceCard({
               className={`text-[11px] truncate ${
                 featured ? "text-blue-200" : "text-slate-400"
               }`}
+              title={`${device.vendor || "--"}${device.os_guess ? ` (${device.os_guess})` : ""}`}
             >
               {device.vendor || "--"}
               {device.os_guess ? ` (${device.os_guess})` : ""}
@@ -163,21 +165,21 @@ export function LanDeviceCard({
           </div>
         </div>
 
-        <div className="w-28 sm:w-36 shrink-0">
+        <div className="w-full min-[460px]:w-28 sm:w-36 shrink-0">
           <MiniWaveSparkline
             points={wavePoints}
             variant={featured ? "white" : "blue"}
-            height={44}
+            height={38}
           />
         </div>
       </div>
 
       <div
-        className={`grid grid-cols-3 gap-2 pt-4 mt-3 border-t text-xs ${
+        className={`grid grid-cols-2 min-[400px]:grid-cols-3 gap-2 pt-3.5 sm:pt-4 mt-3 border-t text-xs ${
           featured ? "border-white/15" : "border-slate-100"
         }`}
       >
-        <div>
+        <div className="min-w-0">
           <div
             className={`text-[11px] font-heading font-medium ${
               featured ? "text-blue-200" : "text-slate-400"
@@ -187,17 +189,17 @@ export function LanDeviceCard({
           </div>
           <div className="font-medium flex items-center gap-1.5 mt-0.5">
             <span
-              className={`w-2 h-2 rounded-full ${
+              className={`w-2 h-2 rounded-full shrink-0 ${
                 device.is_online ? "bg-emerald-400" : "bg-rose-400"
               }`}
             />
-            <span className={featured ? "text-white" : "text-slate-800"}>
+            <span className={`truncate ${featured ? "text-white" : "text-slate-800"}`}>
               {device.is_online ? "Online" : "Offline"}
             </span>
           </div>
         </div>
 
-        <div>
+        <div className="min-w-0">
           <div
             className={`text-[11px] font-heading font-medium ${
               featured ? "text-blue-200" : "text-slate-400"
@@ -223,7 +225,7 @@ export function LanDeviceCard({
           </div>
         </div>
 
-        <div>
+        <div className="min-w-0 col-span-2 min-[400px]:col-span-1">
           <div
             className={`text-[11px] font-heading font-medium ${
               featured ? "text-blue-200" : "text-slate-400"
@@ -242,12 +244,12 @@ export function LanDeviceCard({
       </div>
 
       <div
-        className="flex flex-wrap items-center justify-end gap-1.5 pt-3 mt-3 border-t border-dashed border-slate-200/40"
+        className="flex flex-wrap items-center justify-start sm:justify-end gap-1.5 pt-3 mt-3 border-t border-dashed border-slate-200/40"
         onClick={(e) => e.stopPropagation()}
       >
         <Link
           href={`/connectivity?target=${encodeURIComponent(device.ip_address)}&autostart=ping`}
-          className={`np-press px-3 py-1 rounded-full text-[11px] font-medium ${
+          className={`np-press px-3.5 py-1.5 sm:py-1 rounded-full text-[11px] font-medium ${
             featured
               ? "bg-white text-blue-700 hover:bg-blue-50"
               : "bg-blue-50 text-blue-600 hover:bg-blue-100"
@@ -257,7 +259,7 @@ export function LanDeviceCard({
         </Link>
         <Link
           href={`/connectivity?target=${encodeURIComponent(device.ip_address)}&tab=ports&autostart=scan`}
-          className={`np-press px-3 py-1 rounded-full text-[11px] font-medium ${
+          className={`np-press px-3.5 py-1.5 sm:py-1 rounded-full text-[11px] font-medium ${
             featured
               ? "bg-white/20 text-white hover:bg-white/30"
               : "bg-slate-100 text-slate-700 hover:bg-slate-200"
@@ -267,7 +269,7 @@ export function LanDeviceCard({
         </Link>
         <Link
           href={`/packets?filter=${encodeURIComponent(`host ${device.ip_address}`)}`}
-          className={`np-press px-3 py-1 rounded-full text-[11px] font-medium ${
+          className={`np-press px-3.5 py-1.5 sm:py-1 rounded-full text-[11px] font-medium ${
             featured
               ? "bg-white/20 text-white hover:bg-white/30"
               : "bg-slate-100 text-slate-700 hover:bg-slate-200"

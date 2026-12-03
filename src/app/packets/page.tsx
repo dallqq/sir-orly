@@ -221,14 +221,14 @@ function PacketsWorkspace() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid grid-cols-1 min-[420px]:flex min-[420px]:flex-wrap items-center gap-2 w-full lg:w-auto">
             {activeSession && (
               <>
                 <a
                   href={netpulseApi.getDownloadPcapUrl(activeSession.id)}
                   target="_blank"
                   rel="noreferrer"
-                  className="np-press px-4 py-2 rounded-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-xs font-heading font-medium"
+                  className="np-press px-4 py-2 rounded-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-xs font-heading font-medium text-center"
                 >
                   Download .pcap
                 </a>
@@ -237,14 +237,14 @@ function PacketsWorkspace() {
                   whileTap={{ scale: 0.96 }}
                   transition={SPRING_SNAPPY}
                   onClick={handleOpenWireshark}
-                  className="px-4 py-2 rounded-full bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-700 text-xs font-heading font-medium transition-colors duration-200 cursor-pointer"
+                  className="px-4 py-2 rounded-full bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-700 text-xs font-heading font-medium transition-colors duration-200 cursor-pointer text-center"
                 >
                   Open in Wireshark
                 </motion.button>
               </>
             )}
 
-            <label className="np-press px-4 py-2 rounded-full bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs font-heading font-medium cursor-pointer">
+            <label className="np-press px-4 py-2 rounded-full bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs font-heading font-medium cursor-pointer text-center">
               {isUploading ? "Uploading..." : "Upload .pcap"}
               <input
                 type="file"
@@ -257,17 +257,21 @@ function PacketsWorkspace() {
         </div>
 
         {/* Capture Controls & BPF Filter Chips */}
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-3 pt-4 border-t border-slate-100 items-center">
-          <div className="xl:col-span-6 flex flex-wrap items-center gap-2">
-            <span className="text-xs font-heading font-medium text-slate-500">BPF Filter:</span>
-            <input
-              type="text"
-              value={bpfFilter}
-              onChange={(e) => setBpfFilter(e.target.value)}
-              className="bg-[#F8FAFC] border border-slate-200 rounded-full px-3.5 py-1.5 text-xs font-typewriter font-medium text-blue-600 w-44 focus:outline-none focus:border-blue-500 transition-colors"
-              placeholder="all, tcp, arp, port 80"
-            />
-            <div className="flex flex-wrap gap-1">
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-3.5 pt-4 border-t border-slate-100 items-start xl:items-center">
+          <div className="xl:col-span-6 space-y-2.5 min-w-0">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+              <span className="text-xs font-heading font-medium text-slate-500 shrink-0">
+                BPF Filter:
+              </span>
+              <input
+                type="text"
+                value={bpfFilter}
+                onChange={(e) => setBpfFilter(e.target.value)}
+                className="w-full sm:w-52 bg-[#F8FAFC] border border-slate-200 rounded-full px-3.5 py-2 sm:py-1.5 text-xs font-typewriter font-medium text-blue-600 focus:outline-none focus:border-blue-500 transition-colors"
+                placeholder="all, tcp, arp, port 80"
+              />
+            </div>
+            <div className="flex flex-nowrap sm:flex-wrap items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full pb-0.5">
               {BPF_PRESETS.map((chip) => (
                 <motion.button
                   key={chip}
@@ -275,7 +279,7 @@ function PacketsWorkspace() {
                   whileTap={{ scale: 0.94 }}
                   transition={SPRING_SNAPPY}
                   onClick={() => setBpfFilter(chip)}
-                  className={`px-3 py-1 rounded-full text-[11px] font-typewriter font-medium transition-colors duration-200 cursor-pointer ${
+                  className={`px-3 py-1 rounded-full text-[11px] font-typewriter font-medium transition-colors duration-200 cursor-pointer whitespace-nowrap shrink-0 ${
                     bpfFilter === chip
                       ? "bg-[#141B2D] text-white shadow-2xs"
                       : "bg-slate-100 text-slate-600 hover:bg-slate-200"
@@ -287,18 +291,20 @@ function PacketsWorkspace() {
             </div>
           </div>
 
-          <div className="xl:col-span-3 flex items-center gap-2">
-            <span className="text-xs font-heading font-medium text-slate-500">Limit:</span>
-            <select
-              aria-label="Packet Capture Limit"
-              value={packetLimit}
-              onChange={(e) => setPacketLimit(Number(e.target.value))}
-              className="bg-[#F8FAFC] border border-slate-200 rounded-full px-3 py-1.5 text-xs font-typewriter font-medium text-slate-800"
-            >
-              <option value={15}>15 pkts</option>
-              <option value={30}>30 pkts</option>
-              <option value={60}>60 pkts</option>
-            </select>
+          <div className="xl:col-span-3 flex flex-wrap min-[380px]:flex-nowrap items-center gap-2">
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="text-xs font-heading font-medium text-slate-500">Limit:</span>
+              <select
+                aria-label="Packet Capture Limit"
+                value={packetLimit}
+                onChange={(e) => setPacketLimit(Number(e.target.value))}
+                className="bg-[#F8FAFC] border border-slate-200 rounded-full px-3 py-2 sm:py-1.5 text-xs font-typewriter font-medium text-slate-800"
+              >
+                <option value={15}>15 pkts</option>
+                <option value={30}>30 pkts</option>
+                <option value={60}>60 pkts</option>
+              </select>
+            </div>
 
             <motion.button
               type="button"
@@ -307,13 +313,13 @@ function PacketsWorkspace() {
               whileTap={isCapturing ? undefined : { scale: 0.96 }}
               transition={SPRING_SNAPPY}
               onClick={handleCapture}
-              className="px-5 py-2 rounded-full hyper-hero-gradient hover:brightness-105 disabled:opacity-50 text-white font-heading font-semibold text-xs cursor-pointer shadow-xs shadow-blue-500/20"
+              className="flex-1 sm:flex-initial px-5 py-2 rounded-full hyper-hero-gradient hover:brightness-105 disabled:opacity-50 text-white font-heading font-semibold text-xs cursor-pointer shadow-xs shadow-blue-500/20 text-center whitespace-nowrap"
             >
               {isCapturing ? "Sniffing..." : "Start Capture"}
             </motion.button>
           </div>
 
-          <div className="xl:col-span-3">
+          <div className="xl:col-span-3 w-full min-w-0">
             <select
               aria-label="Saved Capture Sessions"
               disabled={sessions.length === 0 || isBusy}
@@ -376,17 +382,22 @@ function PacketsWorkspace() {
         index={1}
         className="bg-white border border-slate-200 rounded-3xl overflow-hidden"
       >
-        <div className="px-5 py-3.5 bg-slate-50/90 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="px-4 sm:px-5 py-3.5 bg-slate-50/90 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-xs">
           <span className="text-slate-900 font-heading font-semibold text-sm">
             PANE 1 — Captured Packet Summary Table ({packets.length} frames)
           </span>
-          <span className="text-slate-400 font-normal">
-            Click any packet row to inspect its OSI Layer 2–7 headers &amp; Hex/ASCII bytes below
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="text-slate-400 font-normal hidden sm:inline">
+              Click any packet row to inspect its OSI Layer 2–7 headers &amp; Hex/ASCII bytes below
+            </span>
+            <span className="lg:hidden px-2.5 py-0.5 rounded-full bg-white border border-slate-200 text-[10px] font-typewriter text-slate-500 shrink-0">
+              ↔ Swipe table
+            </span>
+          </div>
         </div>
 
-        <div className="max-h-72 overflow-y-auto custom-scrollbar">
-          <table className="w-full text-left border-collapse text-xs font-typewriter">
+        <div className="max-h-72 overflow-x-auto overflow-y-auto custom-scrollbar">
+          <table className="w-full min-w-[740px] text-left border-collapse text-xs font-typewriter">
             <thead className="sticky top-0 bg-white border-b border-slate-200 text-slate-400 font-heading font-medium uppercase text-[11px] tracking-wider z-10">
               <tr>
                 <th className="py-2.5 px-3">No.</th>
@@ -489,15 +500,15 @@ function PacketsWorkspace() {
         {/* Pane 2: OSI Layer 2, 3, 4, 7 Dissection Tree */}
         <MotionCard
           index={2}
-          className="bg-white border border-slate-200 rounded-3xl overflow-hidden"
+          className="bg-white border border-slate-200 rounded-3xl overflow-hidden min-w-0"
         >
-          <div className="px-5 py-3.5 bg-slate-50/90 border-b border-slate-200/80 text-xs flex items-center justify-between">
+          <div className="px-4 sm:px-5 py-3.5 bg-slate-50/90 border-b border-slate-200/80 text-xs flex flex-wrap items-center justify-between gap-1.5">
             <span className="text-slate-900 font-heading font-semibold text-sm">
               PANE 2 — OSI &amp; TCP/IP Protocol Dissection Tree{" "}
               {selectedPacket && !isBusy ? `(Packet #${selectedPacket.index})` : ""}
             </span>
             <span className="text-[11px] text-slate-400 font-typewriter">
-              Click headers to expand/collapse
+              Tap headers to expand/collapse
             </span>
           </div>
           {isBusy ? (
@@ -511,7 +522,7 @@ function PacketsWorkspace() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -4 }}
                   transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
-                  className="p-5 space-y-3 text-xs font-typewriter max-h-80 overflow-y-auto custom-scrollbar"
+                  className="p-4 sm:p-5 space-y-3 text-xs font-typewriter max-h-80 overflow-y-auto custom-scrollbar"
                 >
                   {(
                     [
@@ -536,28 +547,31 @@ function PacketsWorkspace() {
                         <button
                           type="button"
                           onClick={() => toggleLayer(layerKey)}
-                          className="w-full px-4 py-2.5 flex items-center justify-between text-left font-heading font-medium cursor-pointer hover:bg-white/60 transition-colors"
+                          className="w-full px-3.5 sm:px-4 py-2.5 flex items-center justify-between gap-2 text-left font-heading font-medium cursor-pointer hover:bg-white/60 transition-colors"
                         >
-                          <span className="flex items-center gap-2">
+                          <span className="flex items-center gap-2 min-w-0 truncate">
                             <span
-                              className={`text-blue-600 inline-block transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                              className={`text-blue-600 inline-block shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                                 isCollapsed ? "-rotate-90" : "rotate-0"
                               }`}
                             >
                               ▾
                             </span>{" "}
-                            {title}
+                            <span className="truncate">{title}</span>
                           </span>
-                          <span className="text-[10px] text-slate-500 font-typewriter">
+                          <span className="text-[10px] text-slate-500 font-typewriter shrink-0">
                             {fieldEntries.length} fields
                           </span>
                         </button>
                         <MotionCollapse isOpen={!isCollapsed}>
-                          <div className="px-4 pb-3 pt-1.5 border-t border-slate-200/60 bg-white/80 space-y-1 text-[11px] font-typewriter">
+                          <div className="px-3.5 sm:px-4 pb-3 pt-1.5 border-t border-slate-200/60 bg-white/80 divide-y divide-slate-100/80 text-[11px] font-typewriter">
                             {fieldEntries.map(([k, v]) => (
-                              <div key={k} className="flex justify-between gap-4">
-                                <span className="text-slate-500">{k}:</span>
-                                <span className="text-slate-900 font-medium text-right truncate">
+                              <div
+                                key={k}
+                                className="py-1.5 first:pt-0.5 last:pb-0 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-0.5 sm:gap-4"
+                              >
+                                <span className="text-slate-500 shrink-0">{k}:</span>
+                                <span className="text-slate-900 font-medium sm:text-right break-all">
                                   {String(v)}
                                 </span>
                               </div>
@@ -585,19 +599,19 @@ function PacketsWorkspace() {
         {/* Pane 3: Hexadecimal & ASCII Byte Viewer */}
         <MotionCard
           index={3}
-          className="bg-white border border-slate-200 rounded-3xl overflow-hidden flex flex-col"
+          className="bg-white border border-slate-200 rounded-3xl overflow-hidden flex flex-col min-w-0"
         >
-          <div className="px-5 py-3.5 bg-slate-50/90 border-b border-slate-200/80 flex justify-between text-xs">
+          <div className="px-4 sm:px-5 py-3.5 bg-slate-50/90 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className="text-slate-900 font-heading font-semibold text-sm">
               PANE 3 — Raw Hexadecimal &amp; ASCII Frame Bytes
             </span>
             {selectedPacket && !isBusy && (
-              <span className="font-typewriter font-medium text-blue-600 text-xs tabular-nums">
+              <span className="font-typewriter font-medium text-blue-600 text-xs tabular-nums shrink-0">
                 {selectedPacket.length} Bytes
               </span>
             )}
           </div>
-          <div className="p-5 flex-1 bg-[#141B2D] text-sky-300">
+          <div className="p-3.5 sm:p-5 flex-1 bg-[#141B2D] text-sky-300 min-w-0">
             {isBusy ? (
               <HexDumpSkeleton />
             ) : (
@@ -608,7 +622,7 @@ function PacketsWorkspace() {
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.18 }}
-                  className="text-[11px] leading-relaxed font-typewriter overflow-x-auto max-h-72 overflow-y-auto custom-scrollbar"
+                  className="text-[10px] sm:text-[11px] leading-relaxed font-typewriter overflow-x-auto max-h-72 overflow-y-auto custom-scrollbar"
                 >
                   {selectedPacket?.hex_dump || "0000  No packet selected"}
                 </motion.pre>

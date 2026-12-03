@@ -122,7 +122,7 @@ export default function SecurityAdvisorPage() {
           whileTap={evaluating ? undefined : { scale: 0.96 }}
           transition={SPRING_SNAPPY}
           onClick={handleReEvaluate}
-          className="px-5 py-2.5 rounded-full hyper-hero-gradient hover:brightness-105 disabled:opacity-50 text-white font-heading font-semibold text-xs cursor-pointer inline-flex items-center justify-center gap-2 shrink-0 shadow-xs shadow-blue-500/20"
+          className="w-full sm:w-auto px-5 py-2.5 rounded-full hyper-hero-gradient hover:brightness-105 disabled:opacity-50 text-white font-heading font-semibold text-xs cursor-pointer inline-flex items-center justify-center gap-2 shrink-0 shadow-xs shadow-blue-500/20"
         >
           <svg
             className={`w-3.5 h-3.5 ${evaluating ? "animate-pulse" : ""}`}
