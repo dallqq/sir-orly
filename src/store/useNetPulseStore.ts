@@ -44,7 +44,12 @@ const DEFAULT_NIC: NetworkInterfaceInfo = {
   score: 0,
 };
 
+export type UiMode = "simple" | "admin";
+
+const UI_MODE_STORAGE_KEY = "netpulse_ui_mode";
+
 export interface GlobalStoreState {
+  uiMode: UiMode;
   browserOnline: boolean;
   apiOnline: boolean;
   isCheckingApi: boolean;
@@ -78,6 +83,7 @@ export interface GlobalStoreState {
 }
 
 const INITIAL_STATE: GlobalStoreState = {
+  uiMode: "simple",
   browserOnline: true,
   apiOnline: false,
   isCheckingApi: true,
@@ -449,7 +455,18 @@ function connectTelemetryWebSocket() {
 function ensureStoreInitialized() {
   if (initialized || typeof window === "undefined") return;
   initialized = true;
-  setState({ browserOnline: window.navigator.onLine });
+
+  let persistedMode: UiMode = "simple";
+  try {
+    const raw = window.localStorage.getItem(UI_MODE_STORAGE_KEY);
+    if (raw === "simple" || raw === "admin") {
+      persistedMode = raw;
+    }
+  } catch {
+    // ignore storage restrictions
+  }
+
+  setState({ browserOnline: window.navigator.onLine, uiMode: persistedMode });
 
   const handleOnline = () => {
     setState({ browserOnline: true });
@@ -733,8 +750,20 @@ export function lockAdminSession() {
   postStatusNotice("info", "Admin Session Locked", "Network control actions are now locked.");
 }
 
+export function setUiMode(mode: UiMode) {
+  try {
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(UI_MODE_STORAGE_KEY, mode);
+    }
+  } catch {
+    // ignore storage restrictions
+  }
+  setState({ uiMode: mode });
+}
+
 /** Stable, non-reactive actions object for components that only trigger updates. */
 export const netpulseActions = {
+  setUiMode,
   refreshAllNetworkData,
   refreshAdminState,
   unlockAdminSession,

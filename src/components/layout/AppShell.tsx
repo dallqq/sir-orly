@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/MotionPrimitives";
 import { Skeleton, SkeletonCircle } from "@/components/ui/Skeleton";
 import {
+  type UiMode,
   netpulseActions,
   useNetPulseShallow,
 } from "@/store/useNetPulseStore";
@@ -16,7 +17,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import React from "react";
-import { NAV_ITEMS, ROUTE_INFO } from "./Sidebar";
+import {
+  NAV_ITEMS,
+  ROUTE_INFO,
+  SIMPLE_NAV_ITEMS,
+  SIMPLE_ROUTE_INFO,
+} from "./Sidebar";
 
 function LiveTelemetryPill() {
   const { apiOnline, hasInitialLoaded, wsConnected, txKbps, rxKbps } =
@@ -135,9 +141,90 @@ function LiveTelemetryPill() {
   );
 }
 
+function UiModeToggle({
+  uiMode,
+  onChange,
+}: {
+  uiMode: UiMode;
+  onChange: (mode: UiMode) => void;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label="Interface Mode"
+      className="inline-flex items-center p-0.5 rounded-full bg-slate-100 border border-slate-200/90 h-8 sm:h-9 shrink-0"
+    >
+      <button
+        type="button"
+        onClick={() => onChange("simple")}
+        aria-pressed={uiMode === "simple"}
+        className={`relative px-2.5 sm:px-3 h-7 sm:h-[30px] rounded-full text-xs font-heading font-semibold transition-colors duration-200 cursor-pointer whitespace-nowrap ${
+          uiMode === "simple"
+            ? "bg-white text-slate-900 shadow-2xs"
+            : "text-slate-500 hover:text-slate-800"
+        }`}
+      >
+        <span className="hidden min-[440px]:inline">Simple View</span>
+        <span className="min-[440px]:hidden">Simple</span>
+      </button>
+      <button
+        type="button"
+        onClick={() => onChange("admin")}
+        aria-pressed={uiMode === "admin"}
+        className={`relative px-2.5 sm:px-3 h-7 sm:h-[30px] rounded-full text-xs font-heading font-semibold transition-colors duration-200 cursor-pointer whitespace-nowrap ${
+          uiMode === "admin"
+            ? "bg-slate-900 text-white shadow-2xs"
+            : "text-slate-500 hover:text-slate-800"
+        }`}
+      >
+        <span className="hidden min-[440px]:inline">Admin / NOC</span>
+        <span className="min-[440px]:hidden">Admin</span>
+      </button>
+    </div>
+  );
+}
+
+function SimpleConnectionBadge() {
+  const { hasInitialLoaded, connectionState } = useNetPulseShallow((s) => ({
+    hasInitialLoaded: s.hasInitialLoaded,
+    connectionState: s.connectionState,
+  }));
+
+  if (!hasInitialLoaded) {
+    return (
+      <div
+        aria-hidden="true"
+        className="hidden md:flex items-center gap-2 px-3 rounded-full bg-slate-50 border border-slate-200/90 h-9"
+      >
+        <SkeletonCircle size="w-2 h-2" />
+        <Skeleton className="h-3 w-24 rounded-full" />
+      </div>
+    );
+  }
+
+  const meta =
+    connectionState === "FULL_ONLINE"
+      ? { label: "Wi-Fi Connected", dot: "bg-emerald-500", text: "text-emerald-800", bg: "bg-emerald-50/90 border-emerald-200/80" }
+      : connectionState === "LAN_ONLY"
+        ? { label: "Local Wi-Fi Only", dot: "bg-amber-500", text: "text-amber-800", bg: "bg-amber-50/90 border-amber-200/80" }
+        : connectionState === "RECONNECTING"
+          ? { label: "Checking...", dot: "bg-blue-500", text: "text-blue-800", bg: "bg-blue-50/90 border-blue-200/80" }
+          : { label: "Offline", dot: "bg-slate-400", text: "text-slate-700", bg: "bg-slate-100 border-slate-200" };
+
+  return (
+    <div
+      className={`hidden md:inline-flex items-center gap-2 px-3.5 rounded-full border h-9 text-xs font-heading font-medium shrink-0 transition-colors duration-200 ${meta.bg} ${meta.text}`}
+    >
+      <span className={`w-2 h-2 rounded-full shrink-0 ${meta.dot}`} />
+      <span className="whitespace-nowrap">{meta.label}</span>
+    </div>
+  );
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const {
+    uiMode,
     apiOnline,
     hasInitialLoaded,
     wsConnected,
@@ -151,6 +238,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     rxKbps,
     txKbps,
   } = useNetPulseShallow((s) => ({
+    uiMode: s.uiMode,
     apiOnline: s.apiOnline,
     hasInitialLoaded: s.hasInitialLoaded,
     wsConnected: s.wsConnected,
@@ -164,15 +252,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     rxKbps: s.rxKbps,
     txKbps: s.txKbps,
   }));
-  const { selectInterface, triggerScan, refreshAllNetworkData, dismissNotice } =
+  const { setUiMode, selectInterface, triggerScan, refreshAllNetworkData, dismissNotice } =
     netpulseActions;
 
+  const isSimple = uiMode === "simple";
+  const routeMap = isSimple ? SIMPLE_ROUTE_INFO : ROUTE_INFO;
   const currentRoute =
-    ROUTE_INFO[pathname] ||
-    ROUTE_INFO["/" + pathname.split("/")[1]] || {
+    routeMap[pathname] ||
+    routeMap["/" + pathname.split("/")[1]] || {
       label: "NetPulse",
-      sub: "Live Network Telemetry & Diagnostics",
+      sub: isSimple ? "Your Wi-Fi Health & Safety" : "Live Network Telemetry & Diagnostics",
     };
+  const dockNavItems = isSimple ? SIMPLE_NAV_ITEMS : NAV_ITEMS;
 
   const [isRefreshing, setIsRefreshing] = React.useState(false);
   const [mobileNetOpen, setMobileNetOpen] = React.useState(false);
@@ -233,8 +324,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </Link>
             </div>
 
-            {/* Center: Sleek Unified Network Context Pill (Desktop lg+) */}
-            {!hasInitialLoaded ? (
+            {/* Center: Mode-aware context */}
+            {isSimple ? (
+              <div className="hidden lg:flex items-center gap-3">
+                <SimpleConnectionBadge />
+              </div>
+            ) : !hasInitialLoaded ? (
               <div
                 aria-hidden="true"
                 className="hidden lg:flex items-center gap-2.5 bg-slate-50/90 border border-slate-200/90 rounded-full h-9 px-3.5 shadow-2xs"
@@ -329,84 +424,90 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </motion.div>
             )}
 
-            {/* Right: Mobile NIC Toggle + Live Telemetry Hub + Refresh + Quick Scan */}
+            {/* Right: Mode Toggle + Mode-specific Controls */}
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-              {/* Mobile/Tablet NIC & Subnet Context Toggle (<1024px) */}
-              <motion.button
-                type="button"
-                aria-expanded={mobileNetOpen}
-                aria-label="Toggle Network Interface & Subnet Drawer"
-                onClick={() => setMobileNetOpen((prev) => !prev)}
-                whileTap={{ scale: 0.94 }}
-                transition={SPRING_SNAPPY}
-                className={`lg:hidden h-8 sm:h-9 px-2 sm:px-3 rounded-full border text-[11px] font-mono flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs shrink-0 ${
-                  mobileNetOpen
-                    ? "bg-blue-50 border-blue-200 text-blue-700"
-                    : "bg-slate-50/90 hover:bg-slate-100 border-slate-200/90 text-slate-700"
-                }`}
-                title="Switch Active Network Interface & View Subnet"
-              >
-                <svg
-                  className="w-3.5 h-3.5 text-blue-600 shrink-0"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M5 12.55a11 11 0 0 1 14.08 0M1.42 9a16 16 0 0 1 21.16 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01" />
-                </svg>
-                <span className="hidden md:inline max-w-[110px] truncate font-semibold">
-                  {activeInterface.local_ip !== "--" ? activeInterface.local_ip : "NIC"}
-                </span>
-                <svg
-                  className={`w-3 h-3 text-slate-400 transition-transform duration-200 ${
-                    mobileNetOpen ? "rotate-180 text-blue-600" : ""
-                  }`}
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.4"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="m6 9 6 6 6-6" />
-                </svg>
-              </motion.button>
+              <UiModeToggle uiMode={uiMode} onChange={setUiMode} />
 
-              <LiveTelemetryPill />
-
-              {/* Circular Refresh Button with Smooth Spring Press */}
-              <motion.button
-                type="button"
-                onClick={handleRefresh}
-                disabled={isRefreshing}
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.92 }}
-                transition={SPRING_SNAPPY}
-                className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white hover:bg-slate-50 text-slate-600 hover:text-blue-600 border border-slate-200/90 flex items-center justify-center transition-colors duration-200 cursor-pointer shadow-2xs group shrink-0"
-                title="Refresh & Sync Backend Telemetry"
-                aria-label="Refresh Backend Telemetry"
-              >
-                <svg
-                  className={`w-3.5 h-3.5 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${isRefreshing ? "animate-spin text-blue-600" : "group-hover:rotate-180"
+              {!isSimple && (
+                <>
+                  {/* Mobile/Tablet NIC & Subnet Context Toggle (<1024px) */}
+                  <motion.button
+                    type="button"
+                    aria-expanded={mobileNetOpen}
+                    aria-label="Toggle Network Interface & Subnet Drawer"
+                    onClick={() => setMobileNetOpen((prev) => !prev)}
+                    whileTap={{ scale: 0.94 }}
+                    transition={SPRING_SNAPPY}
+                    className={`lg:hidden h-8 sm:h-9 px-2 sm:px-3 rounded-full border text-[11px] font-mono flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs shrink-0 ${
+                      mobileNetOpen
+                        ? "bg-blue-50 border-blue-200 text-blue-700"
+                        : "bg-slate-50/90 hover:bg-slate-100 border-slate-200/90 text-slate-700"
                     }`}
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-                  <path d="M3 3v5h5" />
-                  <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
-                  <path d="M16 21h5v-5" />
-                </svg>
-              </motion.button>
+                    title="Switch Active Network Interface & View Subnet"
+                  >
+                    <svg
+                      className="w-3.5 h-3.5 text-blue-600 shrink-0"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M5 12.55a11 11 0 0 1 14.08 0M1.42 9a16 16 0 0 1 21.16 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01" />
+                    </svg>
+                    <span className="hidden md:inline max-w-[110px] truncate font-semibold">
+                      {activeInterface.local_ip !== "--" ? activeInterface.local_ip : "NIC"}
+                    </span>
+                    <svg
+                      className={`w-3 h-3 text-slate-400 transition-transform duration-200 ${
+                        mobileNetOpen ? "rotate-180 text-blue-600" : ""
+                      }`}
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.4"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="m6 9 6 6 6-6" />
+                    </svg>
+                  </motion.button>
 
-              {/* Quick Scan Primary CTA */}
+                  <LiveTelemetryPill />
+
+                  {/* Circular Refresh Button with Smooth Spring Press */}
+                  <motion.button
+                    type="button"
+                    onClick={handleRefresh}
+                    disabled={isRefreshing}
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.92 }}
+                    transition={SPRING_SNAPPY}
+                    className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white hover:bg-slate-50 text-slate-600 hover:text-blue-600 border border-slate-200/90 flex items-center justify-center transition-colors duration-200 cursor-pointer shadow-2xs group shrink-0"
+                    title="Refresh & Sync Backend Telemetry"
+                    aria-label="Refresh Backend Telemetry"
+                  >
+                    <svg
+                      className={`w-3.5 h-3.5 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${isRefreshing ? "animate-spin text-blue-600" : "group-hover:rotate-180"
+                        }`}
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                      <path d="M3 3v5h5" />
+                      <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+                      <path d="M16 21h5v-5" />
+                    </svg>
+                  </motion.button>
+                </>
+              )}
+
+              {/* Primary CTA: Run Health Check (Simple) or Quick Scan (Admin) */}
               <motion.button
                 type="button"
                 disabled={isScanning}
@@ -432,6 +533,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <span className="tabular-nums whitespace-nowrap">
                   {isScanning ? (
                     `${scanProgressPct}%`
+                  ) : isSimple ? (
+                    <>
+                      <span className="hidden sm:inline">Run Health Check</span>
+                      <span className="sm:hidden">Check</span>
+                    </>
                   ) : (
                     <>
                       <span className="hidden min-[400px]:inline">Quick </span>Scan
@@ -442,8 +548,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           </div>
 
-          {/* Collapsible Mobile / Tablet Global Network Context Bar (<1024px) */}
-          <div className="lg:hidden">
+          {/* Collapsible Mobile / Tablet Global Network Context Bar (<1024px, Admin mode only) */}
+          {!isSimple && (
+            <div className="lg:hidden">
             <MotionCollapse isOpen={mobileNetOpen}>
               <div className="border-t border-slate-200/80 bg-slate-50/95">
                 <div className="noc-container py-3 space-y-2.5 text-xs">
@@ -516,6 +623,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </div>
             </MotionCollapse>
           </div>
+          )}
         </header>
 
         {/* Main Workspace */}
@@ -531,6 +639,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="noc-container pt-4 sm:pt-5 pb-[calc(5.75rem+env(safe-area-inset-bottom,0px))] sm:pb-28 space-y-5 sm:space-y-6">
             {/* Global Edge-Case & Connection State Banner */}
             <ConnectionEdgeCaseBanner
+              uiMode={uiMode}
               connectionState={connectionState}
               apiOnline={apiOnline}
               wsConnected={wsConnected}
@@ -571,7 +680,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               pointerEvents: "auto",
             }}
           >
-            {NAV_ITEMS.map((item) => {
+            {dockNavItems.map((item) => {
               const isActive =
                 item.href === "/"
                   ? pathname === "/"

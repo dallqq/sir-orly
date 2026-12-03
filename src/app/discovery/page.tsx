@@ -2,6 +2,7 @@
 
 import { InteractiveSubnetTopology } from "@/components/dashboard/TelemetryCharts";
 import { DeviceAdminControls } from "@/components/discovery/DeviceAdminControls";
+import { SimpleDeviceGrid } from "@/components/simple/SimpleDeviceGrid";
 import {
   LanDeviceCard,
   SegmentedPillControl,
@@ -27,6 +28,7 @@ import React, { useMemo, useState } from "react";
 
 export default function NetworkDiscoveryPage() {
   const {
+    uiMode,
     hasInitialLoaded,
     activeInterface,
     interfaces,
@@ -64,6 +66,10 @@ export default function NetworkDiscoveryPage() {
 
   if (!hasInitialLoaded) {
     return <DiscoveryPageSkeleton />;
+  }
+
+  if (uiMode === "simple") {
+    return <SimpleDeviceGrid />;
   }
 
   const activeSelected =

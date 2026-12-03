@@ -6,6 +6,7 @@ import {
   type ReportPayload,
 } from "@/components/reports/ReportDocumentPreview";
 import { SnapshotTelemetryCard } from "@/components/reports/SnapshotTelemetryCard";
+import { SimpleReportsView } from "@/components/simple/SimpleReportsView";
 import {
   EASE_OUT_EXPO,
   MotionCard,
@@ -26,7 +27,8 @@ import { motion } from "motion/react";
 import React, { useCallback, useEffect, useState } from "react";
 
 export default function DiagnosticReportsPage() {
-  const { apiOnline, telemetrySeries } = useNetPulseShallow((s) => ({
+  const { uiMode, apiOnline, telemetrySeries } = useNetPulseShallow((s) => ({
+    uiMode: s.uiMode,
     apiOnline: s.apiOnline,
     telemetrySeries: s.telemetrySeries,
   }));
@@ -155,8 +157,52 @@ export default function DiagnosticReportsPage() {
     }
   };
 
+  const handleGenerateAndDownloadSimplePdf = async () => {
+    setGenerating(true);
+    try {
+      const res = await netpulseApi.generateReport("My Wi-Fi Health Summary");
+      setActiveReport(res.report);
+      setActivePayload(res.payload as ReportPayload);
+      const list = await netpulseApi.getReports();
+      setReports(list.reports);
+      if (apiOnline) {
+        window.open(netpulseApi.getReportPdfUrl(res.report.id, "simple"), "_blank");
+      } else if (typeof window !== "undefined") {
+        window.print();
+      }
+      postStatusNotice(
+        "success",
+        "Easy PDF Report Ready",
+        "Your plain-English Wi-Fi summary has been generated and opened."
+      );
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : "Could not build your Wi-Fi report right now.";
+      postStatusNotice("error", "Report Generation Failed", msg);
+    } finally {
+      setGenerating(false);
+    }
+  };
+
   if (loadingReports) {
     return <ReportsPageSkeleton />;
+  }
+
+  if (uiMode === "simple") {
+    return (
+      <SimpleReportsView
+        apiOnline={apiOnline}
+        reports={reports}
+        activeReport={activeReport}
+        activePayload={activePayload}
+        loadingDetail={loadingDetail}
+        generating={generating}
+        onSelectReport={loadReportDetail}
+        onGenerateAndDownloadPdf={handleGenerateAndDownloadSimplePdf}
+      />
+    );
   }
 
   return (

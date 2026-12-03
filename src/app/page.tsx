@@ -1,5 +1,6 @@
 "use client";
 
+import { SimpleOverviewView } from "@/components/simple/SimpleOverviewView";
 import {
   BandwidthThroughputChart,
   LiveLatencyAreaChart,
@@ -29,6 +30,7 @@ import React, { useState } from "react";
 export default function NocOverviewPage() {
   const router = useRouter();
   const {
+    uiMode,
     hasInitialLoaded,
     activeInterface,
     devices,
@@ -56,6 +58,10 @@ export default function NocOverviewPage() {
 
   if (!hasInitialLoaded) {
     return <OverviewPageSkeleton />;
+  }
+
+  if (uiMode === "simple") {
+    return <SimpleOverviewView />;
   }
 
   const onlineDevices = devices.filter((d) => d.is_online);

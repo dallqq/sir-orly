@@ -1,5 +1,6 @@
 "use client";
 
+import type { UiMode } from "@/store/useNetPulseStore";
 import Image from "next/image";
 import Link from "next/link";
 import React from "react";
@@ -120,8 +121,88 @@ export const NAV_ITEMS: NavItem[] = [
   },
 ];
 
+export const SIMPLE_ROUTE_INFO: Record<string, { label: string; sub: string }> = {
+  "/": {
+    label: "Internet Health",
+    sub: "Your Wi-Fi speed, responsiveness, and overall safety",
+  },
+  "/discovery": {
+    label: "My Wi-Fi Devices",
+    sub: "See who and what is connected to your network",
+  },
+  "/security": {
+    label: "Safety Checkup",
+    sub: "Simple steps to keep your Wi-Fi and devices protected",
+  },
+  "/reports": {
+    label: "Easy Reports",
+    sub: "Create and download a clear summary of your network",
+  },
+  "/connectivity": {
+    label: "Advanced Diagnostics",
+    sub: "Available in Admin / NOC mode",
+  },
+  "/packets": {
+    label: "Advanced Diagnostics",
+    sub: "Available in Admin / NOC mode",
+  },
+};
+
+export const SIMPLE_NAV_ITEMS: NavItem[] = [
+  {
+    href: "/",
+    label: "Internet Health",
+    shortLabel: "Health",
+    badge: "",
+    featureTag: "",
+    icon: () => (
+      <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    ),
+  },
+  {
+    href: "/discovery",
+    label: "My Wi-Fi Devices",
+    shortLabel: "Devices",
+    badge: "",
+    featureTag: "",
+    icon: () => (
+      <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M5 12.55a11 11 0 0 1 14.08 0M1.42 9a16 16 0 0 1 21.16 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    ),
+  },
+  {
+    href: "/security",
+    label: "Safety Checkup",
+    shortLabel: "Safety",
+    badge: "",
+    featureTag: "",
+    icon: () => (
+      <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    ),
+  },
+  {
+    href: "/reports",
+    label: "Easy Reports",
+    shortLabel: "Reports",
+    badge: "",
+    featureTag: "",
+    icon: () => (
+      <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M14 2v6h6M8 13h8M8 17h5" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    ),
+  },
+];
+
 export interface SidebarProps {
   pathname: string;
+  uiMode?: UiMode;
   sidebarCollapsed: boolean;
   onToggleCollapse: () => void;
   apiOnline: boolean;
@@ -138,6 +219,7 @@ export interface SidebarProps {
 
 export function Sidebar({
   pathname,
+  uiMode = "admin",
   sidebarCollapsed,
   onToggleCollapse,
   apiOnline,
@@ -151,6 +233,9 @@ export function Sidebar({
   dbMode = "SQLite WAL",
   isNpcapInstalled = false,
 }: SidebarProps) {
+  const isSimple = uiMode === "simple";
+  const items = isSimple ? SIMPLE_NAV_ITEMS : NAV_ITEMS;
+
   return (
     <aside
       aria-label="Application Sidebar"
@@ -183,7 +268,7 @@ export function Sidebar({
                   className="h-4 w-[30px] object-contain shrink-0"
                 />
                 <span className="text-[10px] font-heading font-medium uppercase tracking-wider text-slate-400 truncate">
-                  Diagnostic Modules
+                  {isSimple ? "Menu" : "Diagnostic Modules"}
                 </span>
               </div>
             ) : (
@@ -216,7 +301,7 @@ export function Sidebar({
           </div>
 
           {/* Navigation Items */}
-          {NAV_ITEMS.map((item) => {
+          {items.map((item) => {
             const isActive =
               item.href === "/"
                 ? pathname === "/"
@@ -247,17 +332,19 @@ export function Sidebar({
                       <div className="font-heading font-medium truncate text-xs leading-snug">
                         {item.label}
                       </div>
-                      <div
-                        className={`text-[10px] truncate leading-tight ${isActive ? "text-blue-100" : "text-slate-400"
-                          }`}
-                      >
-                        {item.featureTag}
-                      </div>
+                      {!isSimple && item.featureTag && (
+                        <div
+                          className={`text-[10px] truncate leading-tight ${isActive ? "text-blue-100" : "text-slate-400"
+                            }`}
+                        >
+                          {item.featureTag}
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
 
-                {!sidebarCollapsed && (
+                {!sidebarCollapsed && !isSimple && item.badge && (
                   <span
                     className={`font-typewriter text-[9px] px-1.5 py-0.5 rounded-full font-medium shrink-0 ml-1.5 ${isActive
                       ? "bg-white/20 text-white"
@@ -272,9 +359,11 @@ export function Sidebar({
                 {sidebarCollapsed && (
                   <div className="absolute left-full ml-3 px-2.5 py-1.5 bg-slate-900 text-white text-[11px] font-medium rounded-lg shadow-lg opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 whitespace-nowrap">
                     {item.label}
-                    <span className="ml-1.5 font-typewriter text-[10px] text-blue-300">
-                      [{item.badge}]
-                    </span>
+                    {!isSimple && item.badge && (
+                      <span className="ml-1.5 font-typewriter text-[10px] text-blue-300">
+                        [{item.badge}]
+                      </span>
+                    )}
                   </div>
                 )}
               </Link>
@@ -282,8 +371,8 @@ export function Sidebar({
           })}
         </div>
 
-        {/* Live System Telemetry Section (Footer Card) */}
-        {!sidebarCollapsed ? (
+        {/* Live System Telemetry Section (Admin / NOC mode only) */}
+        {!isSimple && (!sidebarCollapsed ? (
           <div className="p-2.5 rounded-xl bg-[#F8FAFC] border border-slate-200 space-y-2 text-xs shrink-0 mt-auto">
             <div className="flex items-center justify-between">
               <span className="text-[9px] font-heading font-medium uppercase tracking-wider text-slate-400">
@@ -372,7 +461,7 @@ export function Sidebar({
               {monitoringEnabled ? "2s" : "II"}
             </button>
           </div>
-        )}
+        ))}
       </div>
     </aside>
   );

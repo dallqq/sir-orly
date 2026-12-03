@@ -1,5 +1,6 @@
 "use client";
 
+import { SimpleModeRouteGuard } from "@/components/simple/SimpleModeRouteGuard";
 import {
   EASE_OUT_EXPO,
   MotionCard,
@@ -18,7 +19,7 @@ import {
   PcapCaptureSession,
   netpulseApi,
 } from "@/lib/api";
-import { useNetPulseStore } from "@/store/useNetPulseStore";
+import { useNetPulseSelector, useNetPulseStore } from "@/store/useNetPulseStore";
 import { AnimatePresence, motion } from "motion/react";
 import { useSearchParams } from "next/navigation";
 import React, { Suspense, useCallback, useEffect, useState } from "react";
@@ -636,6 +637,17 @@ function PacketsWorkspace() {
 }
 
 export default function PacketsPage() {
+  const uiMode = useNetPulseSelector((s) => s.uiMode);
+
+  if (uiMode === "simple") {
+    return (
+      <SimpleModeRouteGuard
+        toolName="Packet Inspector"
+        description="This page captures and inspects individual network packets for advanced troubleshooting."
+      />
+    );
+  }
+
   return (
     <Suspense fallback={<PacketsPageSkeleton />}>
       <PacketsWorkspace />
