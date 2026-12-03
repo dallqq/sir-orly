@@ -1,5 +1,6 @@
 "use client";
 
+import { SimpleModeRouteGuard } from "@/components/simple/SimpleModeRouteGuard";
 import { HostLatencyBarChart } from "@/components/dashboard/TelemetryCharts";
 import {
   PingTargetRow,
@@ -18,7 +19,7 @@ import {
   SkeletonTableRows,
 } from "@/components/ui/Skeleton";
 import { PingSequenceReply, PortScanResult, netpulseApi } from "@/lib/api";
-import { useNetPulseStore } from "@/store/useNetPulseStore";
+import { useNetPulseSelector, useNetPulseStore } from "@/store/useNetPulseStore";
 import { motion } from "motion/react";
 import { useSearchParams } from "next/navigation";
 import React, {
@@ -936,6 +937,17 @@ function ConnectivityWorkspace() {
 }
 
 export default function ConnectivityPage() {
+  const uiMode = useNetPulseSelector((s) => s.uiMode);
+
+  if (uiMode === "simple") {
+    return (
+      <SimpleModeRouteGuard
+        toolName="Advanced Connectivity & Port Tools"
+        description="This page provides detailed ping testing, network latency statistics, and open port scanning for technical troubleshooting."
+      />
+    );
+  }
+
   return (
     <Suspense fallback={<ConnectivityPageSkeleton />}>
       <ConnectivityWorkspace />

@@ -1,6 +1,7 @@
 "use client";
 
 import { EASE_OUT_EXPO, SPRING_SNAPPY } from "@/components/ui/MotionPrimitives";
+import type { UiMode } from "@/store/useNetPulseStore";
 import type { ConnectionStateMode, StatusNotice } from "@/types/netpulse";
 import { AnimatePresence, motion } from "motion/react";
 import React from "react";
@@ -12,6 +13,7 @@ const bannerVariants = {
 };
 
 export function ConnectionEdgeCaseBanner({
+  uiMode = "admin",
   connectionState,
   activeInterfaceName,
   localIp,
@@ -20,6 +22,7 @@ export function ConnectionEdgeCaseBanner({
   onRetryConnection,
   onDismissNotice,
 }: {
+  uiMode?: UiMode;
   connectionState: ConnectionStateMode;
   apiOnline?: boolean;
   wsConnected?: boolean;
@@ -31,6 +34,7 @@ export function ConnectionEdgeCaseBanner({
   onRetryConnection: () => void;
   onDismissNotice: () => void;
 }) {
+  const isSimple = uiMode === "simple";
   const showNetworkOffline = connectionState === "NETWORK_OFFLINE";
   const showBackendOffline = connectionState === "BACKEND_OFFLINE";
   const showLanOnly = connectionState === "LAN_ONLY";
@@ -106,15 +110,19 @@ export function ConnectionEdgeCaseBanner({
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-heading font-semibold uppercase tracking-wider text-rose-700">
-                        Network Adapter Disconnected
+                      <span className="text-xs font-heading font-semibold text-rose-700">
+                        {isSimple ? "No Internet Connection" : "Network Adapter Disconnected"}
                       </span>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-typewriter font-medium bg-rose-200/80 text-rose-800">
-                        OFFLINE
-                      </span>
+                      {!isSimple && (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-typewriter font-medium bg-rose-200/80 text-rose-800">
+                          OFFLINE
+                        </span>
+                      )}
                     </div>
                     <p className="text-xs text-rose-800/90 mt-0.5">
-                      Device reports no active link. Local loopback diagnostic tools remain available.
+                      {isSimple
+                        ? "Your device appears offline. Check that Wi-Fi is turned on or your cable is connected."
+                        : "Device reports no active link. Local loopback diagnostic tools remain available."}
                     </p>
                   </div>
                 </div>
@@ -124,7 +132,7 @@ export function ConnectionEdgeCaseBanner({
                     onClick={onRetryConnection}
                     className="np-press px-3.5 py-2 rounded-full bg-white hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-medium cursor-pointer"
                   >
-                    Re-Check Link
+                    {isSimple ? "Try Again" : "Re-Check Link"}
                   </button>
                 </div>
               </motion.div>
@@ -146,15 +154,19 @@ export function ConnectionEdgeCaseBanner({
                   </div>
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-xs font-heading font-semibold uppercase tracking-wider text-amber-900">
-                        Backend Standby Mode
+                      <span className="text-xs font-heading font-semibold text-amber-900">
+                        {isSimple ? "Network Checkup Service Paused" : "Backend Standby Mode"}
                       </span>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-typewriter font-medium bg-amber-200/80 text-amber-900">
-                        PORT 8000
-                      </span>
+                      {!isSimple && (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-typewriter font-medium bg-amber-200/80 text-amber-900">
+                          PORT 8000
+                        </span>
+                      )}
                     </div>
                     <p className="text-xs text-amber-800 mt-0.5">
-                      FastAPI backend on port 8000 is not reachable. Running on host network interface ({activeInterfaceName} · {localIp}).
+                      {isSimple
+                        ? "Live Wi-Fi checkups are currently paused. Start the local NetPulse service and click Reconnect."
+                        : `FastAPI backend on port 8000 is not reachable. Running on host network interface (${activeInterfaceName} · ${localIp}).`}
                     </p>
                   </div>
                 </div>
@@ -164,7 +176,7 @@ export function ConnectionEdgeCaseBanner({
                     onClick={onRetryConnection}
                     className="np-press px-4 py-2 rounded-full bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-medium cursor-pointer"
                   >
-                    Connect to API
+                    {isSimple ? "Reconnect" : "Connect to API"}
                   </button>
                 </div>
               </motion.div>
@@ -185,12 +197,25 @@ export function ConnectionEdgeCaseBanner({
                     LAN
                   </span>
                   <div>
-                    <span className="font-heading font-semibold">
-                      LAN Connected ({activeInterfaceName} · {localIp}) — Upstream WAN Offline:
-                    </span>{" "}
-                    <span className="text-blue-800/90">
-                      Subnet enumeration ({subnetCidr}) is active. Upstream WAN route is currently air-gapped.
-                    </span>
+                    {isSimple ? (
+                      <>
+                        <span className="font-heading font-semibold">
+                          Wi-Fi Connected, No Internet:
+                        </span>{" "}
+                        <span className="text-blue-800/90">
+                          Your local devices are reachable, but the internet is currently unavailable.
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="font-heading font-semibold">
+                          LAN Connected ({activeInterfaceName} · {localIp}) — Upstream WAN Offline:
+                        </span>{" "}
+                        <span className="text-blue-800/90">
+                          Subnet enumeration ({subnetCidr}) is active. Upstream WAN route is currently air-gapped.
+                        </span>
+                      </>
+                    )}
                   </div>
                 </div>
                 <button
@@ -198,7 +223,7 @@ export function ConnectionEdgeCaseBanner({
                   onClick={onRetryConnection}
                   className="np-press px-3 py-1.5 rounded-full bg-white text-blue-700 border border-blue-200 text-xs font-medium shrink-0 cursor-pointer"
                 >
-                  Verify Route
+                  {isSimple ? "Check Again" : "Verify Route"}
                 </button>
               </motion.div>
             )}

@@ -4,6 +4,7 @@ import { AlertDeliveryPanel } from "@/components/security/AlertDeliveryPanel";
 import { NetworkControlPanel } from "@/components/security/NetworkControlPanel";
 import { PostureSummaryHero } from "@/components/security/PostureSummaryHero";
 import { SecurityAdvisoryCard } from "@/components/security/SecurityAdvisoryCard";
+import { SimpleSecurityView } from "@/components/simple/SimpleSecurityView";
 import {
   SECURITY_CATEGORIES,
   SEVERITY_ORDER,
@@ -25,6 +26,7 @@ import React, { useMemo, useState } from "react";
 
 export default function SecurityAdvisorPage() {
   const {
+    uiMode,
     hasInitialLoaded,
     securityScore,
     securityGrade,
@@ -33,6 +35,7 @@ export default function SecurityAdvisorPage() {
     devices,
     activeInterface,
   } = useNetPulseShallow((s) => ({
+    uiMode: s.uiMode,
     hasInitialLoaded: s.hasInitialLoaded,
     securityScore: s.securityScore,
     securityGrade: s.securityGrade,
@@ -138,6 +141,15 @@ export default function SecurityAdvisorPage() {
 
   if (!hasInitialLoaded) {
     return <SecurityPageSkeleton />;
+  }
+
+  if (uiMode === "simple") {
+    return (
+      <SimpleSecurityView
+        evaluating={evaluating}
+        onReEvaluate={handleReEvaluate}
+      />
+    );
   }
 
   return (
