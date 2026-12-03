@@ -1,7 +1,9 @@
 "use client";
 
-import { WS_MONITOR_URL, netpulseApi } from "@/lib/api";
+import { WS_MONITOR_URL, netpulseApi, setStoredAdminToken } from "@/lib/api";
 import type {
+  AdminAuthState,
+  AdminOverviewResponse,
   ConnectionStateMode,
   DiscoveredDevice,
   HostQoSStats,
@@ -71,6 +73,8 @@ export interface GlobalStoreState {
   totalMbSent: number;
   totalMbRecv: number;
   speedBenchmark: SpeedBenchmarkState;
+  adminOverview: AdminOverviewResponse | null;
+  adminAuth: AdminAuthState;
 }
 
 const INITIAL_STATE: GlobalStoreState = {
@@ -112,6 +116,13 @@ const INITIAL_STATE: GlobalStoreState = {
     jitterMs: 0,
     serverName: "--",
     locationLabel: "--",
+  },
+  adminOverview: null,
+  adminAuth: {
+    authenticated: false,
+    username: null,
+    role: null,
+    isDefaultPassword: true,
   },
 };
 
@@ -188,16 +199,27 @@ export async function refreshAllNetworkData(
 ) {
   setState({ isCheckingApi: true });
   try {
-    const [healthRes, ifaceRes, devRes, statsRes, secRes, pktSessionsRes, bwRes] =
-      await Promise.all([
-        netpulseApi.getHealth(),
-        netpulseApi.getInterfaces(preferredNic),
-        netpulseApi.getDevices(),
-        netpulseApi.getNetworkStats(),
-        netpulseApi.getSecurityRecommendations(),
-        netpulseApi.getPacketSessions().catch(() => null),
-        netpulseApi.getBandwidth().catch(() => null),
-      ]);
+    const [
+      healthRes,
+      ifaceRes,
+      devRes,
+      statsRes,
+      secRes,
+      pktSessionsRes,
+      bwRes,
+      adminOverviewRes,
+      adminAuthRes,
+    ] = await Promise.all([
+      netpulseApi.getHealth(),
+      netpulseApi.getInterfaces(preferredNic),
+      netpulseApi.getDevices(),
+      netpulseApi.getNetworkStats(),
+      netpulseApi.getSecurityRecommendations(),
+      netpulseApi.getPacketSessions().catch(() => null),
+      netpulseApi.getBandwidth().catch(() => null),
+      netpulseApi.getAdminOverview().catch(() => null),
+      netpulseApi.getAdminAuthStatus().catch(() => null),
+    ]);
 
     let latestProtocolBreakdown: Record<string, number> = {};
     if (pktSessionsRes && pktSessionsRes.sessions.length > 0) {
@@ -251,6 +273,17 @@ export async function refreshAllNetworkData(
       securityGrade: secRes.security_grade,
       securityAlerts: secRes.recommendations,
       latestProtocolBreakdown,
+      ...(adminOverviewRes ? { adminOverview: adminOverviewRes } : {}),
+      ...(adminAuthRes
+        ? {
+          adminAuth: {
+            authenticated: adminAuthRes.authenticated,
+            username: adminAuthRes.username,
+            role: adminAuthRes.role,
+            isDefaultPassword: adminAuthRes.is_default_password,
+          },
+        }
+        : {}),
       ...(bwRes
         ? {
           txKbps: bwRes.tx_kbps ?? state.txKbps,
@@ -389,6 +422,8 @@ function connectTelemetryWebSocket() {
               ...state.pingStream.slice(0, 49),
             ],
           });
+        } else if (msg.type === "admin_policy_updated") {
+          refreshAdminState().catch(() => {});
         }
       } catch {
         // Ignore malformed frame
@@ -643,9 +678,67 @@ export function dismissNotice() {
   setState({ statusNotice: null });
 }
 
+export async function refreshAdminState() {
+  try {
+    const [overview, auth, devRes] = await Promise.all([
+      netpulseApi.getAdminOverview(),
+      netpulseApi.getAdminAuthStatus(),
+      netpulseApi.getDevices(),
+    ]);
+    setState({
+      adminOverview: overview,
+      devices: devRes.devices,
+      adminAuth: {
+        authenticated: auth.authenticated,
+        username: auth.username,
+        role: auth.role,
+        isDefaultPassword: auth.is_default_password,
+      },
+    });
+  } catch {
+    // ignore transient poll failure
+  }
+}
+
+export async function unlockAdminSession(username: string, password: string) {
+  const res = await netpulseApi.adminLogin(username, password);
+  setStoredAdminToken(res.access_token);
+  setState({
+    adminAuth: {
+      authenticated: true,
+      username: res.user.username,
+      role: res.user.role,
+      isDefaultPassword: res.user.is_default_password,
+    },
+  });
+  await refreshAdminState();
+  postStatusNotice(
+    "success",
+    "Admin Controls Unlocked",
+    `Signed in as ${res.user.username} (${res.user.role}).`
+  );
+  return res;
+}
+
+export function lockAdminSession() {
+  setStoredAdminToken(null);
+  setState({
+    adminAuth: {
+      authenticated: false,
+      username: null,
+      role: null,
+      isDefaultPassword: state.adminAuth.isDefaultPassword,
+    },
+  });
+  postStatusNotice("info", "Admin Session Locked", "Network control actions are now locked.");
+}
+
 /** Stable, non-reactive actions object for components that only trigger updates. */
 export const netpulseActions = {
   refreshAllNetworkData,
+  refreshAdminState,
+  unlockAdminSession,
+  lockAdminSession,
   selectInterface,
   triggerScan,
   clearDiscoveredDevices,

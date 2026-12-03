@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from app.config import STORAGE_DIR, settings
 from app.database import get_database_status, init_db, switch_database_mode
-from app.routers import connectivity, discovery, packets, reports, security
+from app.routers import admin, connectivity, discovery, packets, reports, security
 from app.services.interface_detector import get_network_interfaces
 from app.services.platform_utils import find_wireshark_executable, is_npcap_installed
 from app.services.ws_manager import ws_manager
@@ -38,8 +38,8 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
     allow_credentials=False,
-    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-    allow_headers=["Content-Type", "Authorization", "Accept"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization", "Accept", "X-Admin-Token"],
 )
 
 app.include_router(discovery.router, prefix=settings.api_prefix)
@@ -47,6 +47,7 @@ app.include_router(connectivity.router, prefix=settings.api_prefix)
 app.include_router(packets.router, prefix=settings.api_prefix)
 app.include_router(security.router, prefix=settings.api_prefix)
 app.include_router(reports.router, prefix=settings.api_prefix)
+app.include_router(admin.router, prefix=settings.api_prefix)
 
 
 class DatabaseModeRequest(BaseModel):

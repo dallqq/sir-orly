@@ -1,6 +1,7 @@
 "use client";
 
 import { AlertDeliveryPanel } from "@/components/security/AlertDeliveryPanel";
+import { NetworkControlPanel } from "@/components/security/NetworkControlPanel";
 import { PostureSummaryHero } from "@/components/security/PostureSummaryHero";
 import { SecurityAdvisoryCard } from "@/components/security/SecurityAdvisoryCard";
 import {
@@ -15,6 +16,7 @@ import { SecurityAdvisoryCardSkeleton } from "@/components/ui/Skeleton";
 import { netpulseApi } from "@/lib/api";
 import {
   postStatusNotice,
+  refreshAdminState,
   refreshAllNetworkData,
   useNetPulseShallow,
 } from "@/store/useNetPulseStore";
@@ -22,14 +24,25 @@ import { AnimatePresence, motion } from "motion/react";
 import React, { useMemo, useState } from "react";
 
 export default function SecurityAdvisorPage() {
-  const { hasInitialLoaded, securityScore, securityGrade, securityAlerts, health } =
-    useNetPulseShallow((s) => ({
-      hasInitialLoaded: s.hasInitialLoaded,
-      securityScore: s.securityScore,
-      securityGrade: s.securityGrade,
-      securityAlerts: s.securityAlerts,
-      health: s.health,
-    }));
+  const {
+    hasInitialLoaded,
+    securityScore,
+    securityGrade,
+    securityAlerts,
+    health,
+    devices,
+    activeInterface,
+    adminAuth,
+  } = useNetPulseShallow((s) => ({
+    hasInitialLoaded: s.hasInitialLoaded,
+    securityScore: s.securityScore,
+    securityGrade: s.securityGrade,
+    securityAlerts: s.securityAlerts,
+    health: s.health,
+    devices: s.devices,
+    activeInterface: s.activeInterface,
+    adminAuth: s.adminAuth,
+  }));
 
   const [selectedCategory, setSelectedCategory] = useState<string>("ALL");
   const [selectedSeverity, setSelectedSeverity] = useState<string | null>(null);
@@ -98,6 +111,40 @@ export default function SecurityAdvisorPage() {
     setCopiedId(key);
     setTimeout(() => setCopiedId(""), 1800);
   };
+
+  const handleQuarantineHost = async (targetIp: string) => {
+    if (!adminAuth.authenticated) {
+      postStatusNotice(
+        "warning",
+        "Admin Unlock Required",
+        "Unlock Admin Controls in the Network & ISP Admin Control panel below to quarantine hosts."
+      );
+      return;
+    }
+    try {
+      const res = await netpulseApi.setDeviceAcl({
+        ip_address: targetIp,
+        acl_status: "QUARANTINED",
+        reason: "Quarantined from Security Advisory remediation",
+      });
+      await refreshAdminState();
+      postStatusNotice("success", "Host Quarantined", res.message || `Quarantined ${targetIp}.`);
+    } catch (err: unknown) {
+      postStatusNotice(
+        "error",
+        "Quarantine Failed",
+        err instanceof Error ? err.message : "Could not quarantine host."
+      );
+    }
+  };
+
+  const protectedIps = useMemo(() => {
+    const s = new Set<string>(["127.0.0.1", activeInterface.local_ip, activeInterface.gateway_ip]);
+    for (const d of devices) {
+      if (d.is_gateway || d.is_local_host) s.add(d.ip_address);
+    }
+    return s;
+  }, [devices, activeInterface.local_ip, activeInterface.gateway_ip]);
 
   if (!hasInitialLoaded) {
     return <SecurityPageSkeleton />;
@@ -238,6 +285,11 @@ export default function SecurityAdvisorPage() {
                   isCopied={copiedId === key}
                   onToggleExpand={() => toggleExpand(key)}
                   onCopyCommand={(cmd) => handleCopyCommand(key, cmd)}
+                  onQuarantineHost={
+                    alert.target_ip && !protectedIps.has(alert.target_ip)
+                      ? handleQuarantineHost
+                      : undefined
+                  }
                 />
               );
             })}
@@ -248,6 +300,10 @@ export default function SecurityAdvisorPage() {
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <AlertDeliveryPanel />
         <StorageModePanel health={health} />
+      </section>
+
+      <section>
+        <NetworkControlPanel />
       </section>
     </div>
   );

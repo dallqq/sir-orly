@@ -2,6 +2,7 @@
 from datetime import datetime, timezone
 from typing import Any
 from sqlmodel import Session, select
+from app.models.admin import AdminAccount, DeviceAdminPolicy
 from app.models.device import DiscoveredDevice
 from app.models.security import SecurityAlert
 from app.models.telemetry import HostQoSStats, PortScanResult
@@ -144,9 +145,12 @@ def evaluate_network_security(session: Session) -> dict[str, Any]:
     devices = session.exec(select(DiscoveredDevice)).all()
     qos_list = session.exec(select(HostQoSStats)).all()
     open_ports = session.exec(select(PortScanResult).where(PortScanResult.state == "OPEN")).all()
+    admin_policies = session.exec(select(DeviceAdminPolicy)).all()
+    admin_accounts = session.exec(select(AdminAccount)).all()
 
     qos_by_ip = {q.ip_address: q for q in qos_list}
     dev_by_ip = {d.ip_address: d for d in devices}
+    policy_by_ip = {p.ip_address: p for p in admin_policies}
 
     # Clear existing unresolved alerts to regenerate fresh deterministic evaluation
     existing_alerts = session.exec(select(SecurityAlert)).all()
@@ -215,22 +219,33 @@ def evaluate_network_security(session: Session) -> dict[str, Any]:
     unreachable_ips: set[str] = set()
     for d in devices:
         q = qos_by_ip.get(d.ip_address)
+        pol = policy_by_ip.get(d.ip_address)
         if not d.is_online or (q and q.packet_loss_pct >= 100.0):
             unreachable_ips.add(d.ip_address)
+            is_admin_blocked = bool(
+                pol and (pol.is_disconnected or pol.acl_status in ("BLACKLISTED", "QUARANTINED"))
+            )
             new_alerts.append(
                 SecurityAlert(
                     category="AVAILABILITY",
-                    severity="HIGH",
+                    severity="LOW" if is_admin_blocked else "HIGH",
                     target_ip=d.ip_address,
                     hostname=d.hostname,
-                    title=f"Unreachable Host Detected: {d.hostname} ({d.ip_address})",
+                    title=(
+                        f"Administratively Restricted Host Offline: {d.hostname} ({d.ip_address})"
+                        if is_admin_blocked
+                        else f"Unreachable Host Detected: {d.hostname} ({d.ip_address})"
+                    ),
                     description=(
-                        f"Device {d.ip_address} (MAC {d.mac_address}, {d.vendor}) failed connectivity probes "
-                        "(100% packet loss / OFFLINE status)."
+                        f"Device {d.ip_address} is offline and currently under active NetPulse admin policy "
+                        f"({pol.acl_status if pol and pol.acl_status != 'NONE' else 'DISCONNECTED'})."
+                        if is_admin_blocked
+                        else f"Device {d.ip_address} (MAC {d.mac_address}, {d.vendor}) failed connectivity probes (100% packet loss / OFFLINE status)."
                     ),
                     recommendation=(
-                        "Verify physical power and NIC link LEDs, flush stale ARP cache entries (`arp -d`), "
-                        "or check if Windows Defender Firewall is dropping inbound ICMPv4 Echo Requests."
+                        "Host offline state matches active Network Admin Control policy. Lift disconnect/blacklist in Discovery or Security if access should be restored."
+                        if is_admin_blocked
+                        else "Verify physical power and NIC link LEDs, flush stale ARP cache entries (`arp -d`), or check if Windows Defender Firewall is dropping inbound ICMPv4 Echo Requests."
                     ),
                     remediation_command=f"arp -a {d.ip_address} && ping -n 4 {d.ip_address}",
                     is_resolved=False,
@@ -385,6 +400,53 @@ def evaluate_network_security(session: Session) -> dict[str, Any]:
                     "audit local Administrator accounts, and require Multi-Factor Authentication (MFA)."
                 ),
                 remediation_command="net accounts /lockoutthreshold:5 /minpwlen:14 /maxpwage:90",
+                is_resolved=False,
+                created_at=now,
+            )
+        )
+
+    # Also flag any quarantined rogue devices & check NetPulse admin default password
+    for pol in admin_policies:
+        if pol.acl_status == "QUARANTINED":
+            h_obj = dev_by_ip.get(pol.ip_address)
+            h_name = pol.custom_alias or (h_obj.hostname if h_obj else pol.ip_address)
+            new_alerts.append(
+                SecurityAlert(
+                    category="FIREWALL",
+                    severity="HIGH",
+                    target_ip=pol.ip_address,
+                    hostname=h_name,
+                    title=f"Quarantined Rogue / Flagged Device: {h_name} ({pol.ip_address})",
+                    description=(
+                        f"Host {pol.ip_address} (MAC {pol.mac_address}) is currently QUARANTINED. "
+                        f"Reason: {pol.acl_reason or 'Flagged by admin or Rogue Auto-Quarantine'}."
+                    ),
+                    recommendation=(
+                        "Verify physical ownership of this device. If legitimate, move it to WHITELISTED in Network Control; "
+                        "otherwise keep it blocked or permanently BLACKLIST its MAC/IP on the gateway."
+                    ),
+                    remediation_command=pol.last_command_preview or f'/ip/firewall/address-list/print where address="{pol.ip_address}"',
+                    is_resolved=False,
+                    created_at=now,
+                )
+            )
+
+    if any(acc.is_default_password for acc in admin_accounts):
+        new_alerts.append(
+            SecurityAlert(
+                category="AUTHENTICATION",
+                severity="MEDIUM",
+                target_ip="NetPulse-Admin",
+                hostname="NetPulse Control Plane",
+                title="Default NetPulse Admin Password Still Active",
+                description=(
+                    "The local NetPulse Network Control administrator account is still using its initial default password."
+                ),
+                recommendation=(
+                    "Open the Network Control → Admin Auth tab on this page and rotate the administrator password "
+                    "to a strong unique passphrase (minimum 8 characters)."
+                ),
+                remediation_command="POST /api/v1/admin/auth/change-password",
                 is_resolved=False,
                 created_at=now,
             )

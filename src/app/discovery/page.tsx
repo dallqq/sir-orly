@@ -1,6 +1,7 @@
 "use client";
 
 import { InteractiveSubnetTopology } from "@/components/dashboard/TelemetryCharts";
+import { DeviceAdminControls } from "@/components/discovery/DeviceAdminControls";
 import {
   LanDeviceCard,
   SegmentedPillControl,
@@ -19,7 +20,6 @@ import {
   SkeletonTableRows,
   TopologySkeleton,
 } from "@/components/ui/Skeleton";
-import { DiscoveredDevice } from "@/lib/api";
 import { useNetPulseStore } from "@/store/useNetPulseStore";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
@@ -43,7 +43,7 @@ export default function NetworkDiscoveryPage() {
   const [customCidr, setCustomCidr] = useState<string>("");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [activeTab, setActiveTab] = useState<"cards" | "topology" | "table">("cards");
-  const [selectedNode, setSelectedNode] = useState<DiscoveredDevice | null>(null);
+  const [selectedIp, setSelectedIp] = useState<string | null>(null);
 
   const effectiveCidr =
     customCidr || (activeInterface.subnet_cidr !== "--" ? activeInterface.subnet_cidr : "");
@@ -57,7 +57,8 @@ export default function NetworkDiscoveryPage() {
         d.hostname.toLowerCase().includes(q) ||
         d.mac_address.toLowerCase().includes(q) ||
         d.vendor.toLowerCase().includes(q) ||
-        d.os_guess.toLowerCase().includes(q)
+        d.os_guess.toLowerCase().includes(q) ||
+        (d.admin_policy?.custom_alias || "").toLowerCase().includes(q)
     );
   }, [devices, searchQuery]);
 
@@ -65,7 +66,10 @@ export default function NetworkDiscoveryPage() {
     return <DiscoveryPageSkeleton />;
   }
 
-  const activeSelected = selectedNode || filteredDevices[0] || null;
+  const activeSelected =
+    (selectedIp ? devices.find((d) => d.ip_address === selectedIp) : null) ||
+    filteredDevices[0] ||
+    null;
 
   return (
     <div className="space-y-6">
@@ -119,8 +123,8 @@ export default function NetworkDiscoveryPage() {
               valueCls: "text-slate-900",
               sub:
                 activeInterface.first_usable_ip &&
-                activeInterface.last_usable_ip &&
-                activeInterface.first_usable_ip !== "--"
+                  activeInterface.last_usable_ip &&
+                  activeInterface.first_usable_ip !== "--"
                   ? `${activeInterface.first_usable_ip} – ${activeInterface.last_usable_ip}`
                   : "--",
               subMono: true,
@@ -141,7 +145,7 @@ export default function NetworkDiscoveryPage() {
               valueCls: "text-emerald-600",
               sub:
                 activeInterface.broadcast_address &&
-                activeInterface.broadcast_address !== "--"
+                  activeInterface.broadcast_address !== "--"
                   ? `Bcast: ${activeInterface.broadcast_address}`
                   : "--",
               subMono: true,
@@ -173,9 +177,8 @@ export default function NetworkDiscoveryPage() {
                 </div>
               </div>
               <div
-                className={`text-[10px] sm:text-[11px] text-slate-500 mt-1 truncate ${
-                  tile.subMono ? "font-typewriter" : ""
-                }`}
+                className={`text-[10px] sm:text-[11px] text-slate-500 mt-1 truncate ${tile.subMono ? "font-typewriter" : ""
+                  }`}
                 title={tile.sub}
               >
                 {tile.sub}
@@ -325,14 +328,14 @@ export default function NetworkDiscoveryPage() {
                   {filteredDevices.map((dev, idx) => {
                     const isFeatured =
                       activeSelected?.ip_address === dev.ip_address ||
-                      (!selectedNode && idx === 0);
+                      (!selectedIp && idx === 0);
                     return (
                       <LanDeviceCard
                         key={dev.ip_address}
                         index={idx}
                         device={dev}
                         featured={isFeatured}
-                        onSelect={(d) => setSelectedNode(d)}
+                        onSelect={(d) => setSelectedIp(d.ip_address)}
                       />
                     );
                   })}
@@ -382,9 +385,8 @@ export default function NetworkDiscoveryPage() {
                       <div className="py-2.5 flex justify-between">
                         <span className="text-slate-400 font-heading font-medium">Status</span>
                         <span
-                          className={`font-medium ${
-                            activeSelected.is_online ? "text-emerald-600" : "text-rose-600"
-                          }`}
+                          className={`font-medium ${activeSelected.is_online ? "text-emerald-600" : "text-rose-600"
+                            }`}
                         >
                           ● {activeSelected.is_online ? "Online" : "Offline"}
                         </span>
@@ -457,6 +459,8 @@ export default function NetworkDiscoveryPage() {
                         </Link>
                       </div>
                     </div>
+
+                    <DeviceAdminControls device={activeSelected} />
                   </motion.div>
                 ) : (
                   <motion.p
@@ -484,7 +488,7 @@ export default function NetworkDiscoveryPage() {
                   devices={devices}
                   localIp={activeInterface.local_ip}
                   gatewayIp={activeInterface.gateway_ip}
-                  onSelectDevice={(d) => setSelectedNode(d)}
+                  onSelectDevice={(d) => setSelectedIp(d.ip_address)}
                 />
               )}
             </div>
@@ -495,7 +499,10 @@ export default function NetworkDiscoveryPage() {
               {isScanning && devices.length === 0 ? (
                 <LanDeviceCardSkeleton featured />
               ) : activeSelected ? (
-                <LanDeviceCard device={activeSelected} featured={true} />
+                <>
+                  <LanDeviceCard device={activeSelected} featured={true} />
+                  <DeviceAdminControls device={activeSelected} />
+                </>
               ) : (
                 <p className="text-xs text-slate-400">
                   Click any router or workstation node in the topology map to inspect its Layer 2 MAC, Layer 3 IPv4, OUI vendor, and launch quick diagnostics.
@@ -554,15 +561,46 @@ export default function NetworkDiscoveryPage() {
                         className="hover:bg-slate-50/90 transition-colors duration-150"
                       >
                         <td className="py-3 px-2.5">
-                          <span
-                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-medium ${
-                              dev.is_online
-                                ? "bg-emerald-50 text-emerald-600 border border-emerald-200"
-                                : "bg-rose-50 text-rose-600 border border-rose-200"
-                            }`}
-                          >
-                            ● {dev.is_online ? "ONLINE" : "OFFLINE"}
-                          </span>
+                          <div className="flex flex-wrap items-center gap-1">
+                            <span
+                              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-medium ${
+                                dev.is_online
+                                  ? "bg-emerald-50 text-emerald-600 border border-emerald-200"
+                                  : "bg-rose-50 text-rose-600 border border-rose-200"
+                              }`}
+                            >
+                              ● {dev.is_online ? "ONLINE" : "OFFLINE"}
+                            </span>
+                            {dev.admin_policy?.is_disconnected && (
+                              <span className="px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[9px] font-medium">
+                                KICKED
+                              </span>
+                            )}
+                            {!dev.admin_policy?.is_disconnected &&
+                              dev.admin_policy?.acl_status &&
+                              dev.admin_policy.acl_status !== "NONE" && (
+                                <span
+                                  className={`px-1.5 py-0.5 rounded-full text-[9px] font-medium ${
+                                    dev.admin_policy.acl_status === "WHITELISTED"
+                                      ? "bg-emerald-100 text-emerald-700"
+                                      : dev.admin_policy.acl_status === "QUARANTINED"
+                                        ? "bg-amber-100 text-amber-800"
+                                        : "bg-rose-100 text-rose-700"
+                                  }`}
+                                >
+                                  {dev.admin_policy.acl_status === "WHITELISTED"
+                                    ? "WL"
+                                    : dev.admin_policy.acl_status === "QUARANTINED"
+                                      ? "QUAR"
+                                      : "BLK"}
+                                </span>
+                              )}
+                            {dev.admin_policy?.download_limit_kbps && (
+                              <span className="px-1.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[9px] font-medium">
+                                {(dev.admin_policy.download_limit_kbps / 1000).toFixed(0)}M
+                              </span>
+                            )}
+                          </div>
                         </td>
                         <td className="py-3 px-2.5 text-blue-600 font-medium">
                           {dev.ip_address || "--"}

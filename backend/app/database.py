@@ -40,10 +40,16 @@ def get_engine():
 
 def init_db() -> None:
     """Create all canonical SQLModel tables if they do not exist."""
-    from app.models import device, packet, security, telemetry  # noqa: F401
+    from app.models import admin, device, packet, security, telemetry  # noqa: F401
 
     with _db_lock:
         SQLModel.metadata.create_all(engine)
+
+    # Seed default admin account & singleton gateway config if missing
+    from app.services.admin_auth import ensure_default_admin_and_gateway
+
+    with Session(get_engine()) as session:
+        ensure_default_admin_and_gateway(session)
 
 
 def get_session() -> Generator[Session, None, None]:

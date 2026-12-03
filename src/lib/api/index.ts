@@ -12,7 +12,9 @@ export { connectivityApi } from "./connectivity";
 export { packetsApi } from "./packets";
 export { securityApi } from "./security";
 export { reportsApi } from "./reports";
+export { adminApi, getStoredAdminToken, setStoredAdminToken } from "./admin";
 
+import { adminApi } from "./admin";
 import { connectivityApi } from "./connectivity";
 import { discoveryApi } from "./discovery";
 import { packetsApi } from "./packets";
@@ -27,4 +29,5 @@ export const netpulseApi = {
   ...packetsApi,
   ...securityApi,
   ...reportsApi,
+  ...adminApi,
 };
