@@ -6,7 +6,6 @@ const tailwindLoaderPath = require.resolve("@tailwindcss/turbopack");
 
 const nextConfig: NextConfig = {
   output: "export",
-  distDir: "out",
   images: {
     unoptimized: true,
   },

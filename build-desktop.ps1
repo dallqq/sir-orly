@@ -79,6 +79,9 @@ if ($VerifyOnly) {
 if ($CargoCmd) {
     Write-Host "[*] Running 'npx tauri build' to produce .msi and .exe installers..." -ForegroundColor Green
     npx tauri build
+    if ($LASTEXITCODE -ne 0) {
+        throw "Tauri build failed with exit code $LASTEXITCODE."
+    }
     Write-Host "[+] Production installer generated in src-tauri/target/release/bundle/" -ForegroundColor Green
 } else {
     Write-Host "[!] Note: Rust/Cargo is not currently installed in PATH on this system." -ForegroundColor Yellow
