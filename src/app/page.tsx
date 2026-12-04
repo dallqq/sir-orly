@@ -136,8 +136,11 @@ export default function NocOverviewPage() {
             ? (avgLatency ?? 0)
             : (avgJitter ?? 0);
 
-  const activeGaugeUnit =
-    selectedFeatureMetric === "ping" || selectedFeatureMetric === "jitter"
+  const activeGaugeUnit = speedBenchmark.isRunning
+    ? speedBenchmark.phase === "PING"
+      ? "ms"
+      : "mbps"
+    : selectedFeatureMetric === "ping" || selectedFeatureMetric === "jitter"
       ? "ms"
       : "mbps";
 
@@ -291,7 +294,7 @@ export default function NocOverviewPage() {
             <MetricWaveCard
               index={3}
               title="Ping"
-              value={avgLatency !== null ? avgLatency : "--"}
+              value={avgLatency !== null ? avgLatency : speedBenchmark.pingMs > 0 ? speedBenchmark.pingMs : "--"}
               unit="ms"
               subtitle="RTT"
               featured={selectedFeatureMetric === "ping"}
@@ -301,7 +304,7 @@ export default function NocOverviewPage() {
             <MetricWaveCard
               index={4}
               title="Jitter"
-              value={avgJitter !== null ? avgJitter : "--"}
+              value={avgJitter !== null ? avgJitter : speedBenchmark.jitterMs > 0 ? speedBenchmark.jitterMs : "--"}
               unit="ms"
               subtitle="QoS"
               featured={selectedFeatureMetric === "jitter"}

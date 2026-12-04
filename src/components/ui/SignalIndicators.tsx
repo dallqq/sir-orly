@@ -18,9 +18,8 @@ export function SignalStrengthBars({
           <span
             key={idx}
             style={{ height: `${h}px` }}
-            className={`w-[3.5px] rounded-full transition-colors duration-300 ${
-              idx === 0 ? "bg-rose-500" : "bg-slate-200"
-            }`}
+            className={`w-[3.5px] rounded-full transition-colors duration-300 ${idx === 0 ? "bg-rose-500" : "bg-slate-200"
+              }`}
           />
         ))}
       </div>
@@ -44,9 +43,8 @@ export function SignalStrengthBars({
         <span
           key={idx}
           style={{ height: `${h}px` }}
-          className={`w-[3.5px] rounded-full transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-            idx < activeBars ? colorClass : "bg-slate-200"
-          }`}
+          className={`w-[3.5px] rounded-full transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${idx < activeBars ? colorClass : "bg-slate-200"
+            }`}
         />
       ))}
     </div>
@@ -89,9 +87,8 @@ export function PingTargetRow({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.28, delay: Math.min(index, 8) * 0.03, ease: EASE_OUT_EXPO }}
       onClick={onSelect}
-      className={`flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 py-3.5 px-4 transition-colors duration-200 ${
-        onSelect ? "cursor-pointer" : ""
-      } ${selected ? "bg-blue-50/85" : "hover:bg-slate-50/95"}`}
+      className={`flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 py-3.5 px-4 transition-colors duration-200 ${onSelect ? "cursor-pointer" : ""
+        } ${selected ? "bg-blue-50/85" : "hover:bg-slate-50/95"}`}
     >
       <div className="min-w-0 flex items-center gap-3">
         <span className="relative flex h-2.5 w-2.5 shrink-0">
@@ -99,9 +96,8 @@ export function PingTargetRow({
             <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400/40" />
           )}
           <span
-            className={`relative inline-flex w-2.5 h-2.5 rounded-full transition-colors duration-300 ${
-              isOnline ? "bg-emerald-500" : "bg-rose-500"
-            }`}
+            className={`relative inline-flex w-2.5 h-2.5 rounded-full transition-colors duration-300 ${isOnline ? "bg-emerald-500" : "bg-rose-500"
+              }`}
           />
         </span>
         <div className="min-w-0">

@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::thread;
 use std::time::Duration;
-use tauri::{Manager, RunEvent};
+use tauri::{Emitter, Manager, RunEvent};
 use tauri_plugin_shell::process::CommandChild;
 use tauri_plugin_shell::ShellExt;
 
@@ -177,21 +177,22 @@ fn save_exported_file(
     write_and_optionally_open(&app, &safe_filename, &data, open_after_save)
 }
 
-fn wait_for_backend_health() {
+fn wait_for_backend_health(app_handle: tauri::AppHandle) {
     let client = reqwest::blocking::Client::builder()
         .timeout(Duration::from_millis(500))
         .build()
         .unwrap();
 
     let health_url = "http://127.0.0.1:8000/api/v1/health";
-    for _ in 0..30 {
+    for _ in 0..80 {
         if let Ok(resp) = client.get(health_url).send() {
             if resp.status().is_success() {
                 println!("[+] Python FastAPI sidecar is healthy and accepting traffic!");
+                let _ = app_handle.emit("backend-ready", ());
                 return;
             }
         }
-        thread::sleep(Duration::from_millis(200));
+        thread::sleep(Duration::from_millis(250));
     }
     eprintln!("[!] Warning: Python FastAPI sidecar health check timed out.");
 }
@@ -228,9 +229,10 @@ fn main() {
                 }
             }
 
-            // Poll health endpoint in background thread
+            // Poll health endpoint in background thread and notify frontend when ready
+            let health_handle = app.handle().clone();
             thread::spawn(move || {
-                wait_for_backend_health();
+                wait_for_backend_health(health_handle);
             });
 
             Ok(())

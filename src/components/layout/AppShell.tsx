@@ -24,6 +24,23 @@ import {
   SIMPLE_ROUTE_INFO,
 } from "./Sidebar";
 
+function formatThroughput(kbps: number, isOnline: boolean): { value: string; unit: string } {
+  if (!isOnline) {
+    return { value: "--", unit: "kbps" };
+  }
+  const safe = Math.max(0, Number.isFinite(kbps) ? kbps : 0);
+  if (safe >= 1000) {
+    return { value: (safe / 1000).toFixed(1), unit: "Mbps" };
+  }
+  if (safe >= 10) {
+    return { value: Math.round(safe).toLocaleString(), unit: "kbps" };
+  }
+  if (safe > 0) {
+    return { value: safe.toFixed(1), unit: "kbps" };
+  }
+  return { value: "0", unit: "kbps" };
+}
+
 function LiveTelemetryPill() {
   const { apiOnline, hasInitialLoaded, wsConnected, txKbps, rxKbps } =
     useNetPulseShallow((s) => ({
@@ -33,6 +50,10 @@ function LiveTelemetryPill() {
       txKbps: s.txKbps,
       rxKbps: s.rxKbps,
     }));
+
+  const isLive = wsConnected || apiOnline;
+  const rxFmt = formatThroughput(rxKbps, isLive);
+  const txFmt = formatThroughput(txKbps, isLive);
 
   const statusText = wsConnected
     ? "LIVE 2s"
@@ -53,8 +74,8 @@ function LiveTelemetryPill() {
       >
         <SkeletonCircle size="w-2 h-2" />
         <Skeleton className="h-3 w-12 rounded-full" />
-        <span className="hidden xl:inline-block h-3 w-px bg-slate-200" />
-        <Skeleton className="hidden xl:block h-3 w-20 rounded-full" />
+        <span className="hidden lg:inline-block h-3 w-px bg-slate-200" />
+        <Skeleton className="hidden lg:block h-3 w-20 rounded-full" />
       </div>
     );
   }
@@ -64,7 +85,7 @@ function LiveTelemetryPill() {
       initial={{ opacity: 0, scale: 0.96 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={{ duration: 0.28, ease: EASE_OUT_EXPO }}
-      title={`Telemetry Status: ${statusText} · RX ${rxKbps.toLocaleString()} kbps · TX ${txKbps.toLocaleString()} kbps`}
+      title={`Telemetry Status: ${statusText} · Download ${rxFmt.value} ${rxFmt.unit} · Upload ${txFmt.value} ${txFmt.unit}`}
       className="hidden md:flex items-center gap-2.5 px-3 rounded-full bg-slate-50/90 border border-slate-200/90 text-xs font-mono h-9 shadow-2xs shrink-0"
     >
       <div className="flex items-center gap-1.5">
@@ -81,12 +102,12 @@ function LiveTelemetryPill() {
         </span>
       </div>
 
-      <span className="hidden xl:inline-block h-3 w-px bg-slate-200" />
+      <span className="hidden lg:inline-block h-3 w-px bg-slate-200" />
 
-      <div className="hidden xl:flex items-center gap-2 text-[11px] tabular-nums">
+      <div className="hidden lg:flex items-center gap-2 text-[11px] tabular-nums">
         <span
-          className="text-blue-600 font-medium flex items-center gap-0.5"
-          title="Inbound Rx Throughput"
+          className="text-blue-600 font-medium flex items-center gap-0.5 whitespace-nowrap"
+          title="Live Download (Rx) Throughput"
         >
           <svg
             className="w-3 h-3 shrink-0"
@@ -101,12 +122,12 @@ function LiveTelemetryPill() {
               strokeLinejoin="round"
             />
           </svg>
-          <span>{rxKbps > 0 ? rxKbps.toLocaleString() : "--"}</span>
-          <span className="text-[9px] text-slate-400 font-normal">kbps</span>
+          <span>{rxFmt.value}</span>
+          <span className="text-[9px] text-slate-400 font-normal">{rxFmt.unit}</span>
         </span>
         <span
-          className="text-slate-500 font-medium flex items-center gap-0.5"
-          title="Outbound Tx Throughput"
+          className="text-slate-600 font-medium flex items-center gap-0.5 whitespace-nowrap"
+          title="Live Upload (Tx) Throughput"
         >
           <svg
             className="w-3 h-3 shrink-0"
@@ -121,8 +142,8 @@ function LiveTelemetryPill() {
               strokeLinejoin="round"
             />
           </svg>
-          <span>{txKbps > 0 ? txKbps.toLocaleString() : "--"}</span>
-          <span className="text-[9px] text-slate-400 font-normal">kbps</span>
+          <span>{txFmt.value}</span>
+          <span className="text-[9px] text-slate-400 font-normal">{txFmt.unit}</span>
         </span>
       </div>
     </motion.div>
@@ -641,18 +662,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     </div>
                   )}
 
-                  {/* Mobile/Tablet live throughput readout (hidden in top bar on <xl) */}
-                  <div className="flex xl:hidden items-center justify-between text-[11px] font-mono bg-white border border-slate-200/80 rounded-xl px-3 py-1.5">
+                  {/* Mobile/Tablet live throughput readout (hidden in top bar on <lg) */}
+                  <div className="flex lg:hidden items-center justify-between text-[11px] font-mono bg-white border border-slate-200/80 rounded-xl px-3 py-1.5">
                     <span className="text-slate-500 font-heading font-medium truncate pr-2">
                       {currentRoute.label}
                     </span>
                     <div className="flex items-center gap-2.5 tabular-nums shrink-0">
-                      <span className="text-blue-600 font-semibold">
-                        ↓ {rxKbps > 0 ? rxKbps.toLocaleString() : "--"} kbps
-                      </span>
-                      <span className="text-slate-500 font-medium">
-                        ↑ {txKbps > 0 ? txKbps.toLocaleString() : "--"} kbps
-                      </span>
+                      {(() => {
+                        const isLive = wsConnected || apiOnline;
+                        const rx = formatThroughput(rxKbps, isLive);
+                        const tx = formatThroughput(txKbps, isLive);
+                        return (
+                          <>
+                            <span className="text-blue-600 font-semibold">
+                              ↓ {rx.value} {rx.unit}
+                            </span>
+                            <span className="text-slate-600 font-medium">
+                              ↑ {tx.value} {tx.unit}
+                            </span>
+                          </>
+                        );
+                      })()}
                     </div>
                   </div>
                 </div>

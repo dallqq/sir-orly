@@ -243,22 +243,48 @@ export default function SecurityAdvisorPage() {
             </p>
           </motion.div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {filteredAlerts.map((alert, idx) => {
-              const key = `${alert.category}-${alert.target_ip}-${idx}`;
-              return (
-                <SecurityAdvisoryCard
-                  key={key}
-                  index={idx}
-                  alert={alert}
-                  isExpanded={!!expandedCards[key]}
-                  isCopied={copiedId === key}
-                  onToggleExpand={() => toggleExpand(key)}
-                  onCopyCommand={(cmd) => handleCopyCommand(key, cmd)}
-                />
-              );
-            })}
-          </div>
+          <>
+            {/* Mobile single-column stack in exact severity order */}
+            <div className="flex flex-col gap-6 md:hidden">
+              {filteredAlerts.map((alert, idx) => {
+                const key = `${alert.category}-${alert.target_ip}-${idx}`;
+                return (
+                  <SecurityAdvisoryCard
+                    key={key}
+                    index={idx}
+                    alert={alert}
+                    isExpanded={!!expandedCards[key]}
+                    isCopied={copiedId === key}
+                    onToggleExpand={() => toggleExpand(key)}
+                    onCopyCommand={(cmd) => handleCopyCommand(key, cmd)}
+                  />
+                );
+              })}
+            </div>
+
+            {/* Desktop 2 independent columns so expanding a card only shifts its own column */}
+            <div className="hidden md:grid md:grid-cols-2 gap-6 items-start">
+              {[0, 1].map((colIdx) => (
+                <div key={colIdx} className="flex flex-col gap-6 min-w-0">
+                  {filteredAlerts.map((alert, idx) => {
+                    if (idx % 2 !== colIdx) return null;
+                    const key = `${alert.category}-${alert.target_ip}-${idx}`;
+                    return (
+                      <SecurityAdvisoryCard
+                        key={key}
+                        index={idx}
+                        alert={alert}
+                        isExpanded={!!expandedCards[key]}
+                        isCopied={copiedId === key}
+                        onToggleExpand={() => toggleExpand(key)}
+                        onCopyCommand={(cmd) => handleCopyCommand(key, cmd)}
+                      />
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
+          </>
         )}
       </section>
 

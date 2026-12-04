@@ -7,6 +7,7 @@ from app.database import get_session
 from app.models.telemetry import HostQoSStats, PortScanResult
 from app.services.ping_engine import ping_multiple_hosts
 from app.services.port_scanner import scan_host_ports
+from app.services.speedtest_engine import request_speedtest_cancel, run_real_speedtest
 
 router = APIRouter(prefix="/connectivity", tags=["Features 2, 3 & Bonus: Connectivity, Stats & Port Scanner"])
 
@@ -107,4 +108,17 @@ def get_host_ports(ip: str, session: Session = Depends(get_session)) -> dict[str
         "count": len(rows),
         "results": [r.model_dump(mode="json") for r in rows],
     }
+
+
+@router.post("/speedtest")
+async def execute_speedtest() -> dict[str, Any]:
+    """Run a real HTTP Download, Upload, and Ping/Jitter speed benchmark."""
+    return await run_real_speedtest()
+
+
+@router.post("/speedtest/stop")
+def stop_speedtest() -> dict[str, Any]:
+    """Cancel an in-flight speed test."""
+    stopped = request_speedtest_cancel()
+    return {"stopped": stopped}
 
