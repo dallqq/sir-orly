@@ -266,21 +266,21 @@ export function Sidebar({
                 <Image
                   src="/logo.svg"
                   alt="NetPulse Logo"
-                  width={30}
-                  height={16}
-                  className="h-4 w-[30px] object-contain shrink-0"
+                  width={109}
+                  height={24}
+                  className="h-[18px] w-auto object-contain shrink-0"
                 />
                 <span className="text-[10px] font-heading font-medium uppercase tracking-wider text-slate-400 truncate">
-                  {isSimple ? "Menu" : "Diagnostic Modules"}
+                  {isSimple ? "Menu" : "Modules"}
                 </span>
               </div>
             ) : (
               <Image
-                src="/logo.svg"
+                src="/logomark.svg"
                 alt="NetPulse"
-                width={30}
-                height={16}
-                className="h-4 w-[30px] mx-auto object-contain shrink-0"
+                width={28}
+                height={22}
+                className="h-[22px] w-auto mx-auto object-contain shrink-0"
               />
             )}
             <button

@@ -1,5 +1,6 @@
 "use client";
 
+import { BrandHorizontalLogo } from "@/components/ui/BrandLogo";
 import { ConnectionEdgeCaseBanner } from "@/components/layout/ConnectionEdgeCaseBanner";
 import {
   EASE_OUT_EXPO,
@@ -12,7 +13,7 @@ import {
   netpulseActions,
   useNetPulseShallow,
 } from "@/store/useNetPulseStore";
-import { AnimatePresence, MotionConfig, motion } from "motion/react";
+import { MotionConfig, motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -303,32 +304,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="noc-container h-[4.25rem] sm:h-20 flex items-center justify-between gap-2 sm:gap-3">
             {/* Left: Brand Identity */}
             <div className="flex items-center gap-2 sm:gap-3 min-w-0 shrink-0 md:w-[195px] lg:w-[205px] xl:w-[235px]">
-              <Link href="/" className="flex items-center gap-1.5 sm:gap-2.5 group select-none min-w-0">
-                <Image
-                  src="/logo.svg"
-                  alt="NetPulse Logo"
-                  width={53}
-                  height={28}
-                  priority
-                  className="h-5 w-[36px] sm:h-7 sm:w-[53px] object-contain shrink-0 group-hover:scale-105 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+              <Link href="/" className="flex items-center group select-none min-w-0">
+                <BrandHorizontalLogo
+                  width={155}
+                  height={34}
+                  eager
+                  className="hidden min-[440px]:block h-7 sm:h-8 md:h-[34px] w-auto object-contain object-left shrink-0 origin-left group-hover:scale-[1.02] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
                 />
-                <div className="flex flex-col justify-center min-w-0">
-                  <span className="font-heading font-bold tracking-tight text-slate-900 text-sm sm:text-base leading-none">
-                    NetPulse
-                  </span>
-                  <AnimatePresence mode="wait" initial={false}>
-                    <motion.div
-                      key={currentRoute.label}
-                      initial={{ opacity: 0, y: 3 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -3 }}
-                      transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
-                      className="text-[11px] font-heading font-medium text-slate-400 mt-1 leading-none hidden md:block truncate"
-                    >
-                      {currentRoute.label}
-                    </motion.div>
-                  </AnimatePresence>
-                </div>
+                <Image
+                  src="/logomark.svg"
+                  alt="NetPulse"
+                  width={35}
+                  height={28}
+                  loading="eager"
+                  className="block min-[440px]:hidden h-7 w-auto object-contain shrink-0 group-hover:scale-105 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                />
               </Link>
             </div>
 
