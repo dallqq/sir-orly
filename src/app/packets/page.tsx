@@ -1,6 +1,5 @@
 "use client";
 
-import { SimpleModeRouteGuard } from "@/components/simple/SimpleModeRouteGuard";
 import {
   EASE_OUT_EXPO,
   MotionCard,
@@ -19,7 +18,8 @@ import {
   PcapCaptureSession,
   netpulseApi,
 } from "@/lib/api";
-import { useNetPulseSelector, useNetPulseStore } from "@/store/useNetPulseStore";
+import { downloadFromApi } from "@/lib/download";
+import { useNetPulseStore } from "@/store/useNetPulseStore";
 import { AnimatePresence, motion } from "motion/react";
 import { useSearchParams } from "next/navigation";
 import React, { Suspense, useCallback, useEffect, useState } from "react";
@@ -94,7 +94,7 @@ function PacketsWorkspace() {
         setProtocolBreakdown(detail.protocol_breakdown);
         setSelectedPacket(detail.packets[0] || null);
       })
-      .catch(() => {})
+      .catch(() => { })
       .finally(() => {
         if (active) setLoadingInitial(false);
       });
@@ -225,14 +225,33 @@ function PacketsWorkspace() {
           <div className="grid grid-cols-1 min-[420px]:flex min-[420px]:flex-wrap items-center gap-2 w-full lg:w-auto">
             {activeSession && (
               <>
-                <a
-                  href={netpulseApi.getDownloadPcapUrl(activeSession.id)}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="np-press px-4 py-2 rounded-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-xs font-heading font-medium text-center"
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.96 }}
+                  transition={SPRING_SNAPPY}
+                  onClick={async () => {
+                    try {
+                      const downloaded = await downloadFromApi(
+                        netpulseApi.getDownloadPcapUrl(activeSession.id),
+                        `netpulse_capture_${activeSession.id}.pcap`
+                      );
+                      setStatusBanner(
+                        downloaded.savedPath
+                          ? `Saved capture to ${downloaded.savedPath}`
+                          : `Downloaded ${downloaded.filename}`
+                      );
+                    } catch (err: unknown) {
+                      const msg =
+                        err instanceof Error
+                          ? err.message
+                          : "Failed to download .pcap file.";
+                      setStatusBanner(msg);
+                    }
+                  }}
+                  className="np-press px-4 py-2 rounded-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-xs font-heading font-medium text-center cursor-pointer"
                 >
                   Download .pcap
-                </a>
+                </motion.button>
                 <motion.button
                   type="button"
                   whileTap={{ scale: 0.96 }}
@@ -280,11 +299,10 @@ function PacketsWorkspace() {
                   whileTap={{ scale: 0.94 }}
                   transition={SPRING_SNAPPY}
                   onClick={() => setBpfFilter(chip)}
-                  className={`px-3 py-1 rounded-full text-[11px] font-typewriter font-medium transition-colors duration-200 cursor-pointer whitespace-nowrap shrink-0 ${
-                    bpfFilter === chip
-                      ? "bg-[#141B2D] text-white shadow-2xs"
-                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                  }`}
+                  className={`px-3 py-1 rounded-full text-[11px] font-typewriter font-medium transition-colors duration-200 cursor-pointer whitespace-nowrap shrink-0 ${bpfFilter === chip
+                    ? "bg-[#141B2D] text-white shadow-2xs"
+                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                    }`}
                 >
                   {chip}
                 </motion.button>
@@ -426,64 +444,56 @@ function PacketsWorkspace() {
                     <tr
                       key={pkt.index}
                       onClick={() => setSelectedPacket(pkt)}
-                      className={`cursor-pointer transition-colors duration-150 ${
-                        isSelected
-                          ? "bg-blue-600 text-white"
-                          : "hover:bg-blue-50/60 text-slate-800"
-                      }`}
+                      className={`cursor-pointer transition-colors duration-150 ${isSelected
+                        ? "bg-blue-600 text-white"
+                        : "hover:bg-blue-50/60 text-slate-800"
+                        }`}
                     >
                       <td
-                        className={`py-2 px-3 font-medium tabular-nums ${
-                          isSelected ? "text-blue-100" : "text-slate-400"
-                        }`}
+                        className={`py-2 px-3 font-medium tabular-nums ${isSelected ? "text-blue-100" : "text-slate-400"
+                          }`}
                       >
                         {pkt.index}
                       </td>
                       <td
-                        className={`py-2 px-3 tabular-nums ${
-                          isSelected ? "text-blue-100" : "text-slate-500"
-                        }`}
+                        className={`py-2 px-3 tabular-nums ${isSelected ? "text-blue-100" : "text-slate-500"
+                          }`}
                       >
                         {pkt.timestamp}
                       </td>
                       <td
-                        className={`py-2 px-3 font-medium ${
-                          isSelected ? "text-white" : "text-blue-600"
-                        }`}
+                        className={`py-2 px-3 font-medium ${isSelected ? "text-white" : "text-blue-600"
+                          }`}
                       >
                         {pkt.src_ip}
                         {pkt.src_port ? `:${pkt.src_port}` : ""}
                       </td>
                       <td
-                        className={`py-2 px-3 font-medium ${
-                          isSelected ? "text-white" : "text-emerald-600"
-                        }`}
+                        className={`py-2 px-3 font-medium ${isSelected ? "text-white" : "text-emerald-600"
+                          }`}
                       >
                         {pkt.dst_ip}
                         {pkt.dst_port ? `:${pkt.dst_port}` : ""}
                       </td>
                       <td className="py-2 px-3">
                         <span
-                          className={`px-2 py-0.5 rounded-full border text-[10px] font-medium ${
-                            isSelected
-                              ? "bg-white/20 text-white border-white/30"
-                              : getProtocolBadgeClass(pkt.protocol)
-                          }`}
+                          className={`px-2 py-0.5 rounded-full border text-[10px] font-medium ${isSelected
+                            ? "bg-white/20 text-white border-white/30"
+                            : getProtocolBadgeClass(pkt.protocol)
+                            }`}
                         >
                           {pkt.protocol}
                         </span>
                       </td>
                       <td
-                        className={`py-2 px-3 tabular-nums ${
-                          isSelected ? "text-blue-100" : "text-slate-600"
-                        }`}
+                        className={`py-2 px-3 tabular-nums ${isSelected ? "text-blue-100" : "text-slate-600"
+                          }`}
                       >
                         {pkt.length} B
                       </td>
                       <td
-                        className={`py-2 px-3 truncate max-w-md font-sans ${
-                          isSelected ? "text-white font-medium" : "text-slate-600"
-                        }`}
+                        className={`py-2 px-3 truncate max-w-md font-sans ${isSelected ? "text-white font-medium" : "text-slate-600"
+                          }`}
                       >
                         {pkt.info}
                       </td>
@@ -552,9 +562,8 @@ function PacketsWorkspace() {
                         >
                           <span className="flex items-center gap-2 min-w-0 truncate">
                             <span
-                              className={`text-blue-600 inline-block shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                                isCollapsed ? "-rotate-90" : "rotate-0"
-                              }`}
+                              className={`text-blue-600 inline-block shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${isCollapsed ? "-rotate-90" : "rotate-0"
+                                }`}
                             >
                               ▾
                             </span>{" "}
@@ -637,17 +646,6 @@ function PacketsWorkspace() {
 }
 
 export default function PacketsPage() {
-  const uiMode = useNetPulseSelector((s) => s.uiMode);
-
-  if (uiMode === "simple") {
-    return (
-      <SimpleModeRouteGuard
-        toolName="Packet Inspector"
-        description="This page captures and inspects individual network packets for advanced troubleshooting."
-      />
-    );
-  }
-
   return (
     <Suspense fallback={<PacketsPageSkeleton />}>
       <PacketsWorkspace />

@@ -11,6 +11,8 @@ import {
 } from "@/components/ui/MotionPrimitives";
 import { ReportDocumentSkeleton } from "@/components/ui/PageSkeletons";
 import { netpulseApi } from "@/lib/api";
+import { downloadFromApi } from "@/lib/download";
+import { postStatusNotice } from "@/store/useNetPulseStore";
 import type { DiagnosticReportMeta } from "@/types/netpulse";
 import { motion } from "motion/react";
 import React from "react";
@@ -50,10 +52,27 @@ export function SimpleReportsView({
   onSelectReport: (id: number) => void;
   onGenerateAndDownloadPdf: () => void;
 }) {
-  const handleDownloadExistingPdf = () => {
+  const handleDownloadExistingPdf = async () => {
     if (!activeReport) return;
     if (apiOnline) {
-      window.open(netpulseApi.getReportPdfUrl(activeReport.id, "simple"), "_blank");
+      try {
+        const downloaded = await downloadFromApi(
+          netpulseApi.getReportPdfUrl(activeReport.id, "simple"),
+          `NetPulse_User_Summary_Report_${activeReport.id}.pdf`,
+          { openAfterSave: true }
+        );
+        postStatusNotice(
+          "success",
+          "PDF Report Downloaded",
+          downloaded.savedPath
+            ? `Saved to ${downloaded.savedPath} and opened.`
+            : `Downloaded ${downloaded.filename}.`
+        );
+      } catch (err: unknown) {
+        const msg =
+          err instanceof Error ? err.message : "Could not download the PDF report.";
+        postStatusNotice("error", "PDF Download Failed", msg);
+      }
     } else if (typeof window !== "undefined") {
       window.print();
     }

@@ -21,6 +21,7 @@ import {
 import { OverviewPageSkeleton } from "@/components/ui/PageSkeletons";
 import { LanDeviceCardSkeleton, PingRowSkeleton } from "@/components/ui/Skeleton";
 import { netpulseApi } from "@/lib/api";
+import { downloadFromApi } from "@/lib/download";
 import { useNetPulseStore } from "@/store/useNetPulseStore";
 import { motion } from "motion/react";
 import Link from "next/link";
@@ -93,11 +94,17 @@ export default function NocOverviewPage() {
     setGeneratingPdf(true);
     try {
       const res = await netpulseApi.generateReport();
-      window.open(netpulseApi.getReportPdfUrl(res.report.id), "_blank");
+      const downloaded = await downloadFromApi(
+        netpulseApi.getReportPdfUrl(res.report.id),
+        `NetPulse_Diagnostic_Report_${res.report.id}.pdf`,
+        { openAfterSave: true }
+      );
       postStatusNotice(
         "success",
         "Official PDF Report Generated",
-        `Compiled Diagnostic Report #${res.report.id}.`
+        downloaded.savedPath
+          ? `Saved to ${downloaded.savedPath}`
+          : `Compiled Diagnostic Report #${res.report.id}.`
       );
     } catch {
       postStatusNotice(

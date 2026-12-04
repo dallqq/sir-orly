@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/PageSkeletons";
 import { netpulseApi } from "@/lib/api";
 import type { ReportPdfMode } from "@/lib/api/reports";
+import { downloadFromApi, saveBlobFile } from "@/lib/download";
 import {
   postStatusNotice,
   useNetPulseShallow,
@@ -107,51 +108,87 @@ export default function DiagnosticReportsPage() {
     }
   };
 
-  const handleExportJson = () => {
+  const handleExportJson = async () => {
     if (!activeReport || !activePayload) return;
-    const blob = new Blob(
-      [JSON.stringify({ report: activeReport, payload: activePayload }, null, 2)],
-      { type: "application/json" }
-    );
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `NetPulse_Report_${activeReport.id}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
-  const handleExportCsvLocal = () => {
-    if (!activeReport || !activePayload) return;
-    if (apiOnline) {
-      window.open(netpulseApi.getReportCsvUrl(activeReport.id), "_blank");
-      return;
+    try {
+      const blob = new Blob(
+        [JSON.stringify({ report: activeReport, payload: activePayload }, null, 2)],
+        { type: "application/json" }
+      );
+      const saved = await saveBlobFile(
+        blob,
+        `NetPulse_Report_${activeReport.id}.json`
+      );
+      if (saved.savedPath) {
+        postStatusNotice("success", "JSON Report Saved", `Saved to ${saved.savedPath}`);
+      }
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Failed to export JSON report.";
+      postStatusNotice("error", "JSON Export Failed", msg);
     }
-    const rows = [
-      ["IP Address", "Hostname", "MAC Address", "Vendor", "Status", "RTT (ms)"],
-      ...(activePayload.devices_detected || []).map((d) => [
-        d.ip_address,
-        d.hostname,
-        d.mac_address,
-        d.vendor,
-        d.is_online ? "ONLINE" : "OFFLINE",
-        String(d.last_rtt_ms ?? ""),
-      ]),
-    ];
-    const csvContent = rows.map((r) => r.join(",")).join("\n");
-    const blob = new Blob([csvContent], { type: "text/csv" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `NetPulse_Report_${activeReport.id}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
   };
 
-  const handleDownloadPdf = () => {
+  const handleExportCsvLocal = async () => {
+    if (!activeReport || !activePayload) return;
+    try {
+      if (apiOnline) {
+        const downloaded = await downloadFromApi(
+          netpulseApi.getReportCsvUrl(activeReport.id),
+          `NetPulse_Report_${activeReport.id}.csv`
+        );
+        if (downloaded.savedPath) {
+          postStatusNotice("success", "CSV Report Saved", `Saved to ${downloaded.savedPath}`);
+        }
+        return;
+      }
+      const rows = [
+        ["IP Address", "Hostname", "MAC Address", "Vendor", "Status", "RTT (ms)"],
+        ...(activePayload.devices_detected || []).map((d) => [
+          d.ip_address,
+          d.hostname,
+          d.mac_address,
+          d.vendor,
+          d.is_online ? "ONLINE" : "OFFLINE",
+          String(d.last_rtt_ms ?? ""),
+        ]),
+      ];
+      const csvContent = rows.map((r) => r.join(",")).join("\n");
+      const blob = new Blob([csvContent], { type: "text/csv" });
+      const saved = await saveBlobFile(blob, `NetPulse_Report_${activeReport.id}.csv`);
+      if (saved.savedPath) {
+        postStatusNotice("success", "CSV Report Saved", `Saved to ${saved.savedPath}`);
+      }
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Failed to export CSV report.";
+      postStatusNotice("error", "CSV Export Failed", msg);
+    }
+  };
+
+  const handleDownloadPdf = async () => {
     if (!activeReport) return;
     if (apiOnline) {
-      window.open(netpulseApi.getReportPdfUrl(activeReport.id, reportMode), "_blank");
+      try {
+        const fallbackName =
+          reportMode === "simple"
+            ? `NetPulse_User_Summary_Report_${activeReport.id}.pdf`
+            : `NetPulse_Diagnostic_Report_${activeReport.id}.pdf`;
+        const downloaded = await downloadFromApi(
+          netpulseApi.getReportPdfUrl(activeReport.id, reportMode),
+          fallbackName,
+          { openAfterSave: true }
+        );
+        postStatusNotice(
+          "success",
+          "PDF Report Downloaded",
+          downloaded.savedPath
+            ? `Saved to ${downloaded.savedPath}`
+            : `Downloaded ${downloaded.filename}.`
+        );
+      } catch (err: unknown) {
+        const msg =
+          err instanceof Error ? err.message : "Failed to download PDF report.";
+        postStatusNotice("error", "PDF Download Failed", msg);
+      }
     } else if (typeof window !== "undefined") {
       window.print();
     }
@@ -165,15 +202,23 @@ export default function DiagnosticReportsPage() {
       setActivePayload(res.payload as ReportPayload);
       const list = await netpulseApi.getReports();
       setReports(list.reports);
+      let savedPath: string | undefined;
       if (apiOnline) {
-        window.open(netpulseApi.getReportPdfUrl(res.report.id, "simple"), "_blank");
+        const downloaded = await downloadFromApi(
+          netpulseApi.getReportPdfUrl(res.report.id, "simple"),
+          `NetPulse_User_Summary_Report_${res.report.id}.pdf`,
+          { openAfterSave: true }
+        );
+        savedPath = downloaded.savedPath;
       } else if (typeof window !== "undefined") {
         window.print();
       }
       postStatusNotice(
         "success",
         "Easy PDF Report Ready",
-        "Your plain-English Wi-Fi summary has been generated and opened."
+        savedPath
+          ? `Saved to ${savedPath} and opened.`
+          : "Your plain-English Wi-Fi summary has been generated and downloaded."
       );
     } catch (err: unknown) {
       const msg =

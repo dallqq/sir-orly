@@ -47,10 +47,21 @@ if (-not $SkipExport) {
 # Step 2: Compile FastAPI Sidecar with PyInstaller
 $SidecarPath = "$RootDir\src-tauri\bin\backend-x86_64-pc-windows-msvc.exe"
 if (-not $SkipSidecar) {
-    if ((Test-Path $SidecarPath) -and (-not $RebuildSidecar)) {
+    $NeedsSidecarRebuild = $RebuildSidecar -or (-not (Test-Path $SidecarPath))
+    if (-not $NeedsSidecarRebuild) {
+        $sidecarTime = (Get-Item $SidecarPath).LastWriteTimeUtc
+        $newestBackendSource = Get-ChildItem -Path "$BackendDir\app", "$BackendDir\sidecar_main.py" -Recurse -File -Filter "*.py" -ErrorAction SilentlyContinue |
+            Sort-Object LastWriteTimeUtc -Descending |
+            Select-Object -First 1
+        if ($newestBackendSource -and ($newestBackendSource.LastWriteTimeUtc -gt $sidecarTime)) {
+            Write-Host "`n[Step 2/3] Backend source ($($newestBackendSource.Name)) is newer than frozen sidecar — triggering rebuild..." -ForegroundColor Yellow
+            $NeedsSidecarRebuild = $true
+        }
+    }
+    if (-not $NeedsSidecarRebuild) {
         $sidecarSizeMb = [math]::Round((Get-Item $SidecarPath).Length / 1MB, 2)
         Write-Host "`n[Step 2/3] Using existing frozen sidecar: $SidecarPath ($sidecarSizeMb MB)" -ForegroundColor Green
-        Write-Host "          (Pass -RebuildSidecar to trigger full PyInstaller recompilation)" -ForegroundColor Gray
+        Write-Host "          (Pass -RebuildSidecar to force PyInstaller recompilation)" -ForegroundColor Gray
     } else {
         Write-Host "`n[Step 2/3] Freezing FastAPI sidecar into src-tauri/bin/ via PyInstaller..." -ForegroundColor Green
         if (-not (Test-Path $VenvPython)) {

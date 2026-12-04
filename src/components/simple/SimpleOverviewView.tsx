@@ -7,6 +7,7 @@ import {
   SPRING_SNAPPY,
 } from "@/components/ui/MotionPrimitives";
 import { netpulseApi } from "@/lib/api";
+import { downloadFromApi } from "@/lib/download";
 import {
   classifySafety,
   getNetworkHealthVerdict,
@@ -126,11 +127,17 @@ export function SimpleOverviewView() {
     setGeneratingPdf(true);
     try {
       const res = await netpulseApi.generateReport("My Wi-Fi Health Summary");
-      window.open(netpulseApi.getReportPdfUrl(res.report.id, "simple"), "_blank");
+      const downloaded = await downloadFromApi(
+        netpulseApi.getReportPdfUrl(res.report.id, "simple"),
+        `NetPulse_User_Summary_Report_${res.report.id}.pdf`,
+        { openAfterSave: true }
+      );
       postStatusNotice(
         "success",
         "Easy PDF Report Ready",
-        "Your plain-English Wi-Fi report has been opened in a new tab."
+        downloaded.savedPath
+          ? `Saved to ${downloaded.savedPath} and opened.`
+          : "Your plain-English Wi-Fi report has been downloaded."
       );
     } catch {
       postStatusNotice(
