@@ -54,7 +54,7 @@ if (-not $SkipSidecar) {
             Sort-Object LastWriteTimeUtc -Descending |
             Select-Object -First 1
         if ($newestBackendSource -and ($newestBackendSource.LastWriteTimeUtc -gt $sidecarTime)) {
-            Write-Host "`n[Step 2/3] Backend source ($($newestBackendSource.Name)) is newer than frozen sidecar — triggering rebuild..." -ForegroundColor Yellow
+            Write-Host "`n[Step 2/3] Backend source ($($newestBackendSource.Name)) is newer than frozen sidecar - triggering rebuild..." -ForegroundColor Yellow
             $NeedsSidecarRebuild = $true
         }
     }
