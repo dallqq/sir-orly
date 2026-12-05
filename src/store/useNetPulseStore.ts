@@ -185,130 +185,179 @@ export function postStatusNotice(
 }
 
 let wsInstance: WebSocket | null = null;
+let wsReconnectTimer: ReturnType<typeof setTimeout> | null = null;
+let apiReconnectTimer: ReturnType<typeof setTimeout> | null = null;
+let bwFallbackTimer: ReturnType<typeof setInterval> | null = null;
+let refreshInFlight: Promise<void> | null = null;
+let bootGraceUntil = 0;
 let initialized = false;
-let benchmarkTimer: ReturnType<typeof setInterval> | null = null;
+let speedtestAbortController: AbortController | null = null;
+
+function scheduleApiReconnect() {
+  if (typeof window === "undefined" || state.apiOnline || apiReconnectTimer) {
+    return;
+  }
+  const withinGrace = Date.now() < bootGraceUntil;
+  const delayMs = withinGrace ? 1000 : 3000;
+  apiReconnectTimer = setTimeout(() => {
+    apiReconnectTimer = null;
+    if (!state.apiOnline && state.browserOnline) {
+      void refreshAllNetworkData();
+    }
+  }, delayMs);
+}
+
+function clearApiReconnect() {
+  if (apiReconnectTimer) {
+    clearTimeout(apiReconnectTimer);
+    apiReconnectTimer = null;
+  }
+}
 
 export async function refreshAllNetworkData(
   preferredNic?: string,
   showToastOnSuccess = false
 ) {
-  setState({ isCheckingApi: true });
-  try {
-    const [
-      healthRes,
-      ifaceRes,
-      devRes,
-      statsRes,
-      secRes,
-      pktSessionsRes,
-      bwRes,
-    ] = await Promise.all([
-      netpulseApi.getHealth(),
-      netpulseApi.getInterfaces(preferredNic),
-      netpulseApi.getDevices(),
-      netpulseApi.getNetworkStats(),
-      netpulseApi.getSecurityRecommendations(),
-      netpulseApi.getPacketSessions().catch(() => null),
-      netpulseApi.getBandwidth().catch(() => null),
-    ]);
-
-    let latestProtocolBreakdown: Record<string, number> = {};
-    if (pktSessionsRes && pktSessionsRes.sessions.length > 0) {
-      const latest = pktSessionsRes.sessions[0];
-      try {
-        const parsed = JSON.parse(latest.protocol_breakdown_json || "{}");
-        if (parsed && typeof parsed === "object") {
-          latestProtocolBreakdown = parsed as Record<string, number>;
-        }
-      } catch {
-        latestProtocolBreakdown = {};
-      }
-    }
-
-    const activeNic = ifaceRes.active_interface;
-    const isWanReachable =
-      healthRes.network_status?.internet_reachable ??
-      ifaceRes.internet_reachable ??
-      !activeNic.local_ip.startsWith("127.");
-
-    const validStats = statsRes.stats.filter((s) => s.avg_latency_ms > 0);
-    const avgPing =
-      validStats.length > 0
-        ? Math.round(
-          validStats.reduce((a, b) => a + b.avg_latency_ms, 0) / validStats.length
-        )
-        : 0;
-    const avgJitter =
-      validStats.length > 0
-        ? Math.round(
-          validStats.reduce((a, b) => a + b.jitter_ms, 0) / validStats.length
-        )
-        : 0;
-
-    setState({
-      apiOnline: true,
-      isCheckingApi: false,
-      hasInitialLoaded: true,
-      internetReachable: Boolean(isWanReachable && state.browserOnline),
-      lastSyncAt: new Date().toLocaleTimeString([], {
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
-      }),
-      health: healthRes,
-      activeInterface: activeNic,
-      interfaces: ifaceRes.interfaces,
-      devices: devRes.devices,
-      qosStats: statsRes.stats,
-      securityScore: secRes.security_score,
-      securityGrade: secRes.security_grade,
-      securityAlerts: secRes.recommendations,
-      latestProtocolBreakdown,
-      ...(bwRes
-        ? {
-          txKbps: bwRes.tx_kbps ?? state.txKbps,
-          rxKbps: bwRes.rx_kbps ?? state.rxKbps,
-          totalMbSent: bwRes.total_mb_sent ?? state.totalMbSent,
-          totalMbRecv: bwRes.total_mb_recv ?? state.totalMbRecv,
-        }
-        : {}),
-      speedBenchmark: {
-        ...state.speedBenchmark,
-        pingMs: avgPing,
-        jitterMs: avgJitter,
-        serverName:
-          activeNic.interface_name !== "--"
-            ? `NETPULSE · ${activeNic.interface_name.toUpperCase()}`
-            : "--",
-        locationLabel:
-          activeNic.local_ip !== "--"
-            ? `${activeNic.local_ip} (${activeNic.subnet_cidr})`
-            : "--",
-      },
-    });
-
-    if (showToastOnSuccess) {
-      postStatusNotice(
-        "success",
-        "Connected to Python FastAPI Backend",
-        `Synchronized live telemetry on ${activeNic.interface_name} (${activeNic.local_ip}).`
-      );
-    }
-  } catch {
-    setState({
-      apiOnline: false,
-      isCheckingApi: false,
-      hasInitialLoaded: true,
-      wsConnected: false,
-    });
-    if (showToastOnSuccess) {
-      postStatusNotice(
-        "warning",
-        "Backend API Unreachable (Port 8000)",
-        "FastAPI backend is offline. Start backend on port 8000 for live network telemetry."
-      );
-    }
+  if (refreshInFlight && !preferredNic && !showToastOnSuccess) {
+    return refreshInFlight;
   }
+
+  const task = (async () => {
+    setState({ isCheckingApi: true });
+    try {
+      const [
+        healthRes,
+        ifaceRes,
+        devRes,
+        statsRes,
+        secRes,
+        pktSessionsRes,
+        bwRes,
+      ] = await Promise.all([
+        netpulseApi.getHealth(),
+        netpulseApi.getInterfaces(preferredNic),
+        netpulseApi.getDevices(),
+        netpulseApi.getNetworkStats(),
+        netpulseApi.getSecurityRecommendations(),
+        netpulseApi.getPacketSessions().catch(() => null),
+        netpulseApi.getBandwidth().catch(() => null),
+      ]);
+
+      clearApiReconnect();
+
+      let latestProtocolBreakdown: Record<string, number> = {};
+      if (pktSessionsRes && pktSessionsRes.sessions.length > 0) {
+        const latest = pktSessionsRes.sessions[0];
+        try {
+          const parsed = JSON.parse(latest.protocol_breakdown_json || "{}");
+          if (parsed && typeof parsed === "object") {
+            latestProtocolBreakdown = parsed as Record<string, number>;
+          }
+        } catch {
+          latestProtocolBreakdown = {};
+        }
+      }
+
+      const activeNic = ifaceRes.active_interface;
+      const isWanReachable =
+        healthRes.network_status?.internet_reachable ??
+        ifaceRes.internet_reachable ??
+        !activeNic.local_ip.startsWith("127.");
+
+      const validStats = statsRes.stats.filter((s) => s.avg_latency_ms > 0);
+      const avgPing =
+        validStats.length > 0
+          ? Math.round(
+            validStats.reduce((a, b) => a + b.avg_latency_ms, 0) / validStats.length
+          )
+          : 0;
+      const avgJitter =
+        validStats.length > 0
+          ? Math.round(
+            validStats.reduce((a, b) => a + b.jitter_ms, 0) / validStats.length
+          )
+          : 0;
+
+      setState({
+        apiOnline: true,
+        isCheckingApi: false,
+        hasInitialLoaded: true,
+        internetReachable: Boolean(isWanReachable && state.browserOnline),
+        lastSyncAt: new Date().toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+        }),
+        health: healthRes,
+        activeInterface: activeNic,
+        interfaces: ifaceRes.interfaces,
+        devices: devRes.devices,
+        qosStats: statsRes.stats,
+        securityScore: secRes.security_score,
+        securityGrade: secRes.security_grade,
+        securityAlerts: secRes.recommendations,
+        latestProtocolBreakdown,
+        ...(bwRes
+          ? {
+            txKbps: bwRes.tx_kbps ?? state.txKbps,
+            rxKbps: bwRes.rx_kbps ?? state.rxKbps,
+            totalMbSent: bwRes.total_mb_sent ?? state.totalMbSent,
+            totalMbRecv: bwRes.total_mb_recv ?? state.totalMbRecv,
+          }
+          : {}),
+        speedBenchmark: {
+          ...state.speedBenchmark,
+          pingMs: state.speedBenchmark.phase === "COMPLETE" && state.speedBenchmark.pingMs > 0
+            ? state.speedBenchmark.pingMs
+            : avgPing,
+          jitterMs: state.speedBenchmark.phase === "COMPLETE" && state.speedBenchmark.jitterMs > 0
+            ? state.speedBenchmark.jitterMs
+            : avgJitter,
+          serverName:
+            activeNic.interface_name !== "--"
+              ? `NETPULSE · ${activeNic.interface_name.toUpperCase()}`
+              : "--",
+          locationLabel:
+            activeNic.local_ip !== "--"
+              ? `${activeNic.local_ip} (${activeNic.subnet_cidr})`
+              : "--",
+        },
+      });
+
+      if (!wsInstance) {
+        connectTelemetryWebSocket();
+      }
+
+      if (showToastOnSuccess) {
+        postStatusNotice(
+          "success",
+          "Connected to Python FastAPI Backend",
+          `Synchronized live telemetry on ${activeNic.interface_name} (${activeNic.local_ip}).`
+        );
+      }
+    } catch {
+      const stillBooting = !state.hasInitialLoaded && Date.now() < bootGraceUntil;
+      setState({
+        apiOnline: false,
+        isCheckingApi: stillBooting,
+        hasInitialLoaded: stillBooting ? false : true,
+        wsConnected: false,
+      });
+      if (showToastOnSuccess) {
+        postStatusNotice(
+          "warning",
+          "Backend API Unreachable (Port 8000)",
+          "FastAPI backend is offline. Start backend on port 8000 for live network telemetry."
+        );
+      }
+      scheduleApiReconnect();
+    } finally {
+      refreshInFlight = null;
+    }
+  })();
+
+  refreshInFlight = task;
+  return task;
 }
 
 function connectTelemetryWebSocket() {
@@ -319,7 +368,12 @@ function connectTelemetryWebSocket() {
     wsInstance = ws;
 
     ws.onopen = () => {
+      const needsHydration = !state.apiOnline || !state.health;
+      clearApiReconnect();
       setState({ wsConnected: true, apiOnline: true, isCheckingApi: false });
+      if (needsHydration) {
+        void refreshAllNetworkData();
+      }
     };
 
     ws.onmessage = (event) => {
@@ -370,6 +424,10 @@ function connectTelemetryWebSocket() {
           const liveRxMbps = Number(((bw.rx_kbps || 0) / 1000).toFixed(2));
           const liveTxMbps = Number(((bw.tx_kbps || 0) / 1000).toFixed(2));
 
+          const preserveBenchmark =
+            state.speedBenchmark.isRunning ||
+            state.speedBenchmark.phase === "COMPLETE";
+
           setState({
             txKbps: bw.tx_kbps ?? state.txKbps,
             rxKbps: bw.rx_kbps ?? state.rxKbps,
@@ -377,7 +435,7 @@ function connectTelemetryWebSocket() {
             totalMbRecv: bw.total_mb_recv ?? state.totalMbRecv,
             lastSyncAt: nowStr,
             telemetrySeries: [...state.telemetrySeries.slice(-23), nextPoint],
-            speedBenchmark: state.speedBenchmark.isRunning
+            speedBenchmark: preserveBenchmark
               ? state.speedBenchmark
               : {
                 ...state.speedBenchmark,
@@ -387,6 +445,44 @@ function connectTelemetryWebSocket() {
                 pingMs: Math.round(summary.avg_latency_ms || 0),
                 jitterMs: Math.round(avgJitter),
               },
+          });
+        } else if (msg.type === "speedtest_progress" && msg.data) {
+          const d = msg.data;
+          const phase = String(d.phase || state.speedBenchmark.phase) as SpeedBenchmarkState["phase"];
+          setState({
+            speedBenchmark: {
+              ...state.speedBenchmark,
+              isRunning: phase !== "COMPLETE" && phase !== "IDLE",
+              phase,
+              progressPct:
+                typeof d.progress_pct === "number"
+                  ? d.progress_pct
+                  : state.speedBenchmark.progressPct,
+              gaugeValue:
+                typeof d.gauge_value === "number"
+                  ? d.gauge_value
+                  : state.speedBenchmark.gaugeValue,
+              downloadMbps:
+                typeof d.download_mbps === "number"
+                  ? d.download_mbps
+                  : state.speedBenchmark.downloadMbps,
+              uploadMbps:
+                typeof d.upload_mbps === "number"
+                  ? d.upload_mbps
+                  : state.speedBenchmark.uploadMbps,
+              pingMs:
+                typeof d.ping_ms === "number"
+                  ? Math.round(d.ping_ms)
+                  : state.speedBenchmark.pingMs,
+              jitterMs:
+                typeof d.jitter_ms === "number"
+                  ? Math.round(d.jitter_ms)
+                  : state.speedBenchmark.jitterMs,
+              serverName:
+                typeof d.server_name === "string" && d.server_name
+                  ? d.server_name
+                  : state.speedBenchmark.serverName,
+            },
           });
         } else if (msg.type === "scan_progress" && msg.data) {
           const pct = Number(msg.data.progress_pct || 0);
@@ -411,9 +507,13 @@ function connectTelemetryWebSocket() {
     ws.onclose = () => {
       wsInstance = null;
       setState({ wsConnected: false });
-      setTimeout(() => {
-        if (typeof window !== "undefined") connectTelemetryWebSocket();
-      }, 4000);
+      if (!wsReconnectTimer && typeof window !== "undefined") {
+        const delayMs = !state.apiOnline || Date.now() < bootGraceUntil ? 1200 : 3000;
+        wsReconnectTimer = setTimeout(() => {
+          wsReconnectTimer = null;
+          if (typeof window !== "undefined") connectTelemetryWebSocket();
+        }, delayMs);
+      }
     };
 
     ws.onerror = () => {
@@ -427,6 +527,7 @@ function connectTelemetryWebSocket() {
 function ensureStoreInitialized() {
   if (initialized || typeof window === "undefined") return;
   initialized = true;
+  bootGraceUntil = Date.now() + 18000;
 
   let persistedMode: UiMode = "simple";
   try {
@@ -462,8 +563,44 @@ function ensureStoreInitialized() {
   window.addEventListener("online", handleOnline);
   window.addEventListener("offline", handleOffline);
 
-  refreshAllNetworkData();
+  // If running inside Tauri desktop, immediately sync when sidecar emits backend-ready
+  const tauriGlobal = (window as unknown as {
+    __TAURI__?: {
+      event?: {
+        listen?: (event: string, cb: () => void) => Promise<unknown>;
+      };
+    };
+  }).__TAURI__;
+  if (tauriGlobal?.event?.listen) {
+    void tauriGlobal.event.listen("backend-ready", () => {
+      void refreshAllNetworkData();
+      if (!wsInstance) {
+        connectTelemetryWebSocket();
+      }
+    });
+  }
+
+  void refreshAllNetworkData();
   connectTelemetryWebSocket();
+
+  // Fallback bandwidth polling when REST API is online but WS is reconnecting
+  if (!bwFallbackTimer) {
+    bwFallbackTimer = setInterval(() => {
+      if (state.apiOnline && !state.wsConnected) {
+        netpulseApi
+          .getBandwidth()
+          .then((bw) => {
+            setState({
+              txKbps: bw.tx_kbps ?? state.txKbps,
+              rxKbps: bw.rx_kbps ?? state.rxKbps,
+              totalMbSent: bw.total_mb_sent ?? state.totalMbSent,
+              totalMbRecv: bw.total_mb_recv ?? state.totalMbRecv,
+            });
+          })
+          .catch(() => {});
+      }
+    }, 2500);
+  }
 }
 
 export async function selectInterface(ifaceName: string) {
@@ -500,137 +637,96 @@ export async function triggerScan(
 }
 
 export async function runSpeedBenchmark() {
-  if (benchmarkTimer) {
-    clearInterval(benchmarkTimer);
-    benchmarkTimer = null;
+  if (speedtestAbortController) {
+    speedtestAbortController.abort();
+    speedtestAbortController = null;
   }
+
+  const controller = new AbortController();
+  speedtestAbortController = controller;
 
   setState({
     speedBenchmark: {
       ...state.speedBenchmark,
       isRunning: true,
       phase: "PING",
-      progressPct: 10,
+      progressPct: 5,
       gaugeValue: 0,
+      downloadMbps: 0,
+      uploadMbps: 0,
     },
   });
 
-  const targetHost =
-    state.activeInterface.gateway_ip && state.activeInterface.gateway_ip !== "--"
-      ? state.activeInterface.gateway_ip
-      : state.activeInterface.local_ip && state.activeInterface.local_ip !== "--"
-        ? state.activeInterface.local_ip
-        : "127.0.0.1";
-
-  let pingMsVal = 0;
-  let jitterMsVal = 0;
   try {
-    const res = await netpulseApi.runPing({
-      targets: targetHost,
-      count: 4,
-      packet_size: 64,
-      protocol: "auto",
+    const res = await netpulseApi.runSpeedTest(controller.signal);
+    if (controller.signal.aborted || res.status === "CANCELLED") {
+      return;
+    }
+
+    const dl = Number((res.download_mbps || 0).toFixed(2));
+    const ul = Number((res.upload_mbps || 0).toFixed(2));
+    const ping = Math.round(res.ping_ms || 0);
+    const jitter = Math.round(res.jitter_ms || 0);
+
+    setState({
+      speedBenchmark: {
+        ...state.speedBenchmark,
+        isRunning: false,
+        phase: "COMPLETE",
+        progressPct: 100,
+        gaugeValue: dl,
+        downloadMbps: dl,
+        uploadMbps: ul,
+        pingMs: ping,
+        jitterMs: jitter,
+        serverName:
+          res.server_name && res.server_name !== "Offline"
+            ? res.server_name
+            : state.speedBenchmark.serverName,
+      },
     });
-    const first = res.results?.[0];
-    if (first && first.avg_latency_ms > 0) {
-      pingMsVal = Math.round(first.avg_latency_ms);
-      jitterMsVal = Math.round(first.jitter_ms || 0);
-    }
-  } catch {
-    // Keep real 0 or previous
-  }
 
-  let tick = 0;
-  let maxDl = 0;
-  let maxUl = 0;
-
-  benchmarkTimer = setInterval(() => {
-    tick += 1;
-    const pct = Math.min(100, tick * 10);
-    if (!state.wsConnected) {
-      netpulseApi
-        .getBandwidth()
-        .then((bw) => {
-          setState({
-            txKbps: bw.tx_kbps ?? state.txKbps,
-            rxKbps: bw.rx_kbps ?? state.rxKbps,
-            totalMbSent: bw.total_mb_sent ?? state.totalMbSent,
-            totalMbRecv: bw.total_mb_recv ?? state.totalMbRecv,
-          });
-        })
-        .catch(() => { });
-    }
-    const currentRxMbps = Number(((state.rxKbps || 0) / 1000).toFixed(2));
-    const currentTxMbps = Number(((state.txKbps || 0) / 1000).toFixed(2));
-    maxDl = Math.max(maxDl, currentRxMbps);
-    maxUl = Math.max(maxUl, currentTxMbps);
-
-    if (pct <= 30) {
-      setState({
-        speedBenchmark: {
-          ...state.speedBenchmark,
-          isRunning: true,
-          phase: "PING",
-          progressPct: pct,
-          gaugeValue: pingMsVal,
-          pingMs: pingMsVal,
-          jitterMs: jitterMsVal,
-        },
-      });
-    } else if (pct <= 70) {
-      setState({
-        speedBenchmark: {
-          ...state.speedBenchmark,
-          isRunning: true,
-          phase: "DOWNLOAD",
-          progressPct: pct,
-          gaugeValue: currentRxMbps,
-          downloadMbps: maxDl,
-        },
-      });
-    } else if (pct < 100) {
-      setState({
-        speedBenchmark: {
-          ...state.speedBenchmark,
-          isRunning: true,
-          phase: "UPLOAD",
-          progressPct: pct,
-          gaugeValue: currentTxMbps,
-          uploadMbps: maxUl,
-        },
-      });
+    if (res.status === "OFFLINE" || (dl === 0 && ul === 0)) {
+      postStatusNotice(
+        "warning",
+        "Speed Test Offline",
+        "Unable to reach internet speed test servers. Check your internet connection and try again."
+      );
     } else {
-      if (benchmarkTimer) {
-        clearInterval(benchmarkTimer);
-        benchmarkTimer = null;
-      }
-      setState({
-        speedBenchmark: {
-          ...state.speedBenchmark,
-          isRunning: false,
-          phase: "COMPLETE",
-          progressPct: 100,
-          gaugeValue: maxDl,
-          downloadMbps: maxDl,
-          uploadMbps: maxUl,
-          pingMs: pingMsVal,
-          jitterMs: jitterMsVal,
-        },
-      });
       postStatusNotice(
         "success",
         "Speed & QoS Benchmark Complete",
-        `Throughput: ${maxDl} Mbps down / ${maxUl} Mbps up · Ping: ${pingMsVal} ms`
+        `Throughput: ${dl} Mbps down / ${ul} Mbps up · Ping: ${ping} ms`
       );
     }
-  }, 200);
+  } catch (err: unknown) {
+    if (controller.signal.aborted) {
+      return;
+    }
+    const msg =
+      err instanceof Error ? err.message : "Speed test failed. Ensure the backend is running.";
+    setState({
+      speedBenchmark: {
+        ...state.speedBenchmark,
+        isRunning: false,
+        phase: "IDLE",
+        progressPct: 0,
+      },
+    });
+    postStatusNotice("error", "Speed Test Failed", msg);
+  } finally {
+    if (speedtestAbortController === controller) {
+      speedtestAbortController = null;
+    }
+  }
 }
 
 export function stopSpeedBenchmark() {
-  if (benchmarkTimer) {
-    clearInterval(benchmarkTimer);
-    benchmarkTimer = null;
+  if (speedtestAbortController) {
+    speedtestAbortController.abort();
+    speedtestAbortController = null;
   }
+  void netpulseApi.stopSpeedTest().catch(() => {});
   setState({
     speedBenchmark: {
       ...state.speedBenchmark,

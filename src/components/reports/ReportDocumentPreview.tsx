@@ -1,5 +1,6 @@
 "use client";
 
+import { BrandHorizontalLogo, BrandLogomark } from "@/components/ui/BrandLogo";
 import { EASE_OUT_EXPO } from "@/components/ui/MotionPrimitives";
 import { SignalStrengthBars } from "@/components/ui/SignalIndicators";
 import type { ReportPdfMode } from "@/lib/api/reports";
@@ -11,7 +12,6 @@ import type {
   SecurityAlert,
 } from "@/types/netpulse";
 import { motion } from "motion/react";
-import Image from "next/image";
 import React from "react";
 
 export interface ReportPayload {
@@ -641,13 +641,11 @@ function SimpleReportPreview({
       {/* 1. Personalized Header */}
       <div className="border-b border-slate-100 pb-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1.5 min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <Image
-              src="/logo.svg"
-              alt="NetPulse Logo"
-              width={38}
-              height={20}
-              className="h-5 w-[38px] object-contain shrink-0"
+          <div className="flex flex-wrap items-center gap-2.5">
+            <BrandHorizontalLogo
+              width={128}
+              height={28}
+              className="h-5 sm:h-6 w-auto object-contain shrink-0"
             />
             <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-heading font-semibold">
               User-Friendly Summary
@@ -859,6 +857,16 @@ function SimpleReportPreview({
           ))}
         </div>
       </div>
+
+      <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+        <div className="flex items-center gap-2">
+          <BrandLogomark className="w-4 h-3.5 text-slate-500 shrink-0" />
+          <span className="font-heading font-medium text-slate-500">
+            NetPulse Network Health Summary
+          </span>
+        </div>
+        <span className="font-typewriter">Report #{report.id}</span>
+      </div>
     </motion.div>
   );
 }
@@ -892,13 +900,11 @@ export function ReportDocumentPreview({
       {/* 1. Date and Time & Interface Metadata */}
       <div className="border-b border-slate-100 pb-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1.5 min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <Image
-              src="/logo.svg"
-              alt="NetPulse Logo"
-              width={38}
-              height={20}
-              className="h-5 w-[38px] object-contain shrink-0"
+          <div className="flex flex-wrap items-center gap-2.5">
+            <BrandHorizontalLogo
+              width={128}
+              height={28}
+              className="h-5 sm:h-6 w-auto object-contain shrink-0"
             />
             <span className="px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-typewriter font-semibold">
               OFFICIAL DIAGNOSTIC REPORT #{report.id}
@@ -1322,6 +1328,18 @@ export function ReportDocumentPreview({
             ))}
           </div>
         )}
+      </div>
+
+      <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+        <div className="flex items-center gap-2">
+          <BrandLogomark className="w-4 h-3.5 text-slate-500 shrink-0" />
+          <span className="font-heading font-medium text-slate-500">
+            NetPulse Diagnostic Engine
+          </span>
+        </div>
+        <span className="font-typewriter">
+          {report.subnet_cidr || "--"} · Report #{report.id}
+        </span>
       </div>
     </motion.div>
   );

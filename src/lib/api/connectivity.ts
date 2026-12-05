@@ -66,4 +66,29 @@ export const connectivityApi = {
       count: number;
       results: PortScanResult[];
     }>(`/connectivity/ports/${encodeURIComponent(ip)}`),
+
+  runSpeedTest: (signal?: AbortSignal) =>
+    apiFetch<{
+      status: "COMPLETE" | "CANCELLED" | "OFFLINE";
+      download_mbps: number;
+      upload_mbps: number;
+      ping_ms: number;
+      jitter_ms: number;
+      download_bytes: number;
+      upload_bytes: number;
+      server_name: string;
+      tested_at: string;
+    }>(
+      "/connectivity/speedtest",
+      {
+        method: "POST",
+        signal,
+      },
+      30000
+    ),
+
+  stopSpeedTest: () =>
+    apiFetch<{ stopped: boolean }>("/connectivity/speedtest/stop", {
+      method: "POST",
+    }),
 };

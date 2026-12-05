@@ -6,6 +6,7 @@ import {
   LiveLatencyAreaChart,
   OsiProtocolDonutChart,
 } from "@/components/dashboard/TelemetryCharts";
+import { BrandLogomark } from "@/components/ui/BrandLogo";
 import {
   HyperSpeedGauge,
   LanDeviceCard,
@@ -136,8 +137,11 @@ export default function NocOverviewPage() {
             ? (avgLatency ?? 0)
             : (avgJitter ?? 0);
 
-  const activeGaugeUnit =
-    selectedFeatureMetric === "ping" || selectedFeatureMetric === "jitter"
+  const activeGaugeUnit = speedBenchmark.isRunning
+    ? speedBenchmark.phase === "PING"
+      ? "ms"
+      : "mbps"
+    : selectedFeatureMetric === "ping" || selectedFeatureMetric === "jitter"
       ? "ms"
       : "mbps";
 
@@ -177,11 +181,7 @@ export default function NocOverviewPage() {
             <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-3 p-3.5 rounded-2xl bg-[#F8FAFC] border border-slate-200">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="w-10 h-10 rounded-full hyper-hero-gradient text-white flex items-center justify-center shrink-0">
-                  <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                    <rect x="3" y="4" width="18" height="6" rx="2" />
-                    <rect x="3" y="14" width="18" height="6" rx="2" />
-                    <path d="M7 7h.01M7 17h.01" strokeLinecap="round" />
-                  </svg>
+                  <BrandLogomark className="w-5 h-4 text-white" />
                 </div>
                 <div className="min-w-0">
                   <div className="text-[11px] text-slate-400">Server / NIC</div>
@@ -291,7 +291,7 @@ export default function NocOverviewPage() {
             <MetricWaveCard
               index={3}
               title="Ping"
-              value={avgLatency !== null ? avgLatency : "--"}
+              value={avgLatency !== null ? avgLatency : speedBenchmark.pingMs > 0 ? speedBenchmark.pingMs : "--"}
               unit="ms"
               subtitle="RTT"
               featured={selectedFeatureMetric === "ping"}
@@ -301,7 +301,7 @@ export default function NocOverviewPage() {
             <MetricWaveCard
               index={4}
               title="Jitter"
-              value={avgJitter !== null ? avgJitter : "--"}
+              value={avgJitter !== null ? avgJitter : speedBenchmark.jitterMs > 0 ? speedBenchmark.jitterMs : "--"}
               unit="ms"
               subtitle="QoS"
               featured={selectedFeatureMetric === "jitter"}

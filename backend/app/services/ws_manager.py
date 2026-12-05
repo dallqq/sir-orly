@@ -21,6 +21,14 @@ class WebSocketManager:
         self._running: bool = False
         self._last_net_io = psutil.net_io_counters()
         self._last_net_time = time.monotonic()
+        self._last_bw_snapshot: dict[str, Any] = {
+            "tx_kbps": 0.0,
+            "rx_kbps": 0.0,
+            "total_mb_sent": round(self._last_net_io.bytes_sent / (1024 * 1024), 2) if self._last_net_io else 0.0,
+            "total_mb_recv": round(self._last_net_io.bytes_recv / (1024 * 1024), 2) if self._last_net_io else 0.0,
+            "packets_sent": self._last_net_io.packets_sent if self._last_net_io else 0,
+            "packets_recv": self._last_net_io.packets_recv if self._last_net_io else 0,
+        }
 
     async def connect(self, websocket: WebSocket) -> None:
         await websocket.accept()
@@ -47,22 +55,28 @@ class WebSocketManager:
         for dead in stale:
             self.active_connections.discard(dead)
 
-    def get_bandwidth_snapshot(self) -> dict[str, Any]:
+    def get_bandwidth_snapshot(self, min_interval_s: float = 0.75) -> dict[str, Any]:
         """Compute instantaneous TX/RX throughput in kbps using psutil.net_io_counters()."""
         now = time.monotonic()
-        current_io = psutil.net_io_counters()
-        elapsed = max(now - self._last_net_time, 0.25)
+        elapsed = now - self._last_net_time
+        if elapsed < min_interval_s and self._last_bw_snapshot:
+            return dict(self._last_bw_snapshot)
 
+        current_io = psutil.net_io_counters()
+        if current_io is None or self._last_net_io is None:
+            return dict(self._last_bw_snapshot)
+
+        safe_elapsed = max(elapsed, 0.25)
         bytes_sent_delta = max(0, current_io.bytes_sent - self._last_net_io.bytes_sent)
         bytes_recv_delta = max(0, current_io.bytes_recv - self._last_net_io.bytes_recv)
 
-        tx_kbps = round((bytes_sent_delta * 8) / (elapsed * 1000.0), 2)
-        rx_kbps = round((bytes_recv_delta * 8) / (elapsed * 1000.0), 2)
+        tx_kbps = round((bytes_sent_delta * 8) / (safe_elapsed * 1000.0), 2)
+        rx_kbps = round((bytes_recv_delta * 8) / (safe_elapsed * 1000.0), 2)
 
         self._last_net_io = current_io
         self._last_net_time = now
 
-        return {
+        snapshot = {
             "tx_kbps": tx_kbps,
             "rx_kbps": rx_kbps,
             "total_mb_sent": round(current_io.bytes_sent / (1024 * 1024), 2),
@@ -70,6 +84,8 @@ class WebSocketManager:
             "packets_sent": current_io.packets_sent,
             "packets_recv": current_io.packets_recv,
         }
+        self._last_bw_snapshot = snapshot
+        return dict(snapshot)
 
     async def start_background_monitor(self) -> None:
         """Start the 2-second real-time monitoring loop if not already running."""
